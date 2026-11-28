@@ -4574,16 +4574,16 @@
       ],
       "controls": {
         "keyboard": {
-          "en": "W/S or ↑/↓ for gas and brake (hold brake to reverse), A/D or ←/→ to steer. Hold Space or E to collect, M opens the map, L the headlights, hold R to recover, Esc or P pauses. Right mouse button looks around, the wheel zooms.",
-          "tr": "W/S ya da ↑/↓ gaz ve fren (geri gitmek için freni basılı tut), A/D ya da ←/→ direksiyon. Toplamak için Boşluk ya da E'yi basılı tut, M haritayı, L farları açar, kurtarmak için R'yi basılı tut, Esc ya da P duraklatır. Farenin sağ tuşu etrafa baktırır, tekerlek yakınlaştırır."
+          "en": "W/S or ↑/↓ for gas and brake (hold brake to reverse), A/D or ←/→ to steer, hold Shift or N for nitro. Hold Space or E to collect, M opens the map, L the headlights, hold R to recover, Esc pauses. Right mouse button looks around.",
+          "tr": "W/S ya da ↑/↓ gaz ve fren (geri gitmek için freni basılı tut), A/D ya da ←/→ direksiyon, nitro için Shift ya da N'yi basılı tut. Toplamak için Boşluk ya da E'yi basılı tut, M haritayı, L farları açar, kurtarmak için R'yi basılı tut, Esc duraklatır. Farenin sağ tuşu etrafa baktırır."
         },
         "touch": {
-          "en": "Choose ARROWS, WHEEL or TILT steering on the menu for the left thumb. GAS, BRAKE and COLLECT sit under the right thumb, with LIGHTS, MAP and RECOVER beside them. The pause button is at the top right.",
-          "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç. GAZ, FREN ve TOPLA sağ başparmağın altında; yanlarında FAR, HARİTA ve KURTAR var. Duraklatma düğmesi sağ üstte."
+          "en": "Choose ARROWS, WHEEL or TILT steering on the menu for the left thumb. GAS, BRAKE, COLLECT and NITRO sit under the right thumb, with LIGHTS, MAP and RECOVER beside them.",
+          "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç. GAZ, FREN, TOPLA ve NİTRO sağ başparmağın altında; yanlarında FAR, HARİTA ve KURTAR var."
         },
         "gamepad": {
-          "en": "Left stick or D-pad steers, RT is gas, LT brakes. A collects, X the headlights, hold Y to recover, Select opens the map, Start pauses, B goes back. The right stick turns the camera.",
-          "tr": "Sol çubuk ya da yön tuşları direksiyon, RT gaz, LT fren. A toplar, X farları açar, Y'yi basılı tutmak kurtarır, Select haritayı açar, Start duraklatır, B geri döner. Sağ çubuk kamerayı çevirir."
+          "en": "Left stick or D-pad steers, RT is gas, LT brakes, RB fires the nitro. A collects, X the headlights, hold Y to recover, Select opens the map, Start pauses.",
+          "tr": "Sol çubuk ya da yön tuşları direksiyon, RT gaz, LT fren, RB nitro. A toplar, X farları açar, Y'yi basılı tutmak kurtarır, Select haritayı açar, Start duraklatır."
         }
       },
       "tips": [
@@ -4592,20 +4592,20 @@
           "tr": "Üsse dönmeden önce kargo bölmesini doldur: her seferde üç numune hem bataryayı hem zamanı korur."
         },
         {
-          "en": "Charge to full before the last two missions. The dark crater and the meteorite crater are the farthest points from the base.",
-          "tr": "Son iki görevden önce bataryayı doldur. Karanlık krater ve meteor krateri üsse en uzak noktalardır."
+          "en": "Charge to full before the last two missions: the dark crater and the meteorite crater are the farthest from the base.",
+          "tr": "Son iki görevden önce bataryayı doldur: karanlık krater ve meteor krateri üsse en uzak noktalardır."
         },
         {
           "en": "Turn on the headlights with L before you roll into the dark crater; the ice cores glow blue on its floor.",
           "tr": "Karanlık kratere inmeden önce L ile farları aç; buz çekirdekleri kraterin dibinde mavi parlar."
         },
         {
-          "en": "Slow down before tight turns; in low gravity the rover slides wide at full speed.",
-          "tr": "Keskin dönüşlerden önce yavaşla; düşük yerçekiminde araç tam hızda geniş kayar."
+          "en": "Slow down before tight turns; in low gravity the rover slides wide.",
+          "tr": "Keskin dönüşlerden önce yavaşla; düşük yerçekiminde araç geniş kayar."
         },
         {
-          "en": "Open the map with M to see every sample the radar has found.",
-          "tr": "Radarın bulduğu tüm numuneleri görmek için M ile haritayı aç."
+          "en": "Drive through the orange barrels to fill your nitro; the far missions drop the most. Nitro burns battery twice as fast, so save it for long straights.",
+          "tr": "Nitro deposunu turuncu varillerin üstünden geçerek doldur; uzak görevlerde en çok varil var. Nitro bataryayı iki kat hızlı tüketir, uzun düzlüklere sakla."
         }
       ],
       "features": [
@@ -4618,8 +4618,8 @@
           "tr": "Gerçek ay yerçekimi, çalışan süspansiyon, yavaş çöken toz ve tekerlek izleri."
         },
         {
-          "en": "Four sample types, five missions, a battery to manage and a cargo bay for three.",
-          "tr": "Dört numune türü, beş görev, idare edilecek bir batarya ve üç numunelik kargo bölmesi."
+          "en": "Four sample types, five missions, nitro barrels, a battery to manage and a cargo bay for three.",
+          "tr": "Dört numune türü, beş görev, nitro varilleri, idare edilecek bir batarya ve üç numunelik kargo bölmesi."
         },
         {
           "en": "Radar, a lunar map and guide markers that always point to the next target.",
