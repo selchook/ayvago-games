@@ -13,8 +13,8 @@
       "tr": "Elmas işaretçiyi ve radardaki halkayı izleyerek üstünde ışık sütunu yanan bir sonraki hedefe git."
     },
     {
-      "en": "Stop next to the sample and hold COLLECT until the bar fills. It flies into the cargo bay, which holds three samples.",
-      "tr": "Numunenin yanında dur ve çubuk dolana kadar TOPLA'yı basılı tut. Numune kargo bölmesine uçar; bölme üç numune alır."
+      "en": "Stop next to the sample and hold collect (Space, or the tray-arrow button) until the bar fills. It flies into the cargo bay, which holds three samples.",
+      "tr": "Numunenin yanında dur ve çubuk dolana kadar toplamayı (Boşluk ya da tepsi oklu tuş) basılı tut. Numune kargo bölmesine uçar; bölme üç numune alır."
     },
     {
       "en": "Drive into the orange delivery zone at the base to unload the samples and recharge the battery.",
@@ -31,8 +31,8 @@
       "tr": "W/S ya da ↑/↓ gaz ve fren (geri gitmek için freni basılı tut), A/D ya da ←/→ direksiyon, nitro için Shift ya da N'yi basılı tut. Toplamak için Boşluk ya da E'yi basılı tut, M haritayı, L farları açar, kurtarmak için R'yi basılı tut, Esc duraklatır. Farenin sağ tuşu etrafa baktırır."
     },
     "touch": {
-      "en": "Choose ARROWS, WHEEL or TILT steering on the menu for the left thumb. GAS, BRAKE, COLLECT and NITRO sit under the right thumb, with LIGHTS, MAP and RECOVER beside them.",
-      "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç. GAZ, FREN, TOPLA ve NİTRO sağ başparmağın altında; yanlarında FAR, HARİTA ve KURTAR var."
+      "en": "Pick ARROWS, WHEEL or TILT steering on the menu. The right thumb has icon buttons: gas and brake pedals, a bolt for nitro, a tray arrow, lights, map, recover.",
+      "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç. Sağ başparmakta ikonlu tuşlar var: gaz ve fren pedalları, nitro için şimşek, toplamak için tepsiye inen ok; yanlarında far, harita ve kurtarma ikonları."
     },
     "gamepad": {
       "en": "Left stick or D-pad steers, RT is gas, LT brakes, RB fires the nitro. A collects, X the headlights, hold Y to recover, Select opens the map, Start pauses.",
@@ -41,20 +41,20 @@
   },
   "tips": [
     {
-      "en": "Fill the cargo bay before you drive home: three samples per trip save battery and time.",
-      "tr": "Üsse dönmeden önce kargo bölmesini doldur: her seferde üç numune hem bataryayı hem zamanı korur."
+      "en": "Extra samples stay in the cargo bay and count toward the next mission needing them.",
+      "tr": "Fazla numuneler kargo bölmesinde kalır ve onlara ihtiyaç duyan sonraki göreve sayılır."
     },
     {
-      "en": "Charge to full before the last two missions: the dark crater and the meteorite crater are the farthest from the base.",
-      "tr": "Son iki görevden önce bataryayı doldur: karanlık krater ve meteor krateri üsse en uzak noktalardır."
+      "en": "Charge to full before the last two missions: the dark and meteorite craters lie farthest from base.",
+      "tr": "Son iki görevden önce bataryayı doldur: karanlık krater ve meteor krateri üsse en uzak yerlerdir."
     },
     {
       "en": "Turn on the headlights with L before you roll into the dark crater; the ice cores glow blue on its floor.",
       "tr": "Karanlık kratere inmeden önce L ile farları aç; buz çekirdekleri kraterin dibinde mavi parlar."
     },
     {
-      "en": "Slow down before tight turns; in low gravity the rover slides wide.",
-      "tr": "Keskin dönüşlerden önce yavaşla; düşük yerçekiminde araç geniş kayar."
+      "en": "Slow down before tight turns; in low gravity the rover slides.",
+      "tr": "Keskin dönüşlerden önce yavaşla; düşük yerçekiminde araç kayar."
     },
     {
       "en": "Drive through the orange barrels to fill your nitro; the far missions drop the most. Nitro burns battery twice as fast, so save it for long straights.",
@@ -120,8 +120,8 @@
         "tr": "Aracım ters döndü, ne yapmalıyım?"
       },
       "a": {
-        "en": "Hold R (RECOVER on touch screens) and the rover is set back on its wheels.",
-        "tr": "R'yi (dokunmatikte KURTAR'ı) basılı tut; araç tekerleklerinin üstüne geri konur."
+        "en": "Hold R (the round-arrow button on touch screens) and the rover is set back on its wheels.",
+        "tr": "R'yi (dokunmatikte dairesel oklu tuşu) basılı tut; araç tekerleklerinin üstüne geri konur."
       }
     }
   ]
