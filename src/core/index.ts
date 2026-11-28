@@ -65,4 +65,6 @@ export {
   CarSteering, CarPad, Tilt, tilt, TILT_FULL_LOCK, STEER_MODES, steerMode, setSteerMode, touchScreen, steeringMenu, steeringOption, STEERING_PIECES,
   RAMP_TIME, WHEEL_LOCK, STEER_CURVE, steerCurve,
 } from './steering';
+export { TOUCH_ICONS, TOUCH_COLORS, TOUCH_REST_ALPHA, isTouchIcon, paintTouchIcon, touchIconTexture } from './touch-icons';
+export type { TouchIcon } from './touch-icons';
 export type { SteerMode, TiltResult, CarPadButton, CarPadOptions, CarSteeringOptions } from './steering';

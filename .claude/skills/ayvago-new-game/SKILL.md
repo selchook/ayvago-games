@@ -114,6 +114,7 @@ Other helpers from `@core`:
     - When the buttons' default spot on the right edge would cover play (a goal, a lane), move them with `buttonPos` / `buttonScale` instead of moving the created objects. The stick never starts on the pause button (top-right 120 px).
     - Left/right-only games read `axisX`. Grid games use `StickDir` from `@core` (`new StickDir(controls, delay, rate)`, then `update(delta)` each frame): `pressed` for turning games (snake, maze), `step` to move one cell and repeat while held (Sokoban, frog hops), `latch()` after a death or a new level so a held thumb does not move on by itself. It has a dead zone with hysteresis and an axis lock, so a thumb near a diagonal never zig-zags. Keys stay on the game's own handlers or `dir4()`.
     - Do not add swipe gestures, on-screen arrow pads or "tap the left or right half" schemes for movement.
+    - **Rule: touch buttons are icons, not words.** Give each button its symbol with `buttonIcons: { A: 'jump', B: 'fire' }` (icons in `src/core/touch-icons.ts`: gas, brake, boost, lights, map, collect, recover, camera, jump, fire, horn). It is drawn on a solid disc in the icon's colour (`TOUCH_COLORS`, or `buttonColors`), 70% opaque at rest (`TOUCH_REST_ALPHA`) and solid while held. A control the set lacks gets a new icon there (then `node tools/build-touch-icons.mjs` for the Unity package), never a text label. Games made before the rule keep their letters until the owner approves the switch.
     - **Driving games** (the player drives a car, truck or kart) are the one exception: they use the
       shared car steering from `@core` instead of the stick (§7d).
   - **Exceptions:** games where the finger directly is the control keep pointer events (`this.input.on('pointerdown', …)`): a paddle that follows the finger, aiming or slingshot drags, slicing, and tapping cells or cards in board and puzzle games. Whole-board swipes (2048, slide puzzle) are also exceptions. Add a keyboard path where it makes sense.
@@ -169,7 +170,7 @@ Other helpers from `@core`:
 
 1. **Complete and fun.** Clear goal, rising difficulty or levels, a fail or finish condition that calls `endGame`, and score that means something.
 2. **Juicy and retro.** Particles on hits, screen shake on big events, a sound for every action, tweens on spawn and despawn.
-3. **Mobile and desktop.** Fully playable with touch only AND with keyboard (or mouse for pure point-and-click puzzles). Tap targets are at least 80 px in world units. An adaptive game looks designed in both orientations (§7j): touch controls whenever the device has touch, in either orientation (a tablet plays landscape with touch).
+3. **Mobile and desktop.** Fully playable with touch only AND with keyboard (or mouse for pure point-and-click puzzles). Tap targets are at least 80 px in world units, and touch buttons show icons, not words (§4). An adaptive game looks designed in both orientations (§7j): touch controls whenever the device has touch, in either orientation (a tablet plays landscape with touch).
 4. **Restart-safe.** `createGame()` resets every field, because the same scene instance is restarted. No leaked timers or listeners: use `this.time` and `this.input`, which Phaser cleans up per scene.
 5. **TR + EN.** No hard-coded user-visible strings: use `t()` with `strings` or `loc()`.
 6. **No console errors, no 404s.** `npx tsc --noEmit` shows no errors in your files.
@@ -390,8 +391,9 @@ JUMP) and `games/traffic-racer` (portrait 2D, lane weaving with BOOST / BRAKE pe
   this.steering = new CarSteering(this, {
     touch: this.controls.touchUi,
     buttons: [                                             // the game's own right-thumb buttons
-      { id: 'gas', shape: 'pedal', x: 1180, y: 566, w: 150, h: 220, color: 0x2fae5a, label: t('gas') },
-      { id: 'nitro', shape: 'round', x: 1018, y: 448, r: 64, color: 0xff7a1a, icon: 'bolt', count: true, holds: 'gas' },
+      // icons, not words (§4): a touch icon draws the symbol on a solid face, 70% opaque at rest
+      { id: 'gas', shape: 'pedal', x: 1180, y: 566, w: 150, h: 220, color: TOUCH_COLORS.gas, icon: 'gas' },
+      { id: 'nitro', shape: 'round', x: 1018, y: 448, r: 64, color: TOUCH_COLORS.boost, icon: 'boost', count: true, holds: 'gas' },
     ],
     tiltLock: 34,   // degrees of tilt for full lock (default 34; Sky Road uses 26 for quick lane changes)
     ramp: true,     // keys and arrows ease to full lock in RAMP_TIME (0.4 s); a number sets the seconds

@@ -11,6 +11,41 @@ namespace UnityEngine.EventSystems
     public abstract class BaseRaycaster : UIBehaviour
     {
     }
+
+    public interface IEventSystemHandler
+    {
+    }
+
+    public class BaseEventData
+    {
+    }
+
+    public class PointerEventData : BaseEventData
+    {
+        public int pointerId { get { throw null; } set { } }
+        public Vector2 position { get { throw null; } set { } }
+        public GameObject pointerPress { get { throw null; } set { } }
+    }
+
+    public interface IPointerDownHandler : IEventSystemHandler
+    {
+        void OnPointerDown(PointerEventData eventData);
+    }
+
+    public interface IPointerUpHandler : IEventSystemHandler
+    {
+        void OnPointerUp(PointerEventData eventData);
+    }
+
+    public interface IPointerEnterHandler : IEventSystemHandler
+    {
+        void OnPointerEnter(PointerEventData eventData);
+    }
+
+    public interface IPointerExitHandler : IEventSystemHandler
+    {
+        void OnPointerExit(PointerEventData eventData);
+    }
 }
 
 namespace UnityEngine.UI

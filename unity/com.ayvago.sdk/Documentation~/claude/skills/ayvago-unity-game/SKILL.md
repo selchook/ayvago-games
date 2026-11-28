@@ -236,7 +236,7 @@ Rules this shape keeps (contract §5.1, §6):
   language and swaps it on `AyvagoStrings.LocaleChanged`.
 
 - **Readable on phones** (contract §5.3): in the portrait layout body text is at least 22–24 px,
-  titles and prompts 28 px or more, touch-button labels 18 px or more; panels grow to fit.
+  titles and prompts 28 px or more; panels grow to fit. Touch buttons carry icons, not labels.
 - **Graphics** start on HIGH on every device, phones included (contract §5.12).
 
 - **Menu**, top to bottom:
@@ -265,7 +265,11 @@ Rules this shape keeps (contract §5.1, §6):
     button keeps its place.
 - **Touch** (`AyvagoDevice.Touch`, tablets included):
   - an on-screen stick or arrows on the left and action buttons on the right;
-  - buttons at least 80 design px, about 70% opaque at rest;
+  - buttons at least 80 design px, 70% opaque at rest, solid while held;
+  - **icons, never words**: build every button with `AyvagoTouchButton.Create(parent,
+    AyvagoTouchIcon.Gas, size, position)` (Gas, Brake, Boost, Lights, Map, Collect, Recover,
+    Camera, Jump, Fire, Horn), each on its own colour (contract §5.2). Read `Held` for held
+    controls and `TakePress()` for toggles; `SetAvailable(false)` dims a used-up one (no nitro);
   - never on desktops.
 - **Key help** on desktops: `AyvagoKeyHelp.InMenu`, `ShowFirstPlay` and `PauseStrip` (§4
   above). Label keys are strings (`kh_…`) in both languages.

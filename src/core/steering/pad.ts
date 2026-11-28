@@ -9,6 +9,7 @@ import { txt } from '../theme';
 import { t } from '../i18n';
 import type { SteerMode } from './mode';
 import { steerCurve, steerCurveInverse } from './curve';
+import { isTouchIcon, touchIconTexture, TOUCH_REST_ALPHA, type TouchIcon } from '../touch-icons';
 
 /** One right-thumb button. Positions are world pixels; the label is already localized. */
 export interface CarPadButton {
@@ -27,8 +28,13 @@ export interface CarPadButton {
   /** Label offset from the button centre, and its size (default 26, or 22 for long labels). */
   labelY?: number;
   labelSize?: number;
-  /** A drawn icon: a lightning bolt (boost) or an up arrow (jump). */
-  icon?: 'bolt' | 'up';
+  /**
+   * The button's symbol. A touch icon (src/core/touch-icons.ts: 'gas', 'brake', 'boost',
+   * 'lights', 'map' ...) makes an icon button, the standard for new games: the symbol on a solid
+   * disc or pedal in `color`, no label, the whole button `TOUCH_REST_ALPHA` (70%) opaque at rest
+   * and solid while held. The older 'bolt' and 'up' draw a small mark beside the label.
+   */
+  icon?: 'bolt' | 'up' | TouchIcon;
   /** Shows a "×n" badge, set with `setCount`; the button dims at zero. */
   count?: boolean;
   /**
@@ -73,6 +79,8 @@ interface Btn {
   down: boolean;
   cfg?: CarPadButton;
   badge?: Phaser.GameObjects.Text;
+  /** An icon button's opacity at rest (it is solid while held); unset for the older look. */
+  rest?: number;
 }
 
 export class CarPad {
@@ -133,6 +141,10 @@ export class CarPad {
   }
 
   private addButton(c: CarPadButton): void {
+    if (isTouchIcon(c.icon)) {
+      this.addIconButton(c, c.icon);
+      return;
+    }
     const pedal = c.shape === 'pedal';
     const w = c.w ?? 140, h = c.h ?? 200, r = c.r ?? 64, k = r / 64;
     const draw = (g: Phaser.GameObjects.Graphics, down: boolean) => {
@@ -159,6 +171,32 @@ export class CarPad {
     };
     const b = this.add(c.id, c.x, c.y, draw, c.label, c.labelY ?? 0, c.labelSize);
     b.cfg = c;
+    if (c.count) {
+      b.badge = txt(this.scene, Math.round(r * 0.625), Math.round(r * 0.69), '', { title: true, size: 26, color: '#ffffff', strokeThickness: 6 }).setOrigin(0.5);
+      b.root.add(b.badge);
+    }
+  }
+
+  /** An icon button (touch-icons.ts): the symbol on a solid face, 70% opaque at rest, no label. */
+  private addIconButton(c: CarPadButton, icon: TouchIcon): void {
+    const pedal = c.shape === 'pedal';
+    const w = c.w ?? 140, h = c.h ?? 200, r = c.r ?? 64;
+    const draw = (g: Phaser.GameObjects.Graphics, down: boolean) => {
+      g.clear();
+      if (pedal) {
+        g.fillStyle(c.color, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 26);
+        g.lineStyle(5, 0xffffff, down ? 1 : 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, 26);
+      } else {
+        g.fillStyle(c.color, 1).fillCircle(0, 0, r);
+        g.lineStyle(5, 0xffffff, down ? 1 : 0.9).strokeCircle(0, 0, r);
+      }
+    };
+    const b = this.add(c.id, c.x, c.y, draw);
+    b.cfg = c;
+    const size = pedal ? Math.min(w, h) * 0.72 : r * 1.24;
+    b.root.add(this.scene.add.image(0, 0, touchIconTexture(this.scene, icon, size)));
+    b.rest = TOUCH_REST_ALPHA;
+    b.root.setAlpha(b.rest);
     if (c.count) {
       b.badge = txt(this.scene, Math.round(r * 0.625), Math.round(r * 0.69), '', { title: true, size: 26, color: '#ffffff', strokeThickness: 6 }).setOrigin(0.5);
       b.root.add(b.badge);
@@ -310,6 +348,7 @@ export class CarPad {
       b.down = d;
       b.draw(b.face, d);
       b.root.setScale(d ? 0.94 : 1);
+      if (b.rest !== undefined) b.root.setAlpha(d ? 1 : b.rest);
     }
     this.downIds = new Set(down);
     for (const b of this.btns) if (b.cfg?.holds && down.has(b.id)) this.downIds.add(b.cfg.holds);
@@ -337,7 +376,10 @@ export class CarPad {
     const b = this.btns.find((x) => x.id === id);
     if (!b) return;
     b.badge?.setText(`×${n}`);
-    b.root.setAlpha(n > 0 ? 1 : 0.5);
+    if (b.rest !== undefined) {
+      b.rest = n > 0 ? TOUCH_REST_ALPHA : 0.35;
+      b.root.setAlpha(b.down ? 1 : b.rest);
+    } else b.root.setAlpha(n > 0 ? 1 : 0.5);
   }
 
   setVisible(v: boolean): void {

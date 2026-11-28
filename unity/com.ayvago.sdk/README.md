@@ -9,6 +9,7 @@ Everything a Unity WebGL game needs to run on [ayvago.com](https://ayvago.com):
 - **`AyvagoDevice`**: the phone, touch and orientation rule;
 - **`AyvagoDifficulty`**: EASY / NORMAL, remembered;
 - **`AyvagoKeyHelp`** and **`AyvagoHudChip`**: key caps and HUD chips, built at runtime;
+- **`AyvagoTouchButton`**: icon touch buttons (gas pedal, brake, nitro, lights, map ...), 70% opaque at rest;
 - **`AyvagoBootIntro`**: the Ayvago brand intro;
 - **`AyvagoTestHooks`**: the hooks the studio's tests and store art drive the game with;
 - the **Ayvago WebGL template**, the **house fonts** and an **Ayvago menu** that builds into the studio.
