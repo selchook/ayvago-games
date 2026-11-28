@@ -224,15 +224,27 @@ Rules this shape keeps (contract §5.1, §6):
 
 ## 5. Screens and layout (contract §5.1–§5.4)
 
+- **Logo.** In the studio, write `games/<slug>/logo.ts` (contract §7; copy the shape of
+  `games/luna-survey/logo.ts`). It holds a display face from `src/core/fonts/` that covers
+  Turkish, the game's palette, and a procedural emblem drawn on a canvas. Preview it with
+  `npm run dev` → `/tools/unity-logo/?slug=<slug>`. Then run
+  `node scripts/gen-store-assets.mjs --dev <slug>`. Import the resulting
+  `public/games/<slug>/ayvago/logo-en.png` and `logo-tr.png` into the project as the menu title.
+
 - **Menu**, top to bottom:
-  - the game's logo art with a small emblem;
-  - `BEST: n`;
+  - the game's themed logo with a small emblem: the studio's `logo-en.png` / `logo-tr.png` (see
+    "Logo" below), swapped on `AyvagoStrings.LocaleChanged`; never plain text;
+  - an optional one-line slogan;
+  - `BEST: n` in its own chip, at least 24 px clear of the logo and the slogan in both layouts;
   - a big PLAY;
   - EASY / NORMAL beside PLAY in landscape, under it in portrait;
   - the HOW TO PLAY box;
   - the bottom row: the sound toggle bottom-left, the Ayvago Games logo (an image, never text)
     bottom-centre, and bottom-right the language toggle (standalone) or the trophy (embedded,
     `AyvagoSDK.Embedded`).
+- **Graphics levels.** Every level must look clean. On HIGH, shadows are soft, the shadow map is
+  at least 2048, and the shadow distance is short enough that the player's own shadow has smooth
+  edges up close (contract §5.12).
 - **Two layouts.**
   - Build every screen for 1280×720 and for 720×1280: two prefabs, or anchors that truly work in
     both. Pick by `AyvagoDevice.IsLandscape`.
@@ -340,7 +352,8 @@ The studio is a local clone of `selchook/ayvago-games` (ask the owner where it i
    node scripts/gen-store-assets.mjs --dev <slug>
    npm run validate:platform
    ```
-   Look at the store art in `public/games/<slug>/ayvago/` (cover, cards, icon, logos).
+   Look at the store art in `public/games/<slug>/ayvago/` (cover, cards, icon, logos). The logos
+   must be the themed ones from `logo.ts`, with correct Turkish letters in `logo-tr.png`.
 4. **Commit and open a pull request.** In the studio, make a branch (`unity-<slug>` or
    `unity-<slug>-<change>`) with the build, `game.json`, `guide.json`, `ayvago.json`, the store art
    and the regenerated `platform/` and `src/generated/` files. Open the pull request against

@@ -876,6 +876,11 @@ In this repo a Unity game is:
   `main.ts` and no `index.html`. `npm run new-game -- <slug> "<Title>" --unity` scaffolds both.
 - Its WebGL build in `public/games/<slug>/` (`index.html`, `Build/`, `TemplateData/`), written by
   Ayvago → Build WebGL… in Unity.
+- `games/<slug>/logo.ts`: its themed logo (`GameLogo`: a Turkish-covering display face and a
+  `LogoStyle` with an emblem, like a Phaser game's `menuTheme.logo`; reference
+  `games/luna-survey/logo.ts`). The `tools/unity-logo/` dev page draws it. `gen-store-assets --dev`
+  puts it on the cover and the cards and writes `logo-en.png` / `logo-tr.png`, which the Unity
+  game shows as its menu title. `gen-registry` fails without it.
 
 Every studio script handles it:
 - `gen-registry` checks the build;

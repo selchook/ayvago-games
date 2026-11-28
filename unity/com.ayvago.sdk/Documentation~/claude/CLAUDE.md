@@ -35,7 +35,7 @@ studio repo `selchook/ayvago-games`, where the build, its metadata and its store
   - `Continue()` for the rewarded continue.
   - Set `Order` and `MinDurationMs` to `game.json` `platform.scoring`.
   - Easy runs are practice.
-- **Flow.** Menu (logo, BEST, PLAY, EASY / NORMAL, HOW TO PLAY, sound and the Ayvago Games logo)
+- **Flow.** Menu (the studio's themed logo PNGs, BEST, PLAY, EASY / NORMAL, HOW TO PLAY, sound and the Ayvago Games logo)
   → play → result (score, best, NEW BEST, RETRY, MENU, the ad offer). The pause overlay has
   RESUME / RETRY / MENU, opened by Esc / P / Start / the pause button / GHA_PAUSE / a hidden tab.
 - **Adaptive.** Landscape 1280×720 on desktops and tablets, portrait 720×1280 on phones

@@ -37,7 +37,9 @@
 // §8): the menu frame once the state says `menu`, the `play` command, then the same scripted keys
 // and taps; a frame is live while the state says `play`, and a pause a tap opened is closed with
 // `resume`. Its CARD entry's `stage` is a name sent as `stage <name>` (the game's own staging).
-// A Unity game has no menu theme here, so its logos are the plain title logos, and no COVER_HERO.
+// A Unity game draws its menu in Unity, so its themed logo comes from games/<slug>/logo.ts, drawn by
+// the studio's tools/unity-logo/ page (dev server only: such a game needs --dev); without that file
+// it gets the plain title logo. No COVER_HERO.
 //   --unity-fixture  makes the whole set for the Unity fixture (scripts/unity-fixture.mjs; implies
 //                 --dev) into a temporary folder (printed), never into public/
 //   AYVAGO_TEST_PORT=<n> serves the games on that port instead of a random one.
@@ -1036,7 +1038,11 @@ async function renderPlainLogo(browser, m, lang, accent) {
 const orientQuery = (m, land) => (m.orientation === 'any' ? `&orient=${land ? 'landscape' : 'portrait'}` : '');
 let manifest = null;
 
+/** A Unity game's logo file (games/<slug>/logo.ts): its themed logo, drawn by tools/unity-logo/. */
+const unityLogo = (slug) => existsSync(join(root, 'games', slug, 'logo.ts'));
+
 async function themedLogo(browser, slug, land, lang) {
+  if (unityLogo(slug)) return unityThemedLogo(browser, slug, lang);
   const page = await browser.newPage({ viewport: land ? { width: 1280, height: 720 } : { width: 720, height: 1280 } });
   try {
     await page.goto(`http://localhost:${PORT}/games/${slug}/?nointro&lang=${lang}${orientQuery(manifest, land)}`);
@@ -1053,9 +1059,26 @@ async function themedLogo(browser, slug, land, lang) {
   }
 }
 
-/** Whether a game has a menu theme (its definition sets `menuTheme`); the game itself has the last word. */
+/** A Unity game's themed logo in one language, from the tools/unity-logo/ page (the dev server serves it). */
+async function unityThemedLogo(browser, slug, lang) {
+  if (!dev) throw new Error(`${slug}: a Unity game's logo (games/${slug}/logo.ts) is drawn by a dev page: run with --dev`);
+  const page = await browser.newPage();
+  try {
+    await page.goto(`http://localhost:${PORT}/tools/unity-logo/?slug=${slug}`);
+    await page.waitForFunction(() => !!window.__ayvagoLogo, null, { timeout: 60000 });
+    return await page.evaluate((lang) => window.__ayvagoLogo.menuLogo(lang).split(',')[1], lang);
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * Whether a game has a themed logo: its definition sets `menuTheme`, or a Unity game has
+ * games/<slug>/logo.ts. A Phaser game itself has the last word (no menuLogo, no themed logo).
+ */
 const hasTheme = (slug) => {
   const dir = join(root, 'games', slug);
+  if (unityLogo(slug)) return true;
   return existsSync(dir) && readdirSync(dir).some((f) => f.endsWith('.ts') && /\bmenuTheme\b/.test(readFileSync(join(dir, f), 'utf8')));
 };
 
@@ -1419,7 +1442,8 @@ for (const slug of slugs) {
     } else {
       const cap = await capture(browser, slug, land, tune);
       shots = cap.shots;
-      logo = cap.logo;
+      // a Unity game's themed logo is the studio's (games/<slug>/logo.ts), not its menu's
+      logo = cap.logo ?? (unityLogo(slug) ? await themedLogo(browser, slug, land, 'en') : null);
       // the Turkish menu logo, rendered by the game in Turkish
       if (logo) logoTr = await themedLogo(browser, slug, land, 'tr');
       // the phone run: the portrait card's candidates and the phone on the cover
