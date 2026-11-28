@@ -3,7 +3,9 @@
 // easing, colours) is the brand owner's: do not change it.
 // Package changes from the original: namespace Ayvago; nextScene "" loads the next build index;
 // ?nointro skips straight on; the test hooks see screen "intro"; the skip works with both the
-// Input System package and the legacy Input Manager.
+// Input System package and the legacy Input Manager; the lockup is scaled down to fit narrow
+// (portrait) screens, the same clamp as the studio's src/core/intro.ts (Unity's CanvasScaler alone
+// would overflow there).
 // In the package the sprites are Runtime/Resources/AyvagoBoot/boot_*.png.
 // New empty scene "Boot" -> empty GameObject -> add this component -> make Boot the first scene
 // in Build Settings (the game's first scene right after it). The whole UI (canvas, images,
@@ -43,7 +45,7 @@ namespace Ayvago
         const float GAMES_W = 364f, GAMES_H = 66f, RULE_W = 332f;
         const float BIG = 2.15f;
 
-        RectTransform lockup, markSlot, markInner, letters, lettersMask, rule, games;
+        RectTransform canvasRect, fit, lockup, markSlot, markInner, letters, lettersMask, rule, games;
         Image ringImg;
         RectTransform[] seeds = new RectTransform[5];
         float t;
@@ -79,7 +81,11 @@ namespace Ayvago
             var bg = NewImage("Ground", canvasGo.transform, null, ground);
             Stretch(bg.rectTransform);
 
-            lockup = NewRect("Lockup", canvasGo.transform, new Vector2(0f, 0f), new Vector2(ROW_W, 600f));
+            canvasRect = (RectTransform)canvasGo.transform;
+            // Fit: scales the whole lockup down on narrow screens (portrait phones); 1 elsewhere
+            fit = NewRect("Fit", canvasGo.transform, Vector2.zero, new Vector2(ROW_W, 600f));
+            lockup = NewRect("Lockup", fit, new Vector2(0f, 0f), new Vector2(ROW_W, 600f));
+            FitToScreen();
 
             // AYVAG, revealed by a widening mask (the HTML wipe)
             lettersMask = NewRect("LettersMask", lockup, new Vector2(-ROW_W * 0.5f + LETTERS_W * 0.5f, 52f),
@@ -142,6 +148,7 @@ namespace Ayvago
             { Finish(); return; }
 
             t += Time.unscaledDeltaTime * Mathf.Max(0.1f, speed);
+            FitToScreen();
             Render(t);
             if (t >= S1 + S2 + S3 + S4) Finish();
         }
@@ -180,6 +187,19 @@ namespace Ayvago
             // --- slow push, all the way through Bekleme
             float drift = Mathf.Lerp(1f, 1.05f, EaseInOut(Seg(time, S1 + S2, S1 + S2 + S3 + S4)));
             lockup.localScale = new Vector3(drift, drift, 1f);
+        }
+
+        /// <summary>
+        /// The reference-resolution scale clamped so the lockup (with its 5 % push) stays within 90 %
+        /// of the screen's width: min(1, 0.9 W / (ROW_W × 1.05)) in canvas units, as in intro.ts.
+        /// </summary>
+        void FitToScreen()
+        {
+            if (canvasRect == null || fit == null) return;
+            float w = canvasRect.rect.width;
+            if (w <= 0f) return;
+            float k = Mathf.Min(1f, w * 0.9f / (ROW_W * 1.05f));
+            fit.localScale = new Vector3(k, k, 1f);
         }
 
         void Finish()

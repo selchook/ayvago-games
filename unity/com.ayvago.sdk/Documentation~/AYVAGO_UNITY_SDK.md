@@ -10,7 +10,7 @@ This document is the contract for a Unity game on the Ayvago platform. It covers
 Give it to whoever builds the game, human or AI, together with the game's concept.
 
 Status: version 2 of the Unity contract (platform protocol 2.8, adapter 2.8.0, package
-`com.ayvago.sdk` 0.1.0). The package (§4) replaces the copy-paste reference code of version 1.
+`com.ayvago.sdk` 0.2.0). The package (§4) replaces the copy-paste reference code of version 1.
 The same file ships in the package as `Documentation~/AYVAGO_UNITY_SDK.md`; `npm run check:unity`
 keeps the two identical.
 
@@ -247,6 +247,7 @@ The config (`AyvagoConfig`):
 | `AyvagoDifficulty.Offered`, `.Current`, `.IsEasy`, `.Changed` | difficulty |
 | `AyvagoKeyHelp.SetRows(...)`, `.InMenu()`, `.ShowFirstPlay()`, `.PauseStrip()` | key help (§5.6) |
 | `AyvagoHudChip.Create(...)`, `.SetText()`, `.SetCaption()`, `.SetIcon()` | HUD chips (§5.4) |
+| `AyvagoGameLogo.Create(parent, maxSize, en?, tr?)`, `.FitSize()`, `.Fit()`, `.Load(lang)`, `.Current`, `.Apply()` | the menu's themed logo in the player's language (§5.1): the studio's `logo-en.png` / `logo-tr.png` from `Resources/AyvagoLogo/`, swapped on `AyvagoStrings.LocaleChanged` |
 | `AyvagoUI.Retro`, `.BodyFont`, `.TitleFont`, `.CreateText` | the style and fonts of the package UI (TextMeshPro through `CreateText`) |
 | `AyvagoTestHooks.Publish(screen, score, level)`, `.Command`, `.ContinueOffered` | test hooks (§8) |
 
@@ -294,13 +295,20 @@ holds.
 - **Ayvago intro on every game.** The intro is `AyvagoBootIntro` (in the package,
   `Runtime/Intro/`): 5.3 s, skippable by tap, click or any key. It runs in the first scene (`Boot`)
   and then loads the next scene in Build Settings. `?nointro` skips it. Do not change its
-  choreography.
+  choreography. On narrow screens (portrait phones) the lockup is scaled down to 90 % of the
+  screen's width, the same clamp as the studio's `src/core/intro.ts`; landscape is unchanged.
 - **Menu.** From top to bottom:
-  - the game's **themed logo** with a small emblem, never plain text. The studio draws it (§7,
-    `games/<slug>/logo.ts`) into `public/games/<slug>/ayvago/logo-en.png` and `logo-tr.png`.
-    Import both PNGs into the project as sprites (Texture Type Sprite, no compression) and show
-    the one for the current language, swapping it on `AyvagoStrings.LocaleChanged`. The cover,
-    the catalog cards and the game page use the same art, so the game and its store look alike;
+  - the game's **themed logo** with a small emblem, never plain text, **in the player's language**.
+    The studio draws it (§7, `games/<slug>/logo.ts`) from the game's `title.en` and `title.tr` into
+    `public/games/<slug>/ayvago/logo-en.png` and `logo-tr.png`: a Turkish title gives a Turkish
+    logo (Luna Survey / Ay Keşfi), as in the Phaser games. **Ayvago → Import Game Logos** copies
+    both into `Assets/Ayvago/Resources/AyvagoLogo/` as sprites (uncompressed, no mipmaps), and
+    every **Ayvago → Build WebGL…** does it again first. Show them with `AyvagoGameLogo`:
+    `AyvagoGameLogo.Create(parent, maxSize)` makes a top-centred `Image` whose box fits both
+    logos at their largest (each fitted in `maxSize`; the wider width, the taller height), so the
+    menu never moves, and swaps the sprite on `AyvagoStrings.LocaleChanged`.
+    The cover, the catalog cards and the game page use the same art, so the game and its store
+    look alike;
   - an optional one-line slogan under the logo;
   - `BEST: n` in its own chip, clear of the logo and the slogan (at least 24 px between them at
     1280×720 and at 720×1280; measure in both Game views);
@@ -364,6 +372,15 @@ holds.
     Press Start 2P as its fallback), or Pixelify Sans for Turkish titles.
   - All the fonts are SIL OFL. Ship them unmodified; the two Ayvago faces are the studio's own
     Modified Versions with their own names.
+- **Readable on phones.** A phone shows the 720×1280 portrait canvas at roughly half size (720 →
+  ~390 pt), so text that reads well on a desktop is too small there. In the portrait layout:
+  - body text (mission and info panels, radio or dialogue lines, prompts, result breakdowns,
+    settings rows, map legends, the HOW TO PLAY text) at least **22–24 px**;
+  - titles and prompts **28 px** or more, toasts and banners **28–46 px**, world-marker labels
+    **18 px** or more;
+  - labels on touch buttons **18 px** or more on an 88 px button, larger on bigger ones;
+  - panels grow to fit the larger text: never shrink the text to fit an old panel. Check every
+    in-game panel in a 720×1280 Game view and in Chrome's phone emulation.
 
 ### 5.4 HUD
 - **Chips.** Every always-visible readout (score, lives, timer, ammo...) sits in its own **chip**
@@ -464,6 +481,9 @@ holds.
   covers what the camera needs: a long distance spreads the map's texels and makes the edges
   blocky. Use 2 cascades on desktop when the camera sees far. The lower levels may drop shadows
   or use hard ones, but they must not look broken. Check the player's own shadow up close.
+  The graphics setting starts on **HIGH on every device, phones included**; the player may lower
+  it in the settings. In WebGL the default quality level is the project's lowest, so the game
+  selects its HIGH level itself (`QualitySettings.SetQualityLevel`) when it applies the setting.
 
 ---
 
@@ -602,9 +622,15 @@ In `selchook/ayvago-games`:
 A Unity game has **no** `main.ts` and **no** `games/<slug>/index.html`. Its only code in the studio is `logo.ts`.
 
 **Ayvago → Build WebGL…** keeps the studio path per machine (EditorPrefs) and the slug per project
-(`ProjectSettings/Ayvago.json`). It builds with the Ayvago template and replaces only `index.html`,
-`Build/` and `TemplateData/` in `public/games/<slug>/` (`StreamingAssets/` too, if the build has
-one).
+(`ProjectSettings/Ayvago.json`). It first imports the studio's `logo-en.png` / `logo-tr.png`
+(**Ayvago → Import Game Logos**, §5.1), then builds with the Ayvago template and replaces only
+`index.html`, `Build/` and `TemplateData/` in `public/games/<slug>/` (`StreamingAssets/` too, if the
+build has one).
+
+The logos exist before the first build: write `logo.ts`, run
+`node scripts/gen-store-assets.mjs --dev --logo-only <slug>` in the studio, then import them. After a
+change to `logo.ts` or to the game's title, do the same and rebuild, so the menu and the store art
+stay the same picture.
 
 Then the studio pipeline does the same as for a Phaser game:
 

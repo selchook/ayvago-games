@@ -32,6 +32,12 @@ namespace Ayvago.Editor
         string studio = "";
         string slug = "";
 
+        /// <summary>The studio checkout this machine builds into (empty until the first build).</summary>
+        public static string StudioPath
+        {
+            get { return EditorPrefs.GetString(StudioPref, ""); }
+        }
+
         static string SettingsPath
         {
             get { return Path.Combine(AyvagoEditorMenu.ProjectRoot, "ProjectSettings", "Ayvago.json"); }
@@ -82,7 +88,8 @@ namespace Ayvago.Editor
             EditorGUILayout.Space();
             slug = EditorGUILayout.TextField("Game slug", slug);
             EditorGUILayout.HelpBox("Writes public/games/" + (string.IsNullOrEmpty(slug) ? "<slug>" : slug) +
-                "/index.html, Build/ and TemplateData/ in the studio. ayvago.json and ayvago/ (store art) stay as they are.", MessageType.Info);
+                "/index.html, Build/ and TemplateData/ in the studio. ayvago.json and ayvago/ (store art) stay as they are.\n" +
+                "Before building it imports the studio's logo-en.png / logo-tr.png (Ayvago → Import Game Logos).", MessageType.Info);
             EditorGUILayout.Space();
             if (GUILayout.Button("Build WebGL", GUILayout.Height(32f)))
             {
@@ -117,6 +124,9 @@ namespace Ayvago.Editor
                 if (!Directory.Exists(Path.Combine(Application.dataPath, "WebGLTemplates", AyvagoEditorMenu.TemplateName)) && !AyvagoEditorMenu.InstallTemplate(false)) return false;
                 AyvagoEditorMenu.ApplySettings();
             }
+            // the studio's current themed logos (logo-en/tr.png) go into the build with the game
+            AyvagoLogoImporter.Import(studioPath, gameSlug);
+
             var id = gameSlug.Replace("-", "");
             PlayerSettings.SetTemplateCustomValue(AyvagoEditorMenu.GameIdVariable, id);
 
