@@ -3,7 +3,7 @@
   "id": "lunasurvey",
   "title": {
     "en": "Luna Survey",
-    "tr": "Luna Survey"
+    "tr": "Ay Keşfi"
   },
   "description": {
     "en": "A 3D research mission on the Moon! Drive R-1, the rover of Selene-1 base, in real lunar gravity through craters, bumps and boulders. Find glowing samples with the radar, stop beside them to collect, and bring them to the base's orange delivery zone. Basalt, anorthosite from crater rims, an ice core from the floor of the dark crater and a meteorite fragment from a distant impact: finish five missions before your battery runs out. The delivery zone recharges the rover; the cargo bay holds three samples. Easy or Normal.",
@@ -75,5 +75,5 @@
       "tr": "/games/luna-survey/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.1"
+  "version": "1.0.2"
 }
