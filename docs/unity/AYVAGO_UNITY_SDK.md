@@ -10,7 +10,7 @@ This document is the contract for a Unity game on the Ayvago platform. It covers
 Give it to whoever builds the game, human or AI, together with the game's concept.
 
 Status: version 2 of the Unity contract (platform protocol 2.8, adapter 2.8.0, package
-`com.ayvago.sdk` 0.2.1). The package (§4) replaces the copy-paste reference code of version 1.
+`com.ayvago.sdk` 0.3.0). The package (§4) replaces the copy-paste reference code of version 1.
 The same file ships in the package as `Documentation~/AYVAGO_UNITY_SDK.md`; `npm run check:unity`
 keeps the two identical.
 
@@ -151,7 +151,7 @@ Append `#<commit>` to pin a version.
 | `Runtime/AyvagoDevice.cs` | phone, touch and orientation |
 | `Runtime/AyvagoDifficulty.cs` | EASY / NORMAL |
 | `Runtime/AyvagoTestHooks.cs` | the test hooks (§8) |
-| `Runtime/UI/` | `AyvagoKeyHelp` (key caps), `AyvagoHudChip` (HUD chips), generated sprites, an optional TextMeshPro hook |
+| `Runtime/UI/` | `AyvagoKeyHelp` (key caps), `AyvagoHudChip` (HUD chips), `AyvagoTouchButton` (icon touch buttons; icons in `Runtime/Resources/AyvagoTouchIcons/`), generated sprites, an optional TextMeshPro hook |
 | `Runtime/Intro/AyvagoBootIntro.cs`, `Runtime/Resources/AyvagoBoot/` | the brand intro and its five sprites |
 | `Runtime/Plugins/WebGL/Ayvago.jslib` | the C# → page functions |
 | `WebGLTemplates~/Ayvago/` | the WebGL template: `index.html`, `TemplateData/style.css`, `TemplateData/ayvago-bridge.js`, `TemplateData/ayvago-adapter.js` |
@@ -247,6 +247,7 @@ The config (`AyvagoConfig`):
 | `AyvagoDifficulty.Offered`, `.Current`, `.IsEasy`, `.Changed` | difficulty |
 | `AyvagoKeyHelp.SetRows(...)`, `.InMenu()`, `.ShowFirstPlay()`, `.PauseStrip()` | key help (§5.6) |
 | `AyvagoHudChip.Create(...)`, `.SetText()`, `.SetCaption()`, `.SetIcon()` | HUD chips (§5.4) |
+| `AyvagoTouchButton.Create(parent, icon, size, position)`, `.Held`, `.TakePress()`, `.SetAvailable()`, `.SetColor()`; `AyvagoTouchIcons.Sprite()`, `.Color()`, `.RestAlpha` | icon touch buttons (§5.2) |
 | `AyvagoGameLogo.Create(parent, maxSize, en?, tr?)`, `.FitSize()`, `.Fit()`, `.Load(lang)`, `.Current`, `.Apply()` | the menu's themed logo in the player's language (§5.1): the studio's `logo-en.png` / `logo-tr.png` from `Resources/AyvagoLogo/`, swapped on `AyvagoStrings.LocaleChanged` |
 | `AyvagoUI.Retro`, `.BodyFont`, `.TitleFont`, `.CreateText` | the style and fonts of the package UI (TextMeshPro through `CreateText`) |
 | `AyvagoTestHooks.Publish(screen, score, level)`, `.Command`, `.ContinueOffered` | test hooks (§8) |
@@ -348,7 +349,20 @@ holds.
 - **Touch.**
   - Touch controls show on **any touch device** (`AyvagoDevice.Touch`), tablets in landscape included.
   - Buttons are at least 80 px in design units.
-  - At rest they are about **70% opaque**, solid while held.
+  - At rest they are **70% opaque**, solid while held.
+  - **Icons, not words.** Every touch button shows a symbol from the house set, never a label:
+    a pedal for GAS, a wide pedal for BRAKE, a bolt for NITRO / BOOST, a headlight for LIGHTS, a
+    folded map for MAP, an arrow into a tray for COLLECT, a round arrow for RECOVER, a camera,
+    an up arrow for JUMP, cross hairs for FIRE, a speaker for HORN. The symbol sits on a solid
+    disc (or a rounded pedal) in the colour that says what the button does: green drives, red
+    stops, orange boosts, amber lights, blue shows the way, violet picks up, teal resets, slate
+    for the camera and the horn.
+  - Use `AyvagoTouchButton.Create(parent, AyvagoTouchIcon.Gas, size, position)`: it draws exactly
+    that, at **70% opacity at rest** (`AyvagoTouchIcons.RestAlpha`) and solid, slightly smaller,
+    while held, with multi-touch and thumb sliding. The icons are the same drawings as the Phaser
+    games' (`src/core/touch-icons.ts`, rendered into `Runtime/Resources/AyvagoTouchIcons/` by
+    `tools/build-touch-icons.mjs`). A control the set lacks: ask the studio to add an icon, do
+    not fall back to text.
   - Walk by default; sprint is a separate held button.
 
 ### 5.3 Text, language and fonts

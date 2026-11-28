@@ -47,6 +47,8 @@ studio repo `selchook/ayvago-games`, where the build, its metadata and its store
   Retro genre: Press Start 2P (behind Ayvago Pixel TR) + Pixelify Sans. All are in the package's
   `Fonts/`.
 - **HUD.** Every readout in a chip (`AyvagoHudChip`); the pause button top-right.
+- **Touch buttons** are icons, never words (`AyvagoTouchButton`: a pedal for GAS, a headlight for
+  LIGHTS ...), each on its own colour, 70% opaque at rest and solid while held.
 - **Key help** on desktop (`AyvagoKeyHelp`): in the menu's HOW TO PLAY box, on the first play, and
   in the pause strip.
 - **One sound switch** (`AyvagoAudio`).

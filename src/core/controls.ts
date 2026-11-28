@@ -1,10 +1,19 @@
 import Phaser from 'phaser';
+import { touchIconTexture, TOUCH_COLORS, TOUCH_REST_ALPHA, type TouchIcon } from './touch-icons';
 
 export interface ControlsOptions {
   /** Floating virtual joystick on the left half of the screen (touch devices). */
   joystick?: boolean;
   /** On-screen action buttons on the right (touch devices): ['A'] or ['A', 'B']. */
   buttons?: Array<'A' | 'B'>;
+  /**
+   * The buttons' symbols (src/core/touch-icons.ts), the standard for new games: { A: 'jump',
+   * B: 'fire' } draws each as its icon on a solid disc in the icon's colour (or `buttonColors`),
+   * 70% opaque at rest and solid while held, instead of the letter.
+   */
+  buttonIcons?: Partial<Record<'A' | 'B', TouchIcon>>;
+  /** A button's colour when it shows an icon (default the icon's own, TOUCH_COLORS). */
+  buttonColors?: Partial<Record<'A' | 'B', number>>;
   /** Force on-screen controls even without a touch screen (tests/demo). */
   forceTouchUi?: boolean;
   /** Where the A/B buttons sit (world px), when the default column on the right edge covers play. */
@@ -138,6 +147,23 @@ export class Controls {
     btns.forEach((name, i) => {
       const [bx, by] = this.o.buttonPos?.[name] ?? [width - 110, height - 130 - i * 170];
       const scale = this.o.buttonScale ?? 1;
+      const icon = this.o.buttonIcons?.[name];
+      if (icon) {
+        // an icon button: the symbol on a solid disc, 70% opaque at rest, solid while held
+        const r = 72 * scale;
+        const disc = s.add.circle(0, 0, r, this.o.buttonColors?.[name] ?? TOUCH_COLORS[icon], 1).setStrokeStyle(5, 0xffffff, 0.9);
+        const glyph = s.add.image(0, 0, touchIconTexture(s, icon, r * 1.24));
+        const root = s.add.container(bx, by, [disc, glyph]).setScrollFactor(0).setDepth(depth).setAlpha(TOUCH_REST_ALPHA);
+        disc.setInteractive();
+        const set = (v: boolean) => {
+          if (name === 'A') this.touchA = v; else this.touchB = v;
+          root.setAlpha(v ? 1 : TOUCH_REST_ALPHA).setScale(v ? 0.94 : 1);
+        };
+        disc.on('pointerdown', () => set(true));
+        disc.on('pointerup', () => set(false));
+        disc.on('pointerout', () => set(false));
+        return;
+      }
       const c = s.add.circle(bx, by, 72 * scale, name === 'A' ? 0xec3013 : 0x3ee6ff, 0.35)
         .setStrokeStyle(5, 0xffffff, 0.6).setScrollFactor(0).setDepth(depth).setInteractive();
       s.add.text(bx, by, name, { fontFamily: '"Press Start 2P"', fontSize: `${Math.round(34 * scale)}px`, color: '#ffffff' })

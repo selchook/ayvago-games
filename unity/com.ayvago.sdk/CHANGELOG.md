@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 (2026-11-28)
+
+- **Icon touch buttons.** `AyvagoTouchButton.Create(parent, AyvagoTouchIcon.Gas, size, position)`
+  draws a touch button in the house style: a symbol, never a word, on a solid disc (or a rounded
+  pedal) in the icon's colour with a white ring, 70% opaque at rest and solid, slightly smaller,
+  while held. It handles multi-touch and thumbs sliding from button to button (`Held`,
+  `TakePress()`, `Pressed` / `Released`, `SetAvailable()`, `SetColor()`).
+- `AyvagoTouchIcon`: Gas, Brake, Boost, Lights, Map, Collect, Recover, Camera, Jump, Fire, Horn.
+  The sprites are in `Runtime/Resources/AyvagoTouchIcons/`, drawn by the studio from the same
+  code as the Phaser games' icons (`src/core/touch-icons.ts`, `tools/build-touch-icons.mjs`).
+  `AyvagoTouchIcons.Color()` gives each its colour, `RestAlpha` is 0.7.
+- The contract (§5.2), the skill and `CLAUDE.md` make it a rule: touch buttons show icons, not
+  words.
+
 ## 0.2.1 (2026-11-28)
 
 - **`AyvagoRun.End` sends every run, like the Phaser games.** Short or long, won or lost, a run
