@@ -34,6 +34,8 @@ for (const slug of readdirSync(gamesDir).sort()) {
     const build = join(root, 'public', 'games', slug);
     for (const f of ['index.html', 'Build']) need(existsSync(join(build, f)), `Unity build missing public/games/${slug}/${f} (Ayvago → Build WebGL… in Unity)`);
     for (const f of ['index.html', 'main.ts']) need(!existsSync(join(dir, f)), `a Unity game has no games/${slug}/${f}`);
+    // its themed logo (store art and the game's menu title): tools/unity-logo/, docs/unity/AYVAGO_UNITY_SDK.md §7
+    need(existsSync(join(dir, 'logo.ts')), `a Unity game needs games/${slug}/logo.ts (its themed logo; see games/luna-survey/logo.ts)`);
   } else {
     for (const f of ['index.html', 'main.ts']) need(existsSync(join(dir, f)), `missing ${f}`);
   }
