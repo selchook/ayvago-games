@@ -156,7 +156,7 @@ Append `#<commit>` to pin a version.
 | `Runtime/Plugins/WebGL/Ayvago.jslib` | the C# → page functions |
 | `WebGLTemplates~/Ayvago/` | the WebGL template: `index.html`, `TemplateData/style.css`, `TemplateData/ayvago-bridge.js`, `TemplateData/ayvago-adapter.js` |
 | `Editor/` | the **Ayvago** menu |
-| `Fonts/` | Fredoka, Nunito, Press Start 2P, Pixelify Sans, Ayvago Pixel TR as TTF; `OFL.txt`; `turkish-charset.txt` |
+| `Fonts/` | Fredoka, Nunito, Press Start 2P, Pixelify Sans, Ayvago Fredoka TR, Ayvago Pixel TR as TTF; `OFL.txt`; `turkish-charset.txt` |
 | `Documentation~/` | this contract, and the Claude Code files (`claude/CLAUDE.md`, `claude/skills/ayvago-unity-game/SKILL.md`) |
 
 ### 4.1 The adapter as plain JS
@@ -353,13 +353,17 @@ holds.
 - **Fonts** (the package's `Fonts/`, full TTFs; make TextMeshPro font assets with
   `Fonts/turkish-charset.txt` and check İ, ı, ş, ğ):
   - **modern style** (most games): **Fredoka** for titles and **Nunito** for body text. Smooth
-    scaling, rounded UI, no scanlines. Fredoka has no ğ, Ğ, İ, ş or Ş at all: give its font
-    asset Nunito Bold as a fallback.
+    scaling, rounded UI, no scanlines. Fredoka has no ğ, Ğ, İ, ş or Ş at all: the studio's
+    "Ayvago Fredoka TR" has exactly those five in Fredoka's own design
+    (`AyvagoFredokaTR-Bold.ttf` / `-SemiBold.ttf`). Give the Fredoka font asset a TR asset of the
+    same weight as its first fallback, then Nunito Bold. The legacy font importer already falls
+    back that way (`Fredoka-*.ttf.meta`).
   - **retro style** (retro genre only): **Press Start 2P** for titles and **Pixelify Sans** for
     body text. Press Start 2P draws İ, Ö and Ü like lowercase letters; use the studio's
     "Ayvago Pixel TR" glyphs for those three (`AyvagoPixelTR.ttf` as the primary font asset, with
     Press Start 2P as its fallback), or Pixelify Sans for Turkish titles.
-  - All four fonts are SIL OFL. Ship them unmodified.
+  - All the fonts are SIL OFL. Ship them unmodified; the two Ayvago faces are the studio's own
+    Modified Versions with their own names.
 
 ### 5.4 HUD
 - **Chips.** Every always-visible readout (score, lives, timer, ammo...) sits in its own **chip**

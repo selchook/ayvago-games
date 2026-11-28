@@ -11,6 +11,7 @@ TrueTypeFontImporter:
   fontNames:
   - Fredoka SemiBold
   fallbackFontReferences:
+  - {fileID: 12800000, guid: 06888870977861a4ee8df2d731dd340d, type: 3}
   - {fileID: 12800000, guid: 2b710cd68528a94bb31aaf8fc2b169a1, type: 3}
   customCharacters:
   fontRenderingMode: 0
