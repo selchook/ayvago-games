@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 (2026-11-28)
+
+- **Game logo in the player's language.** `AyvagoGameLogo` shows the studio's themed logo
+  (`logo-en.png` / `logo-tr.png`, drawn from `games/<slug>/logo.ts` and the game's `title.en` /
+  `title.tr`) and swaps it on `AyvagoStrings.LocaleChanged`. `AyvagoGameLogo.Create(parent, maxSize)`
+  sizes the box for the taller of the two logos, so a language change never moves the menu.
+- **Ayvago → Import Game Logos** copies both PNGs from the studio into
+  `Assets/Ayvago/Resources/AyvagoLogo/` as sprites (uncompressed, no mipmaps).
+  **Build WebGL…** runs it first, so every build carries the studio's current logos.
+- **Intro on portrait phones.** `AyvagoBootIntro` scales the lockup down to 90 % of the screen's
+  width on narrow screens, the same clamp as the studio's `src/core/intro.ts`; the choreography and
+  the landscape layout are unchanged.
+
 ## 0.1.0 (2026-11-27)
 
 The first version of the package, for platform protocol 2.8 (adapter 2.8.0).

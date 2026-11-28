@@ -227,13 +227,16 @@ Rules this shape keeps (contract §5.1, §6):
 - **Logo.** In the studio, write `games/<slug>/logo.ts` (contract §7; copy the shape of
   `games/luna-survey/logo.ts`). It holds a display face from `src/core/fonts/` that covers
   Turkish, the game's palette, and a procedural emblem drawn on a canvas. Preview it with
-  `npm run dev` → `/tools/unity-logo/?slug=<slug>`. Then run
-  `node scripts/gen-store-assets.mjs --dev <slug>`. Import the resulting
-  `public/games/<slug>/ayvago/logo-en.png` and `logo-tr.png` into the project as the menu title.
+  `npm run dev` → `/tools/unity-logo/?slug=<slug>`. The logo is drawn from `title.en` and
+  `title.tr` in `game.json`: give the game a Turkish title (Luna Survey / Ay Keşfi), so the Turkish
+  logo is Turkish. Then run `node scripts/gen-store-assets.mjs --dev --logo-only <slug>` and
+  **Ayvago → Import Game Logos** in Unity (every **Build WebGL…** imports them again first).
+  Show them with `AyvagoGameLogo.Create(menuRoot, maxSize)`: it picks the logo for the player's
+  language and swaps it on `AyvagoStrings.LocaleChanged`.
 
 - **Menu**, top to bottom:
-  - the game's themed logo with a small emblem: the studio's `logo-en.png` / `logo-tr.png` (see
-    "Logo" below), swapped on `AyvagoStrings.LocaleChanged`; never plain text;
+  - the game's themed logo with a small emblem in the player's language: `AyvagoGameLogo` with the
+    studio's `logo-en.png` / `logo-tr.png` (see "Logo" above); never plain text;
   - an optional one-line slogan;
   - `BEST: n` in its own chip, at least 24 px clear of the logo and the slogan in both layouts;
   - a big PLAY;
