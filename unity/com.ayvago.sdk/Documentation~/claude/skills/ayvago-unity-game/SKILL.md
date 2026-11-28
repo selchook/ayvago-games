@@ -234,6 +234,10 @@ Rules this shape keeps (contract §5.1, §6):
   Show them with `AyvagoGameLogo.Create(menuRoot, maxSize)`: it picks the logo for the player's
   language and swaps it on `AyvagoStrings.LocaleChanged`.
 
+- **Readable on phones** (contract §5.3): in the portrait layout body text is at least 22–24 px,
+  titles and prompts 28 px or more, touch-button labels 18 px or more; panels grow to fit.
+- **Graphics** start on HIGH on every device, phones included (contract §5.12).
+
 - **Menu**, top to bottom:
   - the game's themed logo with a small emblem in the player's language: `AyvagoGameLogo` with the
     studio's `logo-en.png` / `logo-tr.png` (see "Logo" above); never plain text;

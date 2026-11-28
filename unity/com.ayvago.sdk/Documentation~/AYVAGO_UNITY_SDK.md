@@ -247,7 +247,7 @@ The config (`AyvagoConfig`):
 | `AyvagoDifficulty.Offered`, `.Current`, `.IsEasy`, `.Changed` | difficulty |
 | `AyvagoKeyHelp.SetRows(...)`, `.InMenu()`, `.ShowFirstPlay()`, `.PauseStrip()` | key help (§5.6) |
 | `AyvagoHudChip.Create(...)`, `.SetText()`, `.SetCaption()`, `.SetIcon()` | HUD chips (§5.4) |
-| `AyvagoGameLogo.Create(parent, maxSize, en?, tr?)`, `.FitSize()`, `.Load(lang)`, `.Current`, `.Apply()` | the menu's themed logo in the player's language (§5.1): the studio's `logo-en.png` / `logo-tr.png` from `Resources/AyvagoLogo/`, swapped on `AyvagoStrings.LocaleChanged` |
+| `AyvagoGameLogo.Create(parent, maxSize, en?, tr?)`, `.FitSize()`, `.Fit()`, `.Load(lang)`, `.Current`, `.Apply()` | the menu's themed logo in the player's language (§5.1): the studio's `logo-en.png` / `logo-tr.png` from `Resources/AyvagoLogo/`, swapped on `AyvagoStrings.LocaleChanged` |
 | `AyvagoUI.Retro`, `.BodyFont`, `.TitleFont`, `.CreateText` | the style and fonts of the package UI (TextMeshPro through `CreateText`) |
 | `AyvagoTestHooks.Publish(screen, score, level)`, `.Command`, `.ContinueOffered` | test hooks (§8) |
 
@@ -304,8 +304,9 @@ holds.
     logo (Luna Survey / Ay Keşfi), as in the Phaser games. **Ayvago → Import Game Logos** copies
     both into `Assets/Ayvago/Resources/AyvagoLogo/` as sprites (uncompressed, no mipmaps), and
     every **Ayvago → Build WebGL…** does it again first. Show them with `AyvagoGameLogo`:
-    `AyvagoGameLogo.Create(parent, maxSize)` makes a top-centred `Image` sized for the taller of
-    the two logos (so the menu never moves) and swaps the sprite on `AyvagoStrings.LocaleChanged`.
+    `AyvagoGameLogo.Create(parent, maxSize)` makes a top-centred `Image` whose box fits both
+    logos at their largest (each fitted in `maxSize`; the wider width, the taller height), so the
+    menu never moves, and swaps the sprite on `AyvagoStrings.LocaleChanged`.
     The cover, the catalog cards and the game page use the same art, so the game and its store
     look alike;
   - an optional one-line slogan under the logo;
@@ -371,6 +372,15 @@ holds.
     Press Start 2P as its fallback), or Pixelify Sans for Turkish titles.
   - All the fonts are SIL OFL. Ship them unmodified; the two Ayvago faces are the studio's own
     Modified Versions with their own names.
+- **Readable on phones.** A phone shows the 720×1280 portrait canvas at roughly half size (720 →
+  ~390 pt), so text that reads well on a desktop is too small there. In the portrait layout:
+  - body text (mission and info panels, radio or dialogue lines, prompts, result breakdowns,
+    settings rows, map legends, the HOW TO PLAY text) at least **22–24 px**;
+  - titles and prompts **28 px** or more, toasts and banners **28–46 px**, world-marker labels
+    **18 px** or more;
+  - labels on touch buttons **18 px** or more on an 88 px button, larger on bigger ones;
+  - panels grow to fit the larger text: never shrink the text to fit an old panel. Check every
+    in-game panel in a 720×1280 Game view and in Chrome's phone emulation.
 
 ### 5.4 HUD
 - **Chips.** Every always-visible readout (score, lives, timer, ammo...) sits in its own **chip**
@@ -471,6 +481,9 @@ holds.
   covers what the camera needs: a long distance spreads the map's texels and makes the edges
   blocky. Use 2 cascades on desktop when the camera sees far. The lower levels may drop shadows
   or use hard ones, but they must not look broken. Check the player's own shadow up close.
+  The graphics setting starts on **HIGH on every device, phones included**; the player may lower
+  it in the settings. In WebGL the default quality level is the project's lowest, so the game
+  selects its HIGH level itself (`QualitySettings.SetQualityLevel`) when it applies the setting.
 
 ---
 

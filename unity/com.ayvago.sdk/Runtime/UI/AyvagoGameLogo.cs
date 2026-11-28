@@ -13,8 +13,9 @@ namespace Ayvago
     /// swaps it on <see cref="AyvagoStrings.LocaleChanged"/> (the platform's GHA_LOCALE_CHANGE or the
     /// game's own language toggle), like a Phaser game's menu logo.
     /// <para>
-    /// Use <see cref="Create(RectTransform, Vector2)"/> for a logo box that never moves when the language
-    /// changes: it is sized for the taller of the two logos and fitted inside <c>maxSize</c>.
+    /// Use <see cref="Create(RectTransform, Vector2, Sprite, Sprite)"/> for a logo box that never moves when
+    /// the language changes: each logo is fitted inside <c>maxSize</c> and the box takes the wider width and
+    /// the taller height (<see cref="FitSize"/>), so both titles show at their largest.
     /// </para>
     /// </summary>
     [RequireComponent(typeof(Image))]
@@ -37,27 +38,31 @@ namespace Ayvago
         /// <summary>The logos the studio delivered, from Resources (null when not imported yet).</summary>
         public static Sprite Load(string lang) => Resources.Load<Sprite>(ResourcesPath + "logo-" + lang);
 
-        /// <summary>Height / width of the taller of the two logos (0.5 when there is none).</summary>
-        public static float Aspect(Sprite en, Sprite tr)
+        /// <summary>The largest size of one logo's shape that fits in <paramref name="maxSize"/> (a 2:1 box without a logo).</summary>
+        public static Vector2 Fit(Sprite logo, Vector2 maxSize)
         {
-            float a = 0f;
-            if (en != null) a = Mathf.Max(a, en.rect.height / en.rect.width);
-            if (tr != null) a = Mathf.Max(a, tr.rect.height / tr.rect.width);
-            return a > 0f ? a : 0.5f;
-        }
-
-        /// <summary>The largest box of the logos' shape that fits in <paramref name="maxSize"/>.</summary>
-        public static Vector2 FitSize(Sprite en, Sprite tr, Vector2 maxSize)
-        {
-            float aspect = Aspect(en, tr);
+            float aspect = logo != null ? logo.rect.height / logo.rect.width : 0.5f;
             float w = maxSize.x, h = w * aspect;
             if (h > maxSize.y) { h = maxSize.y; w = h / aspect; }
             return new Vector2(w, h);
         }
 
         /// <summary>
+        /// The box for both logos: each fitted in <paramref name="maxSize"/> on its own, then the wider
+        /// width and the taller height. A wide English title and a square Turkish one both show at their
+        /// largest, and the box (so the menu below it) stays put when the language changes.
+        /// </summary>
+        public static Vector2 FitSize(Sprite en, Sprite tr, Vector2 maxSize)
+        {
+            if (tr == null) return Fit(en, maxSize);
+            if (en == null) return Fit(tr, maxSize);
+            Vector2 a = Fit(en, maxSize), b = Fit(tr, maxSize);
+            return new Vector2(Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+        }
+
+        /// <summary>
         /// A logo centred at the top of <paramref name="parent"/> (anchor and pivot top-centre), sized by
-        /// <see cref="FitSize"/>. Position it with <c>rectTransform.anchoredPosition</c> (y negative from
+        /// <see cref="FitSize"/> (the image keeps its aspect inside that box). Position it with <c>rectTransform.anchoredPosition</c> (y negative from
         /// the top). <paramref name="en"/> / <paramref name="tr"/> default to the imported logos.
         /// </summary>
         public static AyvagoGameLogo Create(RectTransform parent, Vector2 maxSize, Sprite en = null, Sprite tr = null)
