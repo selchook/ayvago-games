@@ -30,10 +30,11 @@ studio repo `selchook/ayvago-games`, where the build, its metadata and its store
   - No runtime network loads: everything ships inside the build.
 - **Leaderboards** (`AyvagoRun`):
   - `Begin()` on PLAY and RETRY.
-  - `End(score, won)` exactly once, on the result screen.
+  - `End(score, won)` exactly once, on the result screen, for every run (short or long, won or
+    lost), like the Phaser games.
   - `Abandon()` for MENU or RETRY from pause.
   - `Continue()` for the rewarded continue.
-  - Set `Order` and `MinDurationMs` to `game.json` `platform.scoring`.
+  - Set `Order` to `game.json` `platform.scoring.order`. Ayvago games score points (`desc`).
   - Easy runs are practice.
 - **Flow.** Menu (the studio's themed logo PNGs, BEST, PLAY, EASY / NORMAL, HOW TO PLAY, sound and the Ayvago Games logo)
   → play → result (score, best, NEW BEST, RETRY, MENU, the ad offer). The pause overlay has

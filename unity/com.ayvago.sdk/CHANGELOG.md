@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1 (2026-11-28)
+
+- **`AyvagoRun.End` sends every run, like the Phaser games.** Short or long, won or lost, a run
+  that reaches the result screen sends GHA_END with its score and `won`, as the studio's result
+  screen does. The platform judges the run: it rejects a run shorter than `minDurationMs` itself.
+  - Before: a short unfinished run sent GHA_GAMEPLAY_STOP instead of an END, and an unfinished
+    time trial (`ScoreOrder.Asc`) was sent without a score.
+  - `AyvagoRun.MinDurationMs` and `AyvagoRunResult.TooShort` are obsolete (a compiler warning
+    only; they no longer change anything). `Scored` is always true.
+  - Ayvago games score points (`desc`); a game about speed turns time into points.
+  - A new best needs a Normal run with a score above 0, as on the Phaser result screen.
+- The package check's Unity stubs gain `Tooltip`, `RequireComponent` and the texture importer API
+  that 0.2.0's `AyvagoGameLogo` and logo importer use.
+
 ## 0.2.0 (2026-11-28)
 
 - **Game logo in the player's language.** `AyvagoGameLogo` shows the studio's themed logo

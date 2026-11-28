@@ -33,6 +33,52 @@ namespace UnityEditor
         public static void Refresh() { }
     }
 
+    public class AssetImporter : UnityEngine.Object
+    {
+        public static AssetImporter GetAtPath(string path) { throw null; }
+        public void SaveAndReimport() { }
+    }
+
+    public enum TextureImporterType
+    {
+        Default = 0,
+        Sprite = 8,
+    }
+
+    public enum SpriteImportMode
+    {
+        None = 0,
+        Single = 1,
+        Multiple = 2,
+    }
+
+    public enum TextureImporterCompression
+    {
+        Uncompressed = 0,
+        Compressed = 1,
+        CompressedHQ = 2,
+        CompressedLQ = 3,
+    }
+
+    public sealed class TextureImporterPlatformSettings
+    {
+        public bool overridden { get; set; }
+        public string name { get; set; }
+        public int maxTextureSize { get; set; }
+    }
+
+    public sealed class TextureImporter : AssetImporter
+    {
+        public TextureImporterType textureType { get; set; }
+        public SpriteImportMode spriteImportMode { get; set; }
+        public bool mipmapEnabled { get; set; }
+        public bool alphaIsTransparency { get; set; }
+        public TextureImporterCompression textureCompression { get; set; }
+        public int maxTextureSize { get; set; }
+        public TextureImporterPlatformSettings GetPlatformTextureSettings(string platform) { throw null; }
+        public void SetPlatformTextureSettings(TextureImporterPlatformSettings platformSettings) { }
+    }
+
     public sealed class EditorApplication
     {
         public delegate void CallbackFunction();

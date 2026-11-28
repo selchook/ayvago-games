@@ -10,7 +10,7 @@ This document is the contract for a Unity game on the Ayvago platform. It covers
 Give it to whoever builds the game, human or AI, together with the game's concept.
 
 Status: version 2 of the Unity contract (platform protocol 2.8, adapter 2.8.0, package
-`com.ayvago.sdk` 0.2.0). The package (§4) replaces the copy-paste reference code of version 1.
+`com.ayvago.sdk` 0.2.1). The package (§4) replaces the copy-paste reference code of version 1.
 The same file ships in the package as `Documentation~/AYVAGO_UNITY_SDK.md`; `npm run check:unity`
 keeps the two identical.
 
@@ -240,7 +240,7 @@ The config (`AyvagoConfig`):
 | `AyvagoSDK.Rewarded(placement, done)`, `.Interstitial(placement, done)`, `.AdsAvailable`, `.AdShowing` | ads. While an ad runs the game is held: `Time.timeScale = 0` and `AudioListener.pause`, both restored afterwards |
 | `AyvagoSDK.OpenLeaderboard()`, `.Character`, `.HostScanlines` | the trophy button; the player's character; hide the game's scanlines |
 | `AyvagoSDK.SessionStart()`, `.GameplayStop()`, `.SubmitScore()`, `.EndGame()`, `.Celebrate()`, `.ReportMute()` | the raw calls: use `AyvagoRun` and `AyvagoAudio` instead |
-| `AyvagoRun.Begin()`, `.End(score, won)`, `.Abandon()`, `.Continue(done)`, `.CanContinue`, `.Checkpoint(score)`, `.Best`, `.HasBest`, `.Order`, `.MinDurationMs`, `.OffersContinue` | one round (§6) |
+| `AyvagoRun.Begin()`, `.End(score, won)`, `.Abandon()`, `.Continue(done)`, `.CanContinue`, `.Checkpoint(score)`, `.Best`, `.HasBest`, `.Order`, `.OffersContinue` | one round (§6) |
 | `AyvagoAudio.Muted`, `.SetMuted()`, `.Toggle()`, `.Changed`, `.Volume` | the one sound switch: it drives `AudioListener.volume`, reports GHA_MUTE_STATE after the handshake and on every change of the game's own, and never echoes a platform change |
 | `AyvagoStrings.Register(key, en, tr)`, `.T(key, vars)`, `.Lang`, `.SetLang()`, `.LocaleChanged`, `.Upper()` | text (`Upper` maps i → İ in Turkish) |
 | `AyvagoDevice.Decide(setting)`, `.Current`, `.IsLandscape`, `.IsPhone`, `.Touch`, `.Configure(canvasScaler)` | orientation, decided once |
@@ -272,8 +272,7 @@ standalone run. `AyvagoSDK.EditorConfig` simulates a platform config.
 using Ayvago;
 
 AyvagoDevice.Decide(OrientationSetting.Adaptive);
-AyvagoRun.Order = ScoreOrder.Desc;              // = game.json platform.scoring.order
-AyvagoRun.MinDurationMs = 3000;                 // = game.json platform.scoring.minDurationMs
+AyvagoRun.Order = ScoreOrder.Desc;              // = game.json platform.scoring.order (points: desc)
 AyvagoRun.OffersContinue = true;                // the result screen offers the rewarded continue
 AyvagoDifficulty.Offered = true;
 
@@ -571,11 +570,11 @@ the manifest and the catalog unchanged.
 | Field | Values | Studio default | Notes |
 |---|---|---|---|
 | `metric` | `^[a-z][a-z0-9_]{1,31}$` | `points` | what is counted |
-| `order` | `desc` (higher is better) or `asc` (lower is better: time trials) | `desc` | also `AyvagoRun.Order` |
+| `order` | `desc` (higher is better). The platform also takes `asc` (lower is better), but Ayvago games score points: keep `desc` | `desc` | also `AyvagoRun.Order` |
 | `format` | `number` or `time` | `number` | `number` shows whole numbers (12,450 / 12.450); `time` is **milliseconds**, shown as m:ss.SSS |
 | `label` | `{ en, tr }` | `Score` / `Puan` | the board's column name |
 | `accumulate` | boolean | `false` | sum results per period (e.g. wins) instead of keeping the best; not with `time`. Not implemented by the platform yet |
-| `minDurationMs` | integer ≥ 0 | `3000` | shorter runs are rejected; also `AyvagoRun.MinDurationMs` |
+| `minDurationMs` | integer ≥ 0 | `3000` | the platform rejects shorter runs (the game still sends them) |
 | `maxPerSecond` | > 0 | `1000` | score per second of server time |
 | `maxScore` | > 0 | `10000000` | |
 
@@ -594,14 +593,17 @@ platform's `games/{id}.scoring` can change them without a deploy.
     recorded. The bridge drops anything above 10¹².
   - Boards show `number` scores without decimals, and `time` scores are milliseconds.
   - So `End` rounds the score and clamps it at 0.
-- **No END for a short unfinished round.** A round shorter than `minDurationMs` that the player
-  did not win (quit or lost at once) sends **no GHA_END**: the server would reject it as too
-  short. It is left like an abandoned run: GHA_GAMEPLAY_STOP, and its time still counts.
-- **Time trials.** On an `asc` board, a run that was not won has no time. It is sent **without a
-  score** (its time counts, no board): a DNF must never rank first.
+- **Every run that reaches the result screen is sent, like the Phaser games.** Short or long,
+  won or lost, `End` sends GHA_END with the score and `won`, exactly as the studio's result
+  screen does (`src/core/scenes.ts`). The platform judges the run: under `minDurationMs` it is
+  rejected as too short, too fast or over the cap it is flagged or rejected (§6.1). The game never
+  holds a score back.
+- **Points, higher is better.** Every Ayvago game scores points on a `desc` board. A game about
+  speed turns time into points (a time bonus, points per second saved), so the board and the
+  "NEW BEST" work like every other game's.
 - **Leaving a round:** MENU or RETRY from pause → `Abandon()` (GHA_GAMEPLAY_STOP), never an END.
-- **Celebrate on a new best:** `End` sends GHA_HAPPY_TIME when the run beats `Best` by the
-  board's order. Easy runs never do.
+- **Celebrate on a new best:** `End` sends GHA_HAPPY_TIME when a Normal run's score is above 0 and
+  beats `Best`, as the Phaser result screen does. Easy runs never do.
 - **The best comes from the platform when it sends one**: it replaces the PlayerPrefs best at the
   handshake, `null` clears it, and absent keeps it.
 - **GHA_SCORE checkpoints** (`Checkpoint(score)`) are optional.
