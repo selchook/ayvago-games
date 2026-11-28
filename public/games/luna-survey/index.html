@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>Luna Survey</title>
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <!-- The Ayvago WebGL template (com.ayvago.sdk). GHA_READY goes out at page load, while Unity downloads. -->
+    <script src="TemplateData/ayvago-adapter.js"></script>
+    <script src="TemplateData/ayvago-bridge.js"></script>
+  </head>
+  <body>
+    <div id="ayvago-frame">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="ayvago-loader">
+        <div class="ayvago-name">Luna Survey</div>
+        <div class="ayvago-bar"><div class="ayvago-fill"></div></div>
+        <div class="ayvago-error"></div>
+      </div>
+    </div>
+    <script>
+      AyvagoBridge.boot({
+        // the platform id (the slug without hyphens): Ayvago → Build WebGL… sets AYVAGO_GAME_ID
+        gameId: "lunasurvey",
+        productName: "Luna Survey",
+        loaderUrl: "Build/AyvagoWebGL.loader.js",
+        config: {
+          dataUrl: "Build/AyvagoWebGL.data",
+          frameworkUrl: "Build/AyvagoWebGL.framework.js",
+          codeUrl: "Build/AyvagoWebGL.wasm",
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: "Ayvago",
+          productName: "Luna Survey",
+          productVersion: "0.1.0",
+        },
+      });
+    </script>
+  </body>
+</html>
