@@ -260,8 +260,9 @@ Rules this shape keeps (contract §5.1, §6):
 - Redraw every text on `AyvagoStrings.LocaleChanged`.
 - **Fonts:** make TextMeshPro font assets from `Packages/com.ayvago.sdk/Fonts/` into `Assets/Fonts/`.
   - Use Character Set "Characters from File" with `turkish-charset.txt`.
-  - Modern style: Fredoka Bold for titles, with **Nunito Bold as its fallback** (Fredoka has no
-    ğ Ğ İ ş Ş); Nunito ExtraBold for body text.
+  - Modern style: Fredoka Bold for titles. Fredoka has no ğ Ğ İ ş Ş, so give it two fallbacks:
+    first **AyvagoFredokaTR-Bold** (those five letters in Fredoka's design), then Nunito Bold.
+    Use Nunito ExtraBold for body text.
   - Retro style (retro genre only): AyvagoPixelTR as the title asset with Press Start 2P as its
     fallback; Pixelify Sans for body text.
   - Test the string "İĞŞÇÖÜ ığşçöü" on every screen.

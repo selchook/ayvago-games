@@ -7,8 +7,10 @@ font asset generation) needs whole TrueType files. Sources, all SIL OFL 1.1:
     @expo-google-fonts/press-start-2p 0.4.1. Copied byte for byte (unmodified).
   - Fredoka: the static SemiBold (600) and Bold (700) TTFs Google Fonts serves, as published in
     @expo-google-fonts/fredoka 0.4.1. Copied byte for byte (unmodified). Fredoka has no ğ Ğ İ ş Ş
-    at all (upstream, and in the studio's web fonts): Unity takes them from Nunito Bold (the
-    importer's fallback, set in Fredoka-*.ttf.meta).
+    at all (upstream, and in the studio's web fonts): Unity takes them from Ayvago Fredoka TR, the
+    importer's first fallback (Fredoka-*.ttf.meta).
+  - Ayvago Fredoka TR (AyvagoFredokaTR-*.ttf): those five letters composed from Fredoka's own
+    glyphs, written here by tools/build-fredoka-tr-font.py (run it after this script).
   - Ayvago Pixel TR: the studio's own three-glyph face (src/core/fonts/ayvago-pixel-tr.woff, built by
     tools/build-tr-font.py) re-wrapped from WOFF to TTF; it goes in front of Press Start 2P.
 
@@ -61,6 +63,10 @@ def main(src):
             parts.append('=' * 78 + '\n' + title + '\n' + '=' * 78 + '\n\n' + f.read().strip() + '\n')
     with open(os.path.join(ROOT, 'src', 'core', 'fonts', 'OFL.txt'), encoding='utf-8') as f:
         studio = f.read().strip()
+    with open(os.path.join(ROOT, 'src', 'core', 'fonts', 'OFL-fredoka-tr.txt'), encoding='utf-8') as f:
+        fredoka_tr = f.read().split('\n\n', 1)[1].strip()
+    parts.append('=' * 78 + '\nAyvago Fredoka TR (AyvagoFredokaTR-SemiBold.ttf, AyvagoFredokaTR-Bold.ttf): a Modified Version of\n'
+                 'Fredoka with its own family name (tools/build-fredoka-tr-font.py in selchook/ayvago-games)\n' + '=' * 78 + '\n\n' + fredoka_tr + '\n')
     parts.append('=' * 78 + '\nAyvago Pixel TR (AyvagoPixelTR.ttf): a Modified Version of Press Start 2P with its own\n'
                  'family name (tools/build-tr-font.py in selchook/ayvago-games)\n' + '=' * 78 + '\n\n' + studio + '\n')
     with open(os.path.join(OUT, 'OFL.txt'), 'w', encoding='utf-8') as f:

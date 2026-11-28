@@ -42,7 +42,7 @@ studio repo `selchook/ayvago-games`, where the build, its metadata and its store
   (`AyvagoDevice`), decided once at boot. Every screen is laid out for both. Touch controls on
   every touch device.
 - **TR and EN** through `AyvagoStrings`, re-rendered on `LocaleChanged`.
-- **Fonts.** Modern style: Fredoka + Nunito (Fredoka lacks ğ Ğ İ ş Ş, so Nunito is its fallback).
+- **Fonts.** Modern style: Fredoka + Nunito. Fredoka lacks ğ Ğ İ ş Ş: its first fallback is Ayvago Fredoka TR (those five in Fredoka's design), then Nunito.
   Retro genre: Press Start 2P (behind Ayvago Pixel TR) + Pixelify Sans. All are in the package's
   `Fonts/`.
 - **HUD.** Every readout in a chip (`AyvagoHudChip`); the pause button top-right.
