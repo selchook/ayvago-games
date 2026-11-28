@@ -1,0 +1,20 @@
+/* The Turkish letters Fredoka lacks (ğ Ğ İ ş Ş), composed from Fredoka's own glyphs
+   (tools/build-fredoka-tr-font.py, SIL OFL 1.1). They are extra faces of the "Fredoka" family
+   limited to those five letters, so every Fredoka text gets them with no change to a font stack;
+   every other character still comes from @fontsource/fredoka. */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(./ayvago-fredoka-tr-600.woff) format('woff');
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(./ayvago-fredoka-tr-700.woff) format('woff');
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}

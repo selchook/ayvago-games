@@ -172,10 +172,16 @@ TrueTypeFontImporter:
   ${tail}`,
 };
 
-/** Family names and glyph fallbacks of the package fonts (Fredoka has no ğ Ğ İ ş Ş; Ayvago Pixel TR only İ Ö Ü). */
+/**
+ * Family names and glyph fallbacks of the package fonts. Fredoka has no ğ Ğ İ ş Ş: Ayvago Fredoka TR
+ * (tools/build-fredoka-tr-font.py) has exactly those five in the same design, then Nunito Bold for
+ * anything else. Ayvago Pixel TR has only İ Ö Ü.
+ */
 const FONTS = {
-  'Fredoka-SemiBold.ttf': ['Fredoka SemiBold', ['Fonts/Nunito-Bold.ttf']],
-  'Fredoka-Bold.ttf': ['Fredoka', ['Fonts/Nunito-Bold.ttf']],
+  'Fredoka-SemiBold.ttf': ['Fredoka SemiBold', ['Fonts/AyvagoFredokaTR-SemiBold.ttf', 'Fonts/Nunito-Bold.ttf']],
+  'Fredoka-Bold.ttf': ['Fredoka', ['Fonts/AyvagoFredokaTR-Bold.ttf', 'Fonts/Nunito-Bold.ttf']],
+  'AyvagoFredokaTR-SemiBold.ttf': ['Ayvago Fredoka TR SemiBold', []],
+  'AyvagoFredokaTR-Bold.ttf': ['Ayvago Fredoka TR', []],
   'Nunito-Bold.ttf': ['Nunito', []],
   'Nunito-ExtraBold.ttf': ['Nunito ExtraBold', []],
   'PixelifySans-Regular.ttf': ['Pixelify Sans', []],

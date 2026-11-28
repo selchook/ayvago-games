@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
+// ğ Ğ İ ş Ş, which Fredoka lacks (tools/build-fredoka-tr-font.py)
+import './fonts/ayvago-fredoka-tr.css';
 import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import type { GameDefinition } from './registry';
