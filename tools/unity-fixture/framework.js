@@ -3,7 +3,7 @@
 // is, behind a small Emscripten shim). The game is a tiny canvas game that does what a Unity game
 // built on com.ayvago.sdk does, through the same jslib functions and SendMessage entry points:
 // AyvagoSDK (config, handshake, pause, mute, locale, ads with the game held), AyvagoRun (one
-// GHA_SESSION_START and one GHA_END per run, the continue, the best, minDurationMs), AyvagoAudio
+// GHA_SESSION_START and one GHA_END for every run, the continue, the best), AyvagoAudio
 // (one sound switch), AyvagoDifficulty and AyvagoTestHooks (state + commands). Never shipped.
 window.unityFramework = function (Module) {
   'use strict';
@@ -50,7 +50,6 @@ window.unityFramework = function (Module) {
   // ---- AyvagoSDK / AyvagoPrefs
   var cfg = JSON.parse(configJson());
   var ready = false;
-  var MIN_DURATION_MS = 1000; // game.json platform.scoring.minDurationMs
   var OFFERS_CONTINUE = true;
   var OFFERS_DIFFICULTY = true;
   var key = function (k) {
@@ -146,10 +145,7 @@ window.unityFramework = function (Module) {
     if (!run.active) return null;
     run.active = false;
     var practice = OFFERS_DIFFICULTY && difficulty === 'easy';
-    if (!won && performance.now() - run.startedAt < MIN_DURATION_MS) {
-      call('gameplayStop', '');
-      return { sent: false, tooShort: true };
-    }
+    // every run is sent, like the Phaser games (AyvagoRun.End); the platform judges its length
     score = Math.max(0, Math.round(score));
     var newBest = !practice && (best === null ? score > 0 : score > best);
     if (newBest) {

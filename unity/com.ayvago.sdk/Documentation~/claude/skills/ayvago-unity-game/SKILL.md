@@ -45,8 +45,7 @@ Build Settings:  0 Boot   (empty GameObject + AyvagoBootIntro)
 ```csharp
 AyvagoDevice.Decide(OrientationSetting.Adaptive);   // landscape 1280×720, portrait 720×1280 on phones
 AyvagoDevice.Configure(canvasScaler);                // every Canvas Scaler of the game
-AyvagoRun.Order = ScoreOrder.Desc;                   // = game.json platform.scoring.order
-AyvagoRun.MinDurationMs = 3000;                      // = game.json platform.scoring.minDurationMs
+AyvagoRun.Order = ScoreOrder.Desc;                   // = game.json platform.scoring.order (points: desc)
 AyvagoRun.OffersContinue = true;                     // if the result screen offers the rewarded continue
 AyvagoDifficulty.Offered = true;                     // if the menu has EASY / NORMAL
 AyvagoUI.Retro = false;                              // true only for retro-genre games
@@ -219,8 +218,10 @@ Rules this shape keeps (contract §5.1, §6):
 - While CONTINUE is offered, `End` waits until the player declines (RETRY, MENU) or the ad fails.
 - MENU on the result screen asks for the `menu` interstitial; every 3rd RETRY for `replay`.
 - Pausing sets `Time.timeScale = 0`. Ads hold the game themselves and restore it.
-- Easy runs, `MinDurationMs`, time trials, the best and rounding are `AyvagoRun`'s job. Do not
-  re-implement them.
+- Every run that reaches the result screen calls `End`, short or long, won or lost, like the
+  Phaser games; the platform decides what counts. Easy runs, the best and rounding are
+  `AyvagoRun`'s job. Do not re-implement them or hold a score back.
+- Score points (higher is better). A game about speed turns time into points.
 
 ## 5. Screens and layout (contract §5.1–§5.4)
 
@@ -329,8 +330,8 @@ Rules this shape keeps (contract §5.1, §6):
 - [ ] Touch controls on touch devices only. Keyboard (WASD and arrows) and gamepad play the
       whole game.
 - [ ] Key help in all three places on desktop.
-- [ ] Rounds go through `AyvagoRun` (Begin, End once, Abandon, Continue). `Order` and
-      `MinDurationMs` match `game.json`.
+- [ ] Rounds go through `AyvagoRun` (Begin, End once for every run that reaches the result
+      screen, Abandon, Continue). `Order` matches `game.json` (points: desc).
 - [ ] Every screen change and score change is published. All the test commands work.
 - [ ] One sound switch; music and effects.
 - [ ] No ad buttons with ads off. The continue and the interstitials follow §8.

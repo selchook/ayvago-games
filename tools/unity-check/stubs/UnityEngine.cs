@@ -286,6 +286,19 @@ namespace UnityEngine
         public HeaderAttribute(string header) { }
     }
 
+    public class TooltipAttribute : PropertyAttribute
+    {
+        public TooltipAttribute(string tooltip) { }
+    }
+
+    [AttributeUsage(AttributeTargets.Class, Inherited = true, AllowMultiple = true)]
+    public sealed class RequireComponent : Attribute
+    {
+        public RequireComponent(Type requiredComponent) { }
+        public RequireComponent(Type requiredComponent, Type requiredComponent2) { }
+        public RequireComponent(Type requiredComponent, Type requiredComponent2, Type requiredComponent3) { }
+    }
+
     public enum TextureFormat
     {
         RGBA32 = 4,

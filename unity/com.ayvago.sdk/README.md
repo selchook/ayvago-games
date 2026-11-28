@@ -59,8 +59,7 @@ using Ayvago;
 // at boot: the game's design and its platform.scoring from game.json
 AyvagoDevice.Decide(OrientationSetting.Adaptive);        // landscape 1280×720, portrait 720×1280 on phones
 AyvagoDevice.Configure(canvasScaler);
-AyvagoRun.Order = ScoreOrder.Desc;                       // platform.scoring.order
-AyvagoRun.MinDurationMs = 3000;                          // platform.scoring.minDurationMs
+AyvagoRun.Order = ScoreOrder.Desc;                       // platform.scoring.order (points: desc)
 AyvagoRun.OffersContinue = true;                         // if the result screen offers the rewarded continue
 AyvagoDifficulty.Offered = true;                         // if the menu has EASY / NORMAL
 AyvagoStrings.Register("kh_jump", "Jump", "Zıpla");
@@ -99,8 +98,8 @@ AyvagoTestHooks.Command += (name, arg) => { /* play, pause, resume, retry, menu,
   - Easy runs are practice: they never set a best.
   - The platform's best replaces the local one.
   - Scores are sent as whole numbers, never below 0.
-  - A time trial (`ScoreOrder.Asc`) that was not won is sent without a score.
-  - A run shorter than `MinDurationMs` that was not won sends no `GHA_END`.
+  - Every run that reaches the result screen sends its score, short or long, won or lost,
+    like the Phaser games; the platform rejects a too-short run itself.
 - **Ads.** Use `AyvagoSDK.Rewarded("continue" | "double", done)` and
   `AyvagoSDK.Interstitial("menu" | "replay", done)`.
   - Rewarded ads only from a button on the result screen.
