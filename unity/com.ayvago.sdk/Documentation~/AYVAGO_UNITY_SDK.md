@@ -296,8 +296,14 @@ holds.
   and then loads the next scene in Build Settings. `?nointro` skips it. Do not change its
   choreography.
 - **Menu.** From top to bottom:
-  - the game's logo (themed art, not plain text) with a small emblem;
-  - `BEST: n`;
+  - the game's **themed logo** with a small emblem, never plain text. The studio draws it (§7,
+    `games/<slug>/logo.ts`) into `public/games/<slug>/ayvago/logo-en.png` and `logo-tr.png`.
+    Import both PNGs into the project as sprites (Texture Type Sprite, no compression) and show
+    the one for the current language, swapping it on `AyvagoStrings.LocaleChanged`. The cover,
+    the catalog cards and the game page use the same art, so the game and its store look alike;
+  - an optional one-line slogan under the logo;
+  - `BEST: n` in its own chip, clear of the logo and the slogan (at least 24 px between them at
+    1280×720 and at 720×1280; measure in both Game views);
   - a big **PLAY** button;
   - **EASY / NORMAL** beside PLAY in landscape, under it in portrait;
   - the **HOW TO PLAY** box (§5.6);
@@ -426,6 +432,8 @@ holds.
 - Under the platform's `retro` and `arcade` themes (`AyvagoSDK.HostScanlines`, `AyvagoSDK.ThemeChanged`) the page draws
   CRT scanlines over the frame. Hide the game's own scanline effect then.
 - The game keeps its own menu theme (palette, logo, buttons, frame). Platform tokens are optional.
+- **The logo** is the studio's themed logo (§5.1, §7): the look of the new 3D games' menu logos, a
+  display face with Turkish letters, the game's palette, an emblem. Never a plain-text title.
 
 ### 5.11 Content and assets
 - **Original games only.** No recreation of an existing game's name, characters, art, music or
@@ -451,6 +459,11 @@ holds.
 - **Bosses and heroes** use the owner-supplied packs when given.
 - **Restart-safe.** RETRY resets everything, with no leaked coroutines or listeners. Memory
   stays flat over 5 restarts.
+- **Clean shadows.** No blocky or stair-stepped shadow edges at any graphics level. On the top
+  level (HIGH), use soft shadows, a shadow map of at least 2048 and a shadow distance that only
+  covers what the camera needs: a long distance spreads the map's texels and makes the edges
+  blocky. Use 2 cascades on desktop when the camera sees far. The lower levels may drop shadows
+  or use hard ones, but they must not look broken. Check the player's own shadow up close.
 
 ---
 
@@ -583,9 +596,10 @@ In `selchook/ayvago-games`:
 |---|---|
 | `games/<slug>/game.json` | as for every game, plus `"engine": "unity"`. That means `id` (slug), `title {en,tr}`, `description {en,tr}`, `howTo {en,tr}`, `genres` (the first is the primary category), `orientation: "adaptive"`, `controls`, `version` (semver; bump it on every change), `credits` and `platform { addedAt, ageRating?, featured?, scoring? }`. `npm run new-game -- <slug> "<Title>" --unity` scaffolds it |
 | `games/<slug>/guide.json` | the game page's written guide in EN and TR: `about` (2–3 paragraphs), `howToPlay` (3–8 steps), `controls` (keyboard, touch, gamepad), `tips` (3–8), `features`, `faq`. Written from the real game (new-game skill §7i) |
+| `games/<slug>/logo.ts` | the game's themed logo: `export default { font, logo }` (`GameLogo`: a display face from `src/core/fonts/` that covers Turkish, and a `LogoStyle` with gradient fill, outline, rim, depth and a procedural `emblem`), the same as a Phaser game's `menuTheme.logo`. `npm run dev` → `/tools/unity-logo/?slug=<slug>` previews it in both languages (`&text=…` tries another title). Reference: `games/luna-survey/logo.ts` |
 | `public/games/<slug>/` | the WebGL build (`index.html`, `Build/`, `TemplateData/`), written by **Ayvago → Build WebGL…**. Compression Disabled. The generated `ayvago.json` and `ayvago/` sit next to it; the build menu never touches them |
 
-A Unity game has **no** `main.ts` and **no** `games/<slug>/index.html`.
+A Unity game has **no** `main.ts` and **no** `games/<slug>/index.html`. Its only code in the studio is `logo.ts`.
 
 **Ayvago → Build WebGL…** keeps the studio path per machine (EditorPrefs) and the slug per project
 (`ProjectSettings/Ayvago.json`). It builds with the Ayvago template and replaces only `index.html`,
@@ -606,7 +620,10 @@ npm run validate:platform                            # the manifest and every ar
 
 - **Dev server.** `npm run dev` serves the build at `/games/<slug>/`.
 - **Store art.** The capture reaches the menu and play through the hooks.
-  - A Unity game gets the plain title logo. Themed menu logos are a Phaser feature.
+  - The logos, the cover's title and the cards' logo come from `games/<slug>/logo.ts`, drawn by the
+    `tools/unity-logo/` dev page (so `--dev` is required). An upper-case logo follows each language's
+    rules (Turkish i → İ). Without `logo.ts` a Unity game falls back to the plain title logo, which
+    is not done.
   - A `CARD` entry's `stage` is sent as the `stage <name>` command.
 - **Tests and CI.**
   - `npm run test:changed` tests a Unity game when its folder or its build changes.

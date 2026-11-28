@@ -1,6 +1,7 @@
 // Usage: npm run new-game -- <slug> "<Title>"   → scaffolds games/<slug> from templates/game
-//        npm run new-game -- <slug> "<Title>" --unity   → a Unity game: only game.json ("engine":
-//        "unity") and guide.json; the WebGL build goes to public/games/<slug>/ (Ayvago → Build WebGL… in Unity)
+//        npm run new-game -- <slug> "<Title>" --unity   → a Unity game: game.json ("engine": "unity"),
+//        guide.json and a starter logo.ts (its themed logo, templates/unity/); the WebGL build goes to
+//        public/games/<slug>/ (Ayvago → Build WebGL… in Unity)
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ if (existsSync(dest)) {
   process.exit(1);
 }
 cpSync(join(root, 'templates', 'game'), dest, { recursive: true, filter: (src) => !unity || !/\.(ts|html)$/.test(src) });
+if (unity) cpSync(join(root, 'templates', 'unity', 'logo.ts'), join(dest, 'logo.ts'));
 for (const f of readdirSync(dest)) {
   const p = join(dest, f);
   let text = readFileSync(p, 'utf8').replaceAll('__SLUG__', slug).replaceAll('__TITLE__', title)

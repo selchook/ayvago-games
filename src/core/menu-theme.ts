@@ -126,6 +126,12 @@ export interface MenuFrame {
   dim?: number;
 }
 
+/**
+ * What a logo needs from a theme: its display face and style. A Unity game has no menu theme in the
+ * studio; it describes its logo with this in games/<slug>/logo.ts (tools/unity-logo/).
+ */
+export type GameLogo = Pick<MenuTheme, 'font' | 'logo'>;
+
 export interface MenuTheme {
   /**
    * Display face for the logo, labels and headings (a CSS family). It must cover Turkish
@@ -746,7 +752,7 @@ function logoCandidates(c: CanvasRenderingContext2D, text: string): string[][] {
 }
 
 /** Every measure of a logo set in `lines` at font size `fs`. */
-function measureLogo(theme: MenuTheme, probe: CanvasRenderingContext2D, lines: string[], fs: number) {
+function measureLogo(theme: GameLogo, probe: CanvasRenderingContext2D, lines: string[], fs: number) {
   const L = theme.logo;
   probe.font = `${fs}px "${theme.font}", serif`;
   const ow = fs * (L.outlineWidth ?? 0.13);
@@ -774,7 +780,7 @@ function measureLogo(theme: MenuTheme, probe: CanvasRenderingContext2D, lines: s
  * drawn at the fitted size so it is never scaled afterwards. Pure canvas (no Phaser), so the
  * store-art script takes the same picture.
  */
-export function renderLogo(theme: MenuTheme, title: string, maxW: number, size?: number, maxH = Infinity): LogoLayout {
+export function renderLogo(theme: GameLogo, title: string, maxW: number, size?: number, maxH = Infinity): LogoLayout {
   const L = theme.logo;
   const text = L.upper ? upper(title) : title;
   const size0 = size ?? L.size ?? 140;

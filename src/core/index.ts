@@ -52,7 +52,7 @@ export {
   themeLabel, labelTexture, labelFont, placeLabel, ThemeNumber, bake, canvas2d, frameBorder,
 } from './menu-theme';
 export type {
-  MenuTheme, MenuPalette, MenuFrame, BorderStyle, LogoStyle, EmblemPainter, SkinPainter, SkinKind, SkinState, SkinPaint, NotesPainter, SkinButtonOptions,
+  MenuTheme, GameLogo, MenuPalette, MenuFrame, BorderStyle, LogoStyle, EmblemPainter, SkinPainter, SkinKind, SkinState, SkinPaint, NotesPainter, SkinButtonOptions,
   LabelStyle, OverlayStyle, HudSkin,
 } from './menu-theme';
 export { overlayTheme, overlayHeadingStyle, themeCard } from './overlay-theme';
