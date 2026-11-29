@@ -248,6 +248,9 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Sky Road's portrait card: a frame with the car mid-jump over the coins (in the liveliest one the
+  // car blinks out after a crash)
+  'sky-road': { phone: { pick: 3 } },
   'crypt-crawler': { wait: 2500 },
   // Crystal Keep's card shows a card draft over a built-up defence: the autopilot plays the
   // first map for a while, then a draft with one card of each rarity opens.

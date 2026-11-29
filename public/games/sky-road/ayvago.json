@@ -21,7 +21,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/sky-road/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -66,5 +66,5 @@
       "tr": "/games/sky-road/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.4"
+  "version": "1.1.5"
 }
