@@ -443,6 +443,23 @@ const CARD = {
       await sleep(1500);
     }`,
   },
+  // Snack Shack's cards (adaptive: the landscape card from the landscape run, the portrait card and
+  // the phone on the cover from the portrait run) show a lunch rush on day 5: the autopilot runs the
+  // shack ahead headless with its upgrades (a full bar, patties on the grill, fries in the basket,
+  // order bubbles and patience bars), the day's intro card and the first-time hints cleared, the
+  // camera settled; then the autopilot keeps cooking while the frames are taken.
+  'snack-shack': {
+    pick: 0,
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.testDay(5);
+      p.fastForward(30);
+      p.hideHint();
+      p.settle();
+      await sleep(400);
+    }`,
+  },
   // Sushi Rush's card (landscape, cover-fit) shows a busy evening at the bar on day 6: six rabbits
   // on the stools with their orders over them, the noodle pot and the steamer going, the lanterns
   // and the sakura tree in, and the chef just handing a finished dish to the customer who ordered

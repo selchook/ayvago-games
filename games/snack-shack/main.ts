@@ -1,7 +1,7 @@
 import { launch, kenney, loadAudio, loadSfx, loc, upper, type GameMeta } from '@core';
 import { World3D, THREE, loadCharacter3d } from '@core/three';
 import meta from './game.json';
-import { PlayScene, CAMERA } from './PlayScene';
+import { PlayScene, CAMERA, cameraFor } from './PlayScene';
 import { STRINGS } from './strings';
 import { loadKit } from './kit';
 import { buildRoom, DinerView, stationCentre } from './diner';
@@ -75,7 +75,9 @@ launch({
     // the backdrop's darkening is the menu theme's (frame.dim in theme.ts): one full-screen layer
     let time = 0;
     // the bar sits between the title and PLAY, where the menu leaves room to watch
-    const menuLook = CAMERA.look.clone().add(new THREE.Vector3(0, 0, 1.1));
+    // (landscape: the closer camera of the landscape round)
+    const cam = cameraFor(scene.scale.width > scene.scale.height);
+    const menuLook = cam.look.clone().add(new THREE.Vector3(0, 0, 1.1));
     // start mid-rush: the bar is full when the menu opens
     for (let i = 0; i < 1200; i++) { bot.update(1 / 30); sim.update(1 / 30); sim.events.length = 0; view.update(1 / 30, sim); }
     world.onFrame = (dt) => {
@@ -92,7 +94,7 @@ launch({
       chef.update(dt);
       fx.update(dt);
       const a = Math.sin(time * 0.15) * 0.6;
-      world.camera.position.copy(CAMERA.pos).add(new THREE.Vector3(a, 0.6, 0.8));
+      world.camera.position.copy(cam.pos).add(new THREE.Vector3(a, 0.6, 0.8));
       world.camera.lookAt(menuLook);
     };
   },

@@ -20,6 +20,14 @@ import { Figure } from './figure';
 
 /** The camera: from the dining room, a little above the customers' heads, looking at the counter. */
 export const CAM = { fov: 36, pos: new THREE.Vector3(0, 19.5, 10.5), look: new THREE.Vector3(0, 0.4, -1.9) };
+/** Portrait: the same direction from further back with a wider field (the whole bar in 720 px). */
+const PORT_LOOK = new THREE.Vector3(0, 0.4, -2.2);
+export const CAM_PORT = {
+  fov: 58,
+  lift: 190,
+  look: PORT_LOOK,
+  pos: PORT_LOOK.clone().add(CAM.pos.clone().sub(CAM.look).normalize().multiplyScalar(34)),
+};
 /** Rabbits and the panda at the kit's own scale. */
 const FIG_SCALE = 1;
 
@@ -241,6 +249,21 @@ export class View {
     this.world = new World3D(phaser, { fov: CAM.fov, near: 0.5, far: 120, background: 0x2a1a12, fog: { color: 0x2a1a12, near: 40, far: 80 } });
     this.world.camera.position.copy(CAM.pos);
     this.world.camera.lookAt(CAM.look);
+    // The game is adaptive. The bar is a wide room: in portrait (phones) the same view would cut
+    // both ends off, so the camera keeps its direction but widens its field and backs off until
+    // the fridge and the steamer both show; the fog moves back with it.
+    if (phaser.scale.height > phaser.scale.width) {
+      const cam = this.world.camera;
+      cam.fov = CAM_PORT.fov;
+      cam.updateProjectionMatrix();
+      cam.position.copy(CAM_PORT.pos);
+      cam.lookAt(CAM_PORT.look);
+      // the picture moves up: the kitchen's wall just under the HUD, the dining floor over the tray
+      const { width: W, height: H } = phaser.scale;
+      cam.setViewOffset(W, H, 0, CAM_PORT.lift, W, H);
+      const fog = this.world.scene.fog as THREE.Fog | null;
+      if (fog) { fog.near = 60; fog.far = 110; }
+    }
     this.world.addLights({ sky: 0xfff0d8, ground: 0x8a5a3a, ambient: 1.9, sun: 0xffe2b8, intensity: 1.6, dir: [-0.35, 1, 0.55], extent: 16 });
     if (this.world.sun) { this.world.sun.shadow.mapSize.set(1024, 1024); this.world.sun.target.position.set(0, 0, -1.5); this.world.sun.position.add(new THREE.Vector3(0, 0, -1.5)); }
     const scene = this.world.scene;

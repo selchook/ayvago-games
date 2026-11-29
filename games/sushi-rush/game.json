@@ -16,12 +16,12 @@
     "casual",
     "arcade"
   ],
-  "orientation": "landscape",
+  "orientation": "adaptive",
   "controls": [
     "touch",
     "keyboard"
   ],
-  "version": "1.0.1",
+  "version": "1.0.2",
   "credits": [
     "3D models: Quaternius Sushi Restaurant Kit (CC0) — quaternius.com",
     "Sounds: Juhani Junkala and Kenney (CC0) — kenney.nl",

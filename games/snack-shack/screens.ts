@@ -7,11 +7,13 @@ import Phaser from 'phaser';
 import { t, skinTexture, labelTexture, bakeFmt, glyphAtlas, type LabelStyle, type SkinState } from '@core';
 import { UPGRADES } from './sim';
 import { prebakePlay } from './callouts';
-import { RED, TEAL, GREEN, CHALK, INK, LABEL_STROKE, CHALK_INK, SHOP_W, shopH, ticketTexture } from './theme';
+import { RED, TEAL, GREEN, CHALK, INK, LABEL_STROKE, CHALK_INK, SHOP_W, shopH, SHOP_L, SHOP_LW, shopHL, ticketTexture } from './theme';
 
 const S = LABEL_STROKE;
 
 export const ROW = { w: 620, h: 92 };
+/** A shop row in landscape (two columns). */
+export const ROW_L = { w: SHOP_L.row, h: 92 };
 export const PRICE = { w: 118, h: 44 };
 export const RESULT_BTN = { w: 420, h: 92 };
 export const OPEN_BTN = { w: 460, h: 96 };
@@ -46,7 +48,9 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   labelTexture(scene, t('goal'), CHALK_LINE);
   labelTexture(scene, t('rushDay'), CHALK_LINE);
   // the result ticket
-  ticketTexture(scene);
+  // the game is adaptive: the screens of this run's orientation only
+  const land = scene.scale.width > scene.scale.height;
+  ticketTexture(scene, land);
   bakeFmt(scene, 'dayDone', ['n'], TICKET_TITLE);
   for (const k of ['happy', 'angry', 'earned', 'tipsToday', 'starBonus', 'bestCombo']) labelTexture(scene, t(k), TICKET_ROW);
   for (const c of Object.values(VALUE_COLORS)) glyphAtlas(scene, tickValue(c));
@@ -54,11 +58,15 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   btn(RESULT_BTN.w, RESULT_BTN.h, TEAL);
   labelTexture(scene, t('toShop'), { size: BTN.shop });
   // the shop
-  for (const rows of [UPGRADES.filter((u) => u.day <= 1).length, UPGRADES.length]) skinTexture(scene, 'board', SHOP_W, shopH(rows), 'up', CHALK);
+  for (const rows of [UPGRADES.filter((u) => u.day <= 1).length, UPGRADES.length]) {
+    if (land) skinTexture(scene, 'board', SHOP_LW, shopHL(rows), 'up', CHALK);
+    else skinTexture(scene, 'board', SHOP_W, shopH(rows), 'up', CHALK);
+  }
   labelTexture(scene, t('shopTitle'), SHOP_TITLE);
   labelTexture(scene, t('yourTips') + ':', WALLET);
   glyphAtlas(scene, WALLET);
-  for (const st of ['up', 'on'] as SkinState[]) skinTexture(scene, 'plate', ROW.w, ROW.h, st, ROW_COLOR);
+  const row = land ? ROW_L : ROW;
+  for (const st of ['up', 'on'] as SkinState[]) skinTexture(scene, 'plate', row.w, row.h, st, ROW_COLOR);
   for (const c of Object.values(PRICE_COLOR)) skinTexture(scene, 'plate', PRICE.w, PRICE.h, 'up', c);
   for (const u of UPGRADES) {
     labelTexture(scene, t('u_' + u.id), ROW_NAME);

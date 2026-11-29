@@ -26,18 +26,23 @@ export class TouchPad {
   private slideBtn: Phaser.GameObjects.Container;
   private trail: Phaser.GameObjects.Graphics;
   private trailPts: { x: number; y: number; t: number }[] = [];
-  static readonly JUMP = { x: 598, y: 1112, r: 96 };
-  static readonly SLIDE = { x: 618, y: 918, r: 64 };
+  /** The buttons, placed from the bottom-right corner: JUMP in the corner, SLIDE above it. */
+  readonly JUMP: { x: number; y: number; r: number };
+  readonly SLIDE: { x: number; y: number; r: number };
 
   constructor(private scene: Phaser.Scene, labels: { jump: string; slide: string }) {
     const s = scene;
+    const { width: W, height: H } = s.scale;
+    const land = W > H;
+    this.JUMP = land ? { x: W - 130, y: H - 124, r: 96 } : { x: W - 122, y: H - 168, r: 96 };
+    this.SLIDE = land ? { x: W - 112, y: H - 322, r: 64 } : { x: W - 102, y: H - 362, r: 64 };
     s.input.addPointer(3);
     const D = UI_DEPTH + 100;
     this.base = s.add.circle(0, 0, 84, 0xffffff, 0.1).setStrokeStyle(4, 0xffffff, 0.35).setScrollFactor(0).setDepth(D).setVisible(false);
     this.knob = s.add.circle(0, 0, 40, 0xffffff, 0.38).setScrollFactor(0).setDepth(D).setVisible(false);
     this.trail = s.add.graphics().setScrollFactor(0).setDepth(D);
-    this.jumpBtn = this.button(TouchPad.JUMP, 0xff8a3d, labels.jump, 30, 'up');
-    this.slideBtn = this.button(TouchPad.SLIDE, 0x3ec1ff, labels.slide, 21, 'down');
+    this.jumpBtn = this.button(this.JUMP, 0xff8a3d, labels.jump, 30, 'up');
+    this.slideBtn = this.button(this.SLIDE, 0x3ec1ff, labels.slide, 21, 'down');
     s.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.press(p));
     s.input.on('pointermove', (p: Phaser.Input.Pointer) => this.move(p));
     s.input.on('pointerup', (p: Phaser.Input.Pointer) => this.up(p));
@@ -66,8 +71,8 @@ export class TouchPad {
   private press(p: Phaser.Input.Pointer): void {
     const { width } = this.scene.scale;
     if (p.x > width - PAUSE_ZONE && p.y < PAUSE_ZONE) return;
-    if (this.hit(p, TouchPad.JUMP)) { this.jumpIds.add(p.id); this.jumpBtn.setScale(0.93); return; }
-    if (this.hit(p, TouchPad.SLIDE, 10)) { this.downT = 0.12; this.scene.tweens.add({ targets: this.slideBtn, scale: { from: 0.86, to: 1 }, duration: 160 }); return; }
+    if (this.hit(p, this.JUMP)) { this.jumpIds.add(p.id); this.jumpBtn.setScale(0.93); return; }
+    if (this.hit(p, this.SLIDE, 10)) { this.downT = 0.12; this.scene.tweens.add({ targets: this.slideBtn, scale: { from: 0.86, to: 1 }, duration: 160 }); return; }
     if (p.x < width * 0.5) {
       if (this.stick.id >= 0) return;
       this.stick = { id: p.id, ox: p.x, x: p.x, y: p.y };

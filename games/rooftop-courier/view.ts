@@ -62,6 +62,8 @@ export class View {
   debugCam: { yaw: number; dist: number; h: number } | null = null;
   /** Menu backdrop: the picture moves up by this share (the courier shows above PLAY). */
   menuShift = 0;
+  /** Menu backdrop: the picture moves right by this share (landscape: the courier beside the buttons). */
+  menuShiftX = 0;
   /** Test hook: the camera as it was before the overhead fix (rises over beams, nothing fades). */
   legacyCam = false;
   /** Camera distance multiplier. */
@@ -85,6 +87,9 @@ export class View {
     const P = PALETTES.brick;
     const world = new World3D(phaser, { fov: FOV, near: 0.3, far: 420, background: P.fog, fog: { color: P.fog, near: 65, far: 185 }, quality });
     this.world = world;
+    // the vertical field is the same in both orientations: landscape sees far more sideways, so
+    // its camera comes in closer to keep the courier as readable as on a phone
+    if (phaser.scale.width > phaser.scale.height) this.camDist = 0.8;
     const sun = world.addLights({ sky: P.hemi, ground: P.ground, ambient: 1.2, sun: P.sun, intensity: 3.0, dir: [-0.62, 0.42, -0.66], extent: 22 });
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.far = 140;
@@ -357,7 +362,7 @@ export class View {
       cam.position.z += (Math.random() - 0.5) * k * 0.5;
     }
     cam.lookAt(this.camLook);
-    if (this.menuShift && !cam.view) cam.setViewOffset(1000 * cam.aspect, 1000, 0, 1000 * this.menuShift, 1000 * cam.aspect, 1000);
+    if ((this.menuShift || this.menuShiftX) && !cam.view) cam.setViewOffset(1000 * cam.aspect, 1000, -1000 * cam.aspect * this.menuShiftX, 1000 * this.menuShift, 1000 * cam.aspect, 1000);
     this.punch = Math.max(0, this.punch - dt * 1.6);
     const fov = FOV - this.punch * 6 + Math.min(7, Math.max(0, sp - 9) * 0.8) + this.airK * 3 + (sim.rush ? 4 : 0);
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = lerp(cam.fov, fov, Math.min(1, dt * 4)); cam.updateProjectionMatrix(); }
