@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {
   ArcadeScene, CarSteering, t, txt, shake, flash, playMusic, touchScreen,
   hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y, HUD_CHIP_H, hudRightEdge, themeCard, themeLabel,
-  showKeyHelp, type KeyHelpHint,
+  showKeyHelp, isLandscape, type KeyHelpHint,
 } from '@core';
 import { World3D, THREE, model } from '@core/three';
 import { Sea, Clouds, Gulls, Rain, PALETTES, mixPalette, freeOwnGeometry, type Palette } from './sea';
@@ -36,39 +36,63 @@ const COMBO_TIME = 5;
 const BALL_SCALE = 1.5;
 const ESCORT_HP = { normal: 10, easy: 14 };
 
-// 1.1: landscape (1280 × 720). The camera rides behind and above the ship with a narrower lens
-// than the portrait one (a 54° lens on a tall screen): about the same ship size on a phone held
-// sideways, twice the sea abeam (where the broadsides fly) and a lower look for more of the sea
-// ahead. It pulls back only when a fight lies far out on a beam.
-/** The play camera: vertical lens (degrees), distance behind and height over the ship, and how far ahead it looks. */
-export const CAM = { fov: 38, back: 50, up: 40, ahead: 14 };
-/** A target this far abeam (units, plus a margin) starts the camera pulling back, up to `max`. */
-const CAM_FRAME = { abeam: 34, max: 1.4 };
-/**
- * Touch buttons on an arc round the right thumb (sized for 720 × 405 and 844 × 390 phones):
- * STARBOARD in the corner, PORT left of it, each with its sail button above; the steering group
- * is the core's, bottom left.
- */
-const BTN = {
-  port: { x: 1010, y: 628 },
-  star: { x: 1170, y: 600 },
-  sailDown: { x: 1006, y: 480 },
-  sailUp: { x: 1188, y: 444 },
+// The game is adaptive: landscape (1280 × 720) on desktops and tablets, portrait (720 × 1280) on
+// phones, decided once at boot. Each orientation has its own camera, touch buttons and banner rows.
+//
+// Landscape (1.1): the camera rides behind and above the ship with a narrower lens than the
+// portrait one: about the same ship size on a phone held sideways, twice the sea abeam (where the
+// broadsides fly) and a lower look for more of the sea ahead. It pulls back only when a fight lies
+// far out on a beam. Touch buttons on an arc round the right thumb (sized for 720 × 405 and
+// 844 × 390 phones): STARBOARD in the corner, PORT left of it, each with its sail button above;
+// the steering group is the core's, bottom left. Big lines over the sea (the wave card, WAVE CLEAR,
+// warnings) above the ship, under the HUD rows; the hints low between the thumbs (the steering
+// arrows end at x 355, the PORT ring starts at 938), over the ship's wake, growing upwards.
+//
+// Portrait: a wider lens (54°) higher over the ship, the tall screen showing the sea ahead; the
+// guns and sails in a row above the bottom right, over the steering's height; banners over the
+// sea ahead, hints under the HUD rows left of the sea chart.
+interface Layout {
+  /** The play camera: vertical lens (degrees), distance behind and height over the ship, and how far ahead it looks. */
+  cam: { fov: number; back: number; up: number; ahead: number };
+  /** A target this far abeam (units, plus a margin) starts the camera pulling back, up to `max`. */
+  frame: { abeam: number; max: number };
+  btn: Record<'port' | 'star' | 'sailDown' | 'sailUp', { x: number; y: number }>;
+  /** The wave card's centre, the callouts' row and the WAVE CLEAR banner's. */
+  cardY: number;
+  calloutY: number;
+  /** Hints: anchored at their bottom (landscape, growing upwards) or top (portrait, under the HUD). */
+  hint: { y: number; w: number; top: boolean };
+  /** On touch, the thumbs' corners that edge arrows keep out of. */
+  thumbL: { x: number; top: number };
+  thumbR: { x: number; top: number };
+}
+const LANDSCAPE: Layout = {
+  cam: { fov: 38, back: 50, up: 40, ahead: 14 },
+  frame: { abeam: 34, max: 1.4 },
+  btn: { port: { x: 1010, y: 628 }, star: { x: 1170, y: 600 }, sailDown: { x: 1006, y: 480 }, sailUp: { x: 1188, y: 444 } },
+  cardY: 258,
+  calloutY: 236,
+  hint: { y: 692, w: 548, top: false },
+  thumbL: { x: 372, top: 506 },
+  thumbR: { x: 930, top: 384 },
 };
+const PORTRAIT: Layout = {
+  cam: { fov: 54, back: 44, up: 56, ahead: 15 },
+  frame: { abeam: 21, max: 1.5 },
+  btn: { port: { x: 482, y: 1144 }, star: { x: 640, y: 1144 }, sailDown: { x: 482, y: 980 }, sailUp: { x: 640, y: 980 } },
+  cardY: 430,
+  calloutY: 300,
+  hint: { y: 232, w: 620, top: true },
+  thumbL: { x: 400, top: 920 },
+  thumbR: { x: 400, top: 900 },
+};
+let layoutNow: Layout | undefined;
+/** The layout of the orientation this run was given (decided at boot, before the first scene). */
+const LAY = (): Layout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
+/** The play camera of this orientation (tests and the store art may reframe it). */
+export const CAM = (): Layout['cam'] => LAY().cam;
 /** The fire buttons' reload rings (radius). */
 const RING_R = 72;
-/** Big lines over the sea (the wave card, WAVE CLEAR, warnings): above the ship, under the HUD rows. */
-const CARD_Y = 258;
-const CALLOUT_Y = 236;
-/**
- * The hint lines: low between the thumbs (the steering arrows end at x 355, the PORT ring starts at
- * 938), over the ship's wake, so they never meet the wave card or the callouts over the sea ahead.
- * `HINT_Y` is the bottom of the last line (a longer hint grows upwards).
- */
-const HINT_Y = 692, HINT_W = 548;
-/** On touch, the thumbs' corners that edge arrows keep out of: the steering arrows (left) and the gun and sail buttons (right). */
-const THUMB_L = { x: 372, top: 506 };
-const THUMB_R = { x: 930, top: 384 };
 
 type Phase = 'card' | 'play' | 'clear' | 'over';
 type LootKind = 'chest' | 'barrel' | 'bottle';
@@ -203,6 +227,8 @@ export class PlayScene extends ArcadeScene {
   private marks!: Phaser.GameObjects.Graphics;
   private rings!: Phaser.GameObjects.Graphics;
   private hint!: Phaser.GameObjects.Text;
+  /** The chart size the portrait hint was last fitted beside. */
+  private hintBig: boolean | null = null;
   private hintQueue: string[] = [];
   private hintT = 0;
   /** The first-time keys along the bottom (desktop, once per browser) and the seconds they stay up. */
@@ -219,7 +245,7 @@ export class PlayScene extends ArcadeScene {
   // tests
   private auto = false;
   /** The camera's settings (tests and the store art may reframe it). */
-  readonly camCfg = CAM;
+  readonly camCfg = CAM();
   /** Exposed for tests: the active Normal/Easy tuning. */
   tune = TUNING.normal;
   /** Rendered draw calls of the last frame (tests read it). */
@@ -264,7 +290,7 @@ export class PlayScene extends ArcadeScene {
     // the world (its own geometries are freed when the scene shuts down)
     freeOwnGeometry(this, () => this.world?.scene);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.fx?.dispose());
-    this.world = new World3D(this, { fov: CAM.fov, near: 1, far: 320, background: PALETTES.day.sky, fog: { color: PALETTES.day.fog, near: 95, far: 230 } });
+    this.world = new World3D(this, { fov: CAM().fov, near: 1, far: 320, background: PALETTES.day.sky, fog: { color: PALETTES.day.fog, near: 95, far: 230 } });
     this.world.addLights({ ambient: 1.55, intensity: 2.3, extent: 36, dir: [-0.45, 1, -0.35] });
     const sun = this.world.sun!;
     sun.shadow.mapSize.set(2048, 2048);
@@ -312,10 +338,10 @@ export class PlayScene extends ArcadeScene {
     this.steering = new CarSteering(this, {
       touch: touchScreen(this),
       buttons: [
-        { id: 'port', shape: 'round', ...BTN.port, r: 62, color: 0xd9452b, label: t('port'), labelY: 0, labelSize: 21, hit: 14 },
-        { id: 'star', shape: 'round', ...BTN.star, r: 62, color: 0xd9452b, label: t('starboard'), labelY: 0, labelSize: 17, hit: 14 },
-        { id: 'sailDown', shape: 'round', ...BTN.sailDown, r: 44, color: 0x2a6f9e, hit: 16 },
-        { id: 'sailUp', shape: 'round', ...BTN.sailUp, r: 44, color: 0x2a6f9e, hit: 16 },
+        { id: 'port', shape: 'round', ...LAY().btn.port, r: 62, color: 0xd9452b, label: t('port'), labelY: 0, labelSize: 21, hit: 14 },
+        { id: 'star', shape: 'round', ...LAY().btn.star, r: 62, color: 0xd9452b, label: t('starboard'), labelY: 0, labelSize: 17, hit: 14 },
+        { id: 'sailDown', shape: 'round', ...LAY().btn.sailDown, r: 44, color: 0x2a6f9e, hit: 16 },
+        { id: 'sailUp', shape: 'round', ...LAY().btn.sailUp, r: 44, color: 0x2a6f9e, hit: 16 },
       ],
       ramp: 0.25,
       keyRamp: 0.2,
@@ -332,8 +358,11 @@ export class PlayScene extends ArcadeScene {
     this.makeHud();
     this.marks = this.add.graphics().setDepth(8500).setScrollFactor(0);
     this.rings = this.add.graphics().setDepth(9450).setScrollFactor(0);
-    // hints: low between the thumbs, over the ship's wake
-    this.hint = txt(this, width / 2, HINT_Y, '', { size: 25, color: '#fff6dc', stroke: LABEL_STROKE, strokeThickness: 7, wrap: HINT_W }).setOrigin(0.5, 1).setDepth(9000).setScrollFactor(0).setAlpha(0);
+    // hints: low between the thumbs, over the ship's wake (landscape); under the HUD rows, left of
+    // the sea chart (portrait: placed by placeHint once the chart is there)
+    const hl = LAY().hint;
+    this.hint = txt(this, width / 2, hl.y, '', { size: 25, color: '#fff6dc', stroke: LABEL_STROKE, strokeThickness: 7, wrap: hl.w }).setOrigin(0.5, hl.top ? 0 : 1).setDepth(9000).setScrollFactor(0).setAlpha(0);
+    this.hintBig = null;
 
     // the sea chart (top right, under the gun chip); it hides under the pause and result screens
     this.mapIslands = this.map.islands.filter((i) => i.root.children.length).map((i) => ({ x: i.x, z: i.z, r: i.r, home: i === this.map.home, rock: !!i.rock }));
@@ -388,8 +417,8 @@ export class PlayScene extends ArcadeScene {
       if (up) g.fillTriangle(x - 12, ay + 6, x + 12, ay + 6, x, ay - 8);
       else g.fillTriangle(x - 12, ay - 6, x + 12, ay - 6, x, ay + 8);
     };
-    sail(BTN.sailDown.x, BTN.sailDown.y + 2, false);
-    sail(BTN.sailUp.x, BTN.sailUp.y + 2, true);
+    sail(LAY().btn.sailDown.x, LAY().btn.sailDown.y + 2, false);
+    sail(LAY().btn.sailUp.x, LAY().btn.sailUp.y + 2, true);
     this.padIcons = g;
   }
 
@@ -445,7 +474,9 @@ export class PlayScene extends ArcadeScene {
     if (title.width > WAVE_CARD_W - 60) title.setScale((WAVE_CARD_W - 60) / title.width);
     const sub = txt(this, 0, 52, goal, { size: 24, color: INK, wrap: 540, strokeThickness: 0, shadow: false });
     // over the sea ahead of the ship, between the HUD rows and the ship (the chart is clear of it)
-    this.card = this.add.container(width / 2, CARD_Y, [bg, n, title, sub]).setDepth(9100).setScrollFactor(0).setScale(0.6).setAlpha(0);
+    // (portrait: below the large sea chart when it is open)
+    const y = LAY().hint.top && this.minimap?.big ? Math.max(LAY().cardY, this.minimap.bottom + 110) : LAY().cardY;
+    this.card = this.add.container(width / 2, y, [bg, n, title, sub]).setDepth(9100).setScrollFactor(0).setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: this.card, scale: 1, alpha: 1, duration: 360, ease: 'Back.easeOut' });
   }
 
@@ -485,10 +516,10 @@ export class PlayScene extends ArcadeScene {
     if (this.hull > before) this.hud.setLives(this.hull, this.tune.hull);
     const title = this.failed ? '' : t('waveClear');
     if (title) {
-      const big = themeLabel(this, width / 2, CARD_Y - 18, title, WAVE_CLEAR_STYLE).setDepth(9100).setScrollFactor(0).setScale(0.4);
+      const big = themeLabel(this, width / 2, LAY().cardY - 18, title, WAVE_CLEAR_STYLE).setDepth(9100).setScrollFactor(0).setScale(0.4);
       this.tweens.add({ targets: big, scale: 1, duration: 420, ease: 'Back.easeOut' });
       this.tweens.add({ targets: big, alpha: 0, delay: 1900, duration: 400, onComplete: () => big.destroy() });
-      pop(this, width / 2, CARD_Y + 52, t('bonus', { n: bonus }), '#9fe7b8', 30);
+      pop(this, width / 2, LAY().cardY + 52, t('bonus', { n: bonus }), '#9fe7b8', 30);
       this.sfx('fanfare', { exact: true, volume: 0.75 });
       this.fx.sparkle(this.player.point(0, 0, 6), 0xffd23f, 30);
     }
@@ -861,7 +892,7 @@ export class PlayScene extends ArcadeScene {
       this.stormT -= dt;
       this.stormK = Phaser.Math.Clamp(1 - this.stormT / Math.max(30, this.stormTotal * 0.45), 0, 1) * 0.85;
       if (this.stormT < 20 && this.stormT + dt >= 20) {
-        pop(this, this.scale.width / 2, CALLOUT_Y, t('stormSoon'), '#ffb36b', 30);
+        pop(this, this.scale.width / 2, LAY().calloutY, t('stormSoon'), '#ffb36b', 30);
         this.sfx('thunder', { volume: 0.6 });
       }
       if (Math.random() < dt * this.stormK * 0.25) this.lightning(false);
@@ -871,7 +902,7 @@ export class PlayScene extends ArcadeScene {
         this.failed = true;
         this.stormK = 1;
         this.lightning(true);
-        pop(this, this.scale.width / 2, CALLOUT_Y + 40, t('stormHit'), '#ff8a6a', 34);
+        pop(this, this.scale.width / 2, LAY().calloutY + 40, t('stormHit'), '#ff8a6a', 34);
         this.damagePlayer(true);
         this.waveComplete();
       }
@@ -940,7 +971,7 @@ export class PlayScene extends ArcadeScene {
       this.edgeT -= dt;
       if (this.edgeT <= 0) {
         this.edgeT = 4;
-        pop(this, this.scale.width / 2, CALLOUT_Y, t('turnBack'), '#ffb36b', 26);
+        pop(this, this.scale.width / 2, LAY().calloutY, t('turnBack'), '#ffb36b', 26);
       }
     }
     const f = fwd(p.heading);
@@ -1241,14 +1272,14 @@ export class PlayScene extends ArcadeScene {
       this.updateGoal();
       if (!foe.summoned && sh.hp <= sh.maxHp / 2 && sh.hp > 0) {
         foe.summoned = true;
-        pop(this, this.scale.width / 2, CALLOUT_Y + 20, t('bossSummons'), '#3dffb0', 28);
+        pop(this, this.scale.width / 2, LAY().calloutY + 20, t('bossSummons'), '#3dffb0', 28);
         this.pending.unshift({ kind: 'sloop', at: 0 }, { kind: 'sloop', at: 0 });
       }
       if (!foe.enraged && sh.hp <= sh.maxHp / 4 && sh.hp > 0) {
         foe.enraged = true;
         foe.reloadK *= 0.8;
         foe.speedK *= 1.15;
-        pop(this, this.scale.width / 2, CALLOUT_Y + 60, t('bossRage'), '#ff5a3c', 30);
+        pop(this, this.scale.width / 2, LAY().calloutY + 60, t('bossRage'), '#ff5a3c', 30);
         this.sfx('bossHorn', { volume: 0.6, exact: true });
       }
     }
@@ -1310,7 +1341,7 @@ export class PlayScene extends ArcadeScene {
     flash(this, 0xff4d3a, 160, 0.3);
     this.combo = 0;
     this.updateCombo();
-    if (this.hull === 1) pop(this, this.scale.width / 2, CALLOUT_Y, t('lowHull'), '#ff5a3c', 32);
+    if (this.hull === 1) pop(this, this.scale.width / 2, LAY().calloutY, t('lowHull'), '#ff5a3c', 32);
     if (this.hull <= 0) {
       this.dead = true;
       this.phase = 'over';
@@ -1446,9 +1477,9 @@ export class PlayScene extends ArcadeScene {
     if (this.phase === 'play' && d < BERTH.r + 3 && !this.escortDone) {
       this.escortDone = true;
       // above the WAVE CLEAR banner that follows at once
-      pop(this, this.scale.width / 2, CALLOUT_Y - 40, t('convoyHome'), '#7dff9a', 34);
+      pop(this, this.scale.width / 2, LAY().calloutY - 40, t('convoyHome'), '#7dff9a', 34);
       this.addScore(400 + this.allyHp * 50);
-      this.giveGold(60, this.scale.width / 2, CALLOUT_Y + 100);
+      this.giveGold(60, this.scale.width / 2, LAY().calloutY + 100);
       this.fx.sparkle(a.point(0, 0, 4), 0xffd23f, 40);
     }
   }
@@ -1465,7 +1496,7 @@ export class PlayScene extends ArcadeScene {
       a.startSinking();
       this.fx.wreck(new THREE.Vector3(a.x, a.waterY, a.z), a.halfL);
       this.guns.sinking(ax);
-      pop(this, this.scale.width / 2, CALLOUT_Y + 40, t('convoyLost'), '#ff8a6a', 32);
+      pop(this, this.scale.width / 2, LAY().calloutY + 40, t('convoyLost'), '#ff8a6a', 32);
       this.failed = true;
     }
   }
@@ -1565,8 +1596,9 @@ export class PlayScene extends ArcadeScene {
     };
     for (const foe of this.foes) if (foe.ship.sinking < 0) take(foe.ship.x, foe.ship.z, 40);
     for (const fo of this.map.forts) if (fo.falling < 0) take(fo.x, fo.z, 46);
-    const zoom = Phaser.Math.Clamp(frame / CAM_FRAME.abeam, 1, CAM_FRAME.max);
+    const zoom = Phaser.Math.Clamp(frame / LAY().frame.abeam, 1, LAY().frame.max);
     this.camZoom += (zoom - this.camZoom) * (snap ? 1 : Math.min(1, dt * 0.8));
+    const CAM = this.camCfg;
     const back = CAM.back * this.camZoom, up = CAM.up * this.camZoom;
     const want = new THREE.Vector3(p.x - f.x * back, up, p.z - f.z * back);
     if (snap) this.camPos.copy(want);
@@ -1629,8 +1661,8 @@ export class PlayScene extends ArcadeScene {
           r.strokePath();
         }
       };
-      ring(BTN.port.x, BTN.port.y, this.reloadL);
-      ring(BTN.star.x, BTN.star.y, this.reloadR);
+      ring(LAY().btn.port.x, LAY().btn.port.y, this.reloadL);
+      ring(LAY().btn.star.x, LAY().btn.star.y, this.reloadR);
     }
 
     // markers: health pips over ships, arrows at the edge for what is off screen
@@ -1665,8 +1697,8 @@ export class PlayScene extends ArcadeScene {
       }
       // and on touch, above the steering arrows and the gun and sail buttons in the bottom corners
       if (this.steering.pad) {
-        if (x < THUMB_L.x && y > THUMB_L.top) y = THUMB_L.top;
-        if (x > THUMB_R.x && y > THUMB_R.top) y = THUMB_R.top;
+        if (x < LAY().thumbL.x && y > LAY().thumbL.top) y = LAY().thumbL.top;
+        if (x > LAY().thumbR.x && y > LAY().thumbR.top) y = LAY().thumbR.top;
       }
       g.fillStyle(0x000000, 0.35).fillCircle(x, y, z * 0.95);
       g.fillStyle(color, 0.95);
@@ -1707,6 +1739,12 @@ export class PlayScene extends ArcadeScene {
       if (s) g.fillStyle(0x7dff9a, 0.9).fillTriangle(s.x - 14, s.y - 34, s.x + 14, s.y - 34, s.x, s.y - 12);
     }
 
+    // portrait: the hints sit left of the chart (it grows when tapped)
+    if (LAY().hint.top && this.hintBig !== this.minimap.big) {
+      this.hintBig = this.minimap.big;
+      const right = this.minimap.left - 14;
+      this.hint.setX((HUD_MARGIN + right) / 2).setWordWrapWidth(right - HUD_MARGIN - 6, true);
+    }
     // hints fade out after a while; queued ones follow
     if (this.keyHintT > 0) {
       this.keyHintT -= dt;

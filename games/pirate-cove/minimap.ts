@@ -7,7 +7,7 @@
 // Drawn with one Phaser Graphics clipped to the disc by a geometry mask, redrawn at REDRAW_HZ;
 // nothing is rendered a second time in 3D.
 import Phaser from 'phaser';
-import { hudChip, HudChip, labelAt, t, HUD_MARGIN, HUD_ROW2_Y, HUD_CHIP_H, HUD_GAP } from '@core';
+import { hudChip, HudChip, labelAt, t, isLandscape, HUD_MARGIN, HUD_ROW2_Y, HUD_CHIP_H, HUD_GAP } from '@core';
 import { THREE } from '@core/three';
 import { NORTH } from './callouts';
 
@@ -37,12 +37,12 @@ export interface MapState {
 }
 
 /**
- * Chart radius in px (small and large), and the sea radius in world units each shows. 1.1
- * (landscape): the large chart is a little smaller, so it ends above the touch sail button.
+ * Chart radius in px (small and large), and the sea radius in world units each shows. In
+ * landscape the large chart is a little smaller, so it ends above the touch sail button.
  */
-const SIZES = [
+const sizes = () => [
   { r: 80, range: 88 },
-  { r: 118, range: 178 },
+  { r: isLandscape() ? 118 : 132, range: 178 },
 ];
 /** The player sits this share of the radius below the centre (more sea ahead). */
 const AHEAD = 0.2;
@@ -89,7 +89,7 @@ export class Minimap {
     const right = width - HUD_MARGIN;
     const top = HUD_ROW2_Y + HUD_CHIP_H / 2 + HUD_GAP;
     // one glass chip per size (a round chip: as wide as it is high)
-    for (const s of SIZES) {
+    for (const s of sizes()) {
       const d = s.r * 2;
       this.chips.push(hudChip(scene, right, top + s.r, { align: 'right', height: d, minWidth: d, depth: DEPTH - 1 }).setVisible(false));
     }
@@ -111,7 +111,7 @@ export class Minimap {
 
   private setSize(big: boolean): void {
     this.big = big;
-    const s = SIZES[big ? 1 : 0];
+    const s = sizes()[big ? 1 : 0];
     this.chips.forEach((c, i) => c.setVisible(!this.hidden && i === (big ? 1 : 0)));
     this.chip = this.chips[big ? 1 : 0];
     this.r = s.r;
@@ -151,7 +151,7 @@ export class Minimap {
   private draw(s: MapState): void {
     const g = this.g;
     const R = this.r;
-    const k = R / SIZES[this.big ? 1 : 0].range;
+    const k = R / sizes()[this.big ? 1 : 0].range;
     const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw);
     const px = s.player.x, pz = s.player.z;
     const oy = R * AHEAD;
