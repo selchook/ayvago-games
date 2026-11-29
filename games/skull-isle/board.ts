@@ -6,11 +6,13 @@
 // Its words are in the menu theme's Pirata One, its purse, info board and buttons the theme's
 // planks (menu.ts); the chart and every word are painted under the Ayvago intro (`prebakeBoard`,
 // from main.ts), so opening the map only places images.
-// 1.3 (landscape): the two trails run left to right across the chart, Barbarossa's spot under them;
-// a side panel on the right holds the purse, the picked node's plank with BUY, and BACK.
+// The game is adaptive. Landscape (1.3): the two trails run left to right across the chart,
+// Barbarossa's spot under them; a side panel on the right holds the purse, the picked node's plank
+// with BUY, and BACK. Portrait: the trails run down two columns, Barbarossa's spot under them, the
+// picked node's plank across the foot over BACK.
 import Phaser from 'phaser';
 import {
-  t, playSfx, labelTexture, skinTexture, menuTheme, SKIN_PAD, bakeButton, bakePara, glyphAtlas, labelAt,
+  t, isLandscape, playSfx, labelTexture, skinTexture, menuTheme, SKIN_PAD, bakeButton, bakePara, glyphAtlas, labelAt,
   fitWidth, GlyphText, Para, KitButton, type LabelStyle,
 } from '@core';
 import { NODES, NODE, BARBAROSSA_COST, type NodeId } from './upgrades';
@@ -31,7 +33,13 @@ const MAP_MID = 430;
 const HERO_Y = 612, HERO_W = 560, HERO_H = 92;
 /** The side panel: its centre, the info plank's size. */
 const PANEL_X = 1050, INFO_W = 360, INFO_H = 300, INFO_Y = 330, INFO_TEXT = 316;
-const nodeAt = (n: { col: number; row: number }): [number, number] => [X0 + n.row * DX, ROWY[n.col]];
+/** Portrait: the trails' columns, their first row and the step down. */
+const COLX = [182, 538];
+const ROW0 = 326, ROWH = 134;
+const PORT = (): boolean => !isLandscape();
+const nodeAt = (n: { col: number; row: number }): [number, number] => PORT() ? [COLX[n.col], ROW0 + n.row * ROWH] : [X0 + n.row * DX, ROWY[n.col]];
+/** The info plank (portrait: a wide plank across the foot) and its text's width. */
+const infoSize = (): { w: number; h: number; text: number } => PORT() ? { w: 640, h: 112, text: 390 } : { w: INFO_W, h: INFO_H, text: INFO_TEXT };
 const GREEN = 0x3f7a3a, WOOD = 0x8a5a2e;
 
 // the styles (shared with the prebake, so the painted keys match)
@@ -60,6 +68,20 @@ function boardChart(scene: Phaser.Scene): string {
   const ox = 14, oy = 10;
   return chartTexture(scene, 'si-chart-board', width - ox * 2, height - oy * 2, 4711, (g, r) => {
     const at = (x: number, y: number): [number, number] => [x - ox, y - oy];
+    if (PORT()) {
+      rhumbLines(g, ...at(634, 200), 1300, 0.14);
+      for (const n of NODES) { const [x, y] = nodeAt(n); inkIsland(g, ...at(x, y - 12), 64, r, { palms: n.row % 2 ? 0 : 1 }); }
+      waves(g, ...at(360, 470), 5, r);
+      serpent(g, ...at(362, 560), 0.62, 1);
+      waves(g, ...at(360, 700), 4, r);
+      shipDoodle(g, ...at(358, 832), 0.75, -1);
+      waves(g, ...at(88, 980), 3, r); waves(g, ...at(640, 980), 3, r);
+      xMark(g, ...at(360, 930), 16);
+      compassRose(g, ...at(634, 200), 44);
+      shipDoodle(g, ...at(86, 150), 0.62, 1);
+      scrollBanner(g, ...at(width / 2, 92), 470, 64);
+      return;
+    }
     rhumbLines(g, ...at(770, 150), 1500, 0.14);
     for (const n of NODES) { const [x, y] = nodeAt(n); inkIsland(g, ...at(x, y - 12), 60, r, { palms: n.row % 2 ? 0 : 1 }); }
     waves(g, ...at(190, 366), 3, r); waves(g, ...at(510, 362), 3, r);
@@ -83,24 +105,25 @@ export function prebakeBoard(scene: Phaser.Scene): void {
   const P = menuTheme()!.palette;
   boardChart(scene);
   labelTexture(scene, t('mapTitle'), TITLE);
-  bakePara(scene, t('mapSub'), SUB, 600);
+  bakePara(scene, t('mapSub'), SUB, PORT() ? 500 : 600);
   bakeButton(scene, 'plate', 240, 56, P.board);
   for (const o of [PURSE, COST, COST_POOR, BUY]) glyphAtlas(scene, o);
   for (const n of NODES) {
     labelTexture(scene, t('n_' + n.id), NODE_NAME);
     labelTexture(scene, t('n_' + n.id), INFO_NAME);
-    for (const locked of [false, true]) bakePara(scene, nodeDesc(n.id, locked), INFO_DESC, INFO_TEXT);
+    for (const locked of [false, true]) bakePara(scene, nodeDesc(n.id, locked), INFO_DESC, infoSize().text);
   }
   labelTexture(scene, t('h_barbarossa'), HERO_NAME);
   labelTexture(scene, t('h_barbarossa'), INFO_NAME);
-  for (const owned of [false, true]) bakePara(scene, heroDesc(owned), INFO_DESC, INFO_TEXT);
+  for (const owned of [false, true]) bakePara(scene, heroDesc(owned), INFO_DESC, infoSize().text);
   labelTexture(scene, t('owned'), STATE);
   labelTexture(scene, t('heroOwned'), STATE);
-  skinTexture(scene, 'board', INFO_W, INFO_H);
+  skinTexture(scene, 'board', infoSize().w, infoSize().h);
   bakeButton(scene, 'button', 170, 80, GREEN, true);
   labelTexture(scene, t('mapBack'), BACK);
   bakeButton(scene, 'button', 240, 64, WOOD);
   for (const line of mapKeys()) labelTexture(scene, line, KEYS);
+  if (PORT()) labelTexture(scene, mapKeys()[0], KEYS);
 }
 
 export class BoardScene extends Phaser.Scene {
@@ -130,12 +153,15 @@ export class BoardScene extends Phaser.Scene {
     this.add.rectangle(0, 0, width, height, 0x04080c, 0.85).setOrigin(0).setInteractive();
     // the chart: aged parchment with its ink drawings (painted in Boot, chart.ts)
     this.add.image(width / 2, height / 2, boardChart(this));
-    fitWidth(labelAt(this, MAP_MID, 82, t('mapTitle'), TITLE), 440);
-    const sub = new Para(this, MAP_MID, 0, t('mapSub'), SUB, 600, 0.5, 23);
-    sub.y = 140 - sub.textHeight / 2;
+    const port = PORT();
+    const mid = port ? width / 2 : MAP_MID;
+    fitWidth(labelAt(this, mid, port ? 92 : 82, t('mapTitle'), TITLE), 440);
+    const sub = new Para(this, mid, 0, t('mapSub'), SUB, port ? 500 : 600, 0.5, 23);
+    sub.y = (port ? 146 : 140) - sub.textHeight / 2;
     const P = menuTheme()!.palette;
-    // the side panel: the purse, the picked item on a plank, BACK
-    const chip = this.add.container(PANEL_X, 96);
+    // the side panel (landscape) or the head and foot of the chart (portrait): the purse, the
+    // picked item on a plank, BACK
+    const chip = this.add.container(port ? width / 2 : PANEL_X, port ? 202 : 96);
     chip.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'plate', 240, 56, 'up', P.board)));
     chip.add(this.add.image(-76, 0, DOUBLOON).setDisplaySize(42, 42));
     this.purse = new GlyphText(this, 14, 0, '', PURSE);
@@ -143,20 +169,24 @@ export class BoardScene extends Phaser.Scene {
 
     this.trails = this.add.graphics();
     for (const n of NODES) this.spot({ kind: 'node', id: n.id }, ...nodeAt(n));
-    this.spot({ kind: 'hero' }, MAP_MID, HERO_Y);
+    this.spot({ kind: 'hero' }, mid, port ? 1008 : HERO_Y);
 
     // the focused item on a plank: its name, what it does, and the buy button
-    const info = this.add.container(PANEL_X, INFO_Y);
-    info.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'board', INFO_W, INFO_H)));
+    const I = infoSize();
+    const info = this.add.container(port ? width / 2 : PANEL_X, port ? 1112 : INFO_Y);
+    info.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'board', I.w, I.h)));
     this.info = info;
-    this.infoDesc = new Para(this, -INFO_TEXT / 2, -78, '', INFO_DESC, INFO_TEXT, 0, 25);
-    this.buyBtn = new KitButton(this, 0, INFO_H / 2 - 66, { w: 170, h: 80, color: GREEN, sfx: null, tapWhenOff: true }, () => this.buy());
+    this.infoDesc = port ? new Para(this, -296, -12, '', INFO_DESC, I.text, 0, 22) : new Para(this, -INFO_TEXT / 2, -78, '', INFO_DESC, INFO_TEXT, 0, 25);
+    this.buyBtn = new KitButton(this, port ? 222 : 0, port ? 0 : INFO_H / 2 - 66, { w: 170, h: 80, color: GREEN, sfx: null, tapWhenOff: true }, () => this.buy());
     this.buyCost = new GlyphText(this, 18, 0, '', BUY);
     this.buyCoin = this.add.image(0, 0, DOUBLOON).setDisplaySize(34, 34);
     this.buyBtn.addContent(this.buyCost, this.buyCoin);
     info.add([this.infoDesc, this.buyBtn]);
-    new KitButton(this, PANEL_X, 566, { w: 240, h: 64, color: WOOD, label: t('mapBack'), style: BACK }, () => this.close());
-    if (!this.sys.game.device.input.touch) mapKeys().forEach((line, i) => labelAt(this, PANEL_X, 620 + i * 20, line, KEYS));
+    new KitButton(this, port ? width / 2 : PANEL_X, port ? 1218 : 566, { w: 240, h: 64, color: WOOD, label: t('mapBack'), style: BACK }, () => this.close());
+    if (!this.sys.game.device.input.touch) {
+      if (port) labelAt(this, 150, 1218, mapKeys()[0], KEYS);
+      else mapKeys().forEach((line, i) => labelAt(this, PANEL_X, 620 + i * 20, line, KEYS));
+    }
 
     const kb = this.input.keyboard;
     kb?.on('keydown', (e: KeyboardEvent) => {
@@ -177,17 +207,18 @@ export class BoardScene extends Phaser.Scene {
     const ring = this.add.graphics();
     const hero = item.kind === 'hero';
     const art = hero ? null : this.add.image(0, -14, nodeArt(item.id)).setDisplaySize(62, 62);
-    const name = fitWidth(labelAt(this, 0, hero ? -16 : 34, hero ? t('h_barbarossa') : t('n_' + item.id), hero ? HERO_NAME : NODE_NAME), hero ? 300 : DX - 8);
+    const name = fitWidth(labelAt(this, 0, hero ? -16 : 34, hero ? t('h_barbarossa') : t('n_' + item.id), hero ? HERO_NAME : NODE_NAME), hero ? 300 : PORT() ? 250 : DX - 8);
     const cy = hero ? 22 : 57;
     const coin = this.add.image(0, cy, DOUBLOON).setDisplaySize(24, 24);
     const cost = new GlyphText(this, 0, cy, '', COST, 0);
     const costPoor = new GlyphText(this, 0, cy, '', COST_POOR, 0);
-    const lock = this.add.image(hero ? -HERO_W / 2 + 70 : 28, hero ? 0 : -40, LOCK).setDisplaySize(hero ? 54 : 34, hero ? 54 : 34);
+    const HW = PORT() ? 600 : HERO_W;
+    const lock = this.add.image(hero ? -HW / 2 + 70 : 28, hero ? 0 : -40, LOCK).setDisplaySize(hero ? 54 : 34, hero ? 54 : 34);
     const state = labelAt(this, 0, cy, hero ? t('heroOwned') : t('owned'), STATE);
-    const w = hero ? HERO_W : DX - 4, h = hero ? HERO_H : 130;
+    const w = hero ? HW : PORT() ? 220 : DX - 4, h = hero ? HERO_H : 130;
     const hit = this.add.zone(0, hero ? 0 : 4, w, h).setInteractive({ useHandCursor: true });
     box.add([ring, ...(art ? [art] : []), name, coin, cost, costPoor, lock, state, hit]);
-    if (hero) box.add(this.add.image(HERO_W / 2 - 70, 0, 'si-pw-parrot').setDisplaySize(80, 80));
+    if (hero) box.add(this.add.image(HW / 2 - 70, 0, 'si-pw-parrot').setDisplaySize(80, 80));
     const i = this.spots.length;
     hit.on('pointerup', () => {
       if (this.focus === i) this.buy();
@@ -208,6 +239,13 @@ export class BoardScene extends Phaser.Scene {
     for (const n of NODES) {
       if (!n.req) continue;
       const owned = this.meta.nodes.includes(n.id);
+      if (PORT()) {
+        // round the outside of the islands, clear of the names
+        const [x, ya0] = nodeAt(NODE[n.req]), [, yb0] = nodeAt(n);
+        const ya = ya0 - 12, yb = yb0 - 12, out = n.col ? 1 : -1;
+        dashedPath(tg, [new Phaser.Math.Vector2(x + 40 * out, ya + 26), new Phaser.Math.Vector2(x + 86 * out, (ya + yb) / 2), new Phaser.Math.Vector2(x + 40 * out, yb - 26)], owned ? RED_INK : 0x6a4a2a, owned ? 0.95 : 0.6, owned ? 4.5 : 3, 10, 8);
+        continue;
+      }
       // an arc over the sea from one island to the next, clear of the names under them
       const [xa, y] = nodeAt(NODE[n.req]), [xb] = nodeAt(n);
       dashedPath(tg, [new Phaser.Math.Vector2(xa + 40, y - 26), new Phaser.Math.Vector2((xa + xb) / 2, y - 50), new Phaser.Math.Vector2(xb - 40, y - 26)], owned ? RED_INK : 0x6a4a2a, owned ? 0.95 : 0.6, owned ? 4.5 : 3, 10, 8);
@@ -219,7 +257,7 @@ export class BoardScene extends Phaser.Scene {
       const g = s.ring.clear();
       const col = st === 'owned' ? 0x2e6b3a : st === 'open' ? 0xc07a10 : st === 'poor' ? 0x8a6a4a : 0x7a6a5a;
       if (hero) {
-        const W = HERO_W, H = HERO_H;
+        const W = PORT() ? 600 : HERO_W, H = HERO_H;
         g.fillStyle(0x3a2210, 0.18).fillRoundedRect(-W / 2 + 2, -H / 2 + 6, W, H, 22);
         g.fillStyle(st === 'owned' ? 0xdfe8c0 : 0xf3e3b8, 0.96).fillRoundedRect(-W / 2, -H / 2, W, H, 22);
         g.lineStyle(on ? 6 : 3, on ? RED_INK : col, 1).strokeRoundedRect(-W / 2, -H / 2, W, H, 22);
@@ -248,7 +286,9 @@ export class BoardScene extends Phaser.Scene {
     const st = this.state(s.item);
     const nameText = s.item.kind === 'hero' ? t('h_barbarossa') : t('n_' + s.item.id);
     this.infoName?.destroy();
-    this.infoName = fitWidth(labelAt(this, -INFO_TEXT / 2, -INFO_H / 2 + 44, nameText, INFO_NAME, 0), INFO_TEXT);
+    this.infoName = PORT()
+      ? fitWidth(labelAt(this, -296, -30, nameText, INFO_NAME, 0), 390)
+      : fitWidth(labelAt(this, -INFO_TEXT / 2, -INFO_H / 2 + 44, nameText, INFO_NAME, 0), INFO_TEXT);
     this.info.add(this.infoName);
     this.infoDesc.setText(s.item.kind === 'hero' ? heroDesc(st === 'owned') : nodeDesc(s.item.id, st === 'locked'));
     this.buyBtn.setVisible(st !== 'owned');

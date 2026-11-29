@@ -11,7 +11,7 @@
 // Ayvago intro (`prebakeIsleScreens`, from main.ts): opening one between islands only places images.
 import Phaser from 'phaser';
 import {
-  t, getLang, labelTexture, skinTexture, SKIN_PAD, menuTheme, bake, bakeButton, bakeFmt, bakePara, glyphAtlas,
+  t, getLang, isLandscape, labelTexture, skinTexture, SKIN_PAD, menuTheme, bake, bakeButton, bakeFmt, bakePara, glyphAtlas,
   labelAt, fitWidth, wrapLines, GlyphText, FmtLine, Para, KitButton, type LabelStyle,
 } from '@core';
 import type { Sim } from './sim';
@@ -33,18 +33,46 @@ const isShip = (id: Item): id is ShipId => (SHIP_IDS as string[]).includes(id);
 // ------------------------------------------------------------------ painted pieces
 
 const WOOD = 0x8a5a2e, FLAG_RED = 0x8e1c22, SEA_BLUE = 0x2f6a8e;
-// 1.3: landscape (1280 × 720). The shop's board fills the screen but a margin: a left column with the
-// title, the purse, the two tabs stacked like bookmarks and SET SAIL, the wares on notes in two
-// columns on the right. The draft's three boons stand side by side; the sea chart's map is on the
-// left, its two routes' cards on the right.
-const PANEL_W = 1236, PANEL_H = 690, TILE_W = 380, TILE_H = 150;
+// The game is adaptive: every screen here has a landscape layout (1280 × 720, desktops and tablets)
+// and a portrait one (720 × 1280, phones). The sizes below are landscape's; `fitOrientation` swaps
+// in portrait's before anything is painted or placed (the orientation is decided once at boot).
+// Landscape (1.3): the shop's board fills the screen but a margin: a left column with the title,
+// the purse, the two tabs stacked like bookmarks and SET SAIL, the wares on notes in two columns on
+// the right. The draft's three boons stand side by side; the sea chart's map is on the left, its
+// two routes' cards on the right.
+// Portrait: the board from under the HUD to the bottom: the title, the purse and the two tabs side
+// by side at the top, the wares in two columns of four, SET SAIL at the foot. The draft's boons are
+// a column of wide notes; the sea chart's map is on top, the routes' cards under it.
+let PANEL_W = 1236, PANEL_H = 690, TILE_W = 380, TILE_H = 150;
 /** The shop's left column (centre, width) and the wares' column (centre). */
 const SIDE_X = 228, SIDE_W = 340, WARES_X = 846;
-const TAB_W = 300, TAB_H = 64, SAIL_W = 320, SAIL_H = 92, PLATE_W = 240;
-const DRAFT_W = 360, DRAFT_H = 400;
+let TAB_W = 300, TAB_H = 64, SAIL_W = 320, SAIL_H = 92, PLATE_W = 240;
+let DRAFT_W = 360, DRAFT_H = 400;
 /** The draft's description width and the sea chart's cards (right column). */
-const DRAFT_TEXT = 300;
-const ROUTE_X = 950, ROUTE_W = 540, ROUTE_H = 220, ROUTE_TEXT = 350;
+let DRAFT_TEXT = 300;
+let ROUTE_X = 950, ROUTE_W = 540, ROUTE_H = 220, ROUTE_TEXT = 350;
+/** The tiles' lines of what they do (two sizes) and their line heights. */
+let DESC_PX = [18, 16], DESC_LH = [20, 17];
+/** A portrait frame (set with the rest by fitOrientation). */
+let PORT = false;
+let fitted = false;
+/** Swaps in the portrait sizes on a phone (once; the prebake and every screen call it first). */
+function fitOrientation(): void {
+  if (fitted) return;
+  fitted = true;
+  if (isLandscape()) return;
+  PORT = true;
+  PANEL_W = 690; PANEL_H = 1060; TILE_W = 312; TILE_H = 150;
+  TAB_W = 228; TAB_H = 66; SAIL_W = 360; SAIL_H = 94; PLATE_W = 220;
+  DRAFT_W = 620; DRAFT_H = 200; DRAFT_TEXT = 400;
+  ROUTE_X = 360; ROUTE_W = 640; ROUTE_H = 230; ROUTE_TEXT = 410;
+  DESC_PX = [16, 14]; DESC_LH = [18, 15];
+  CHART_MID = 360; ROUTE_Y = [722, 980];
+  ROUTE_PTS = {
+    calm: [[176, 452], [250, 340], [372, 282], [500, 262], [548, 280]],
+    storm: [[182, 476], [290, 500], [380, 452], [452, 470], [520, 400], [560, 310]],
+  };
+}
 
 // the styles (shared with the prebake, so the painted keys match)
 const GOLD_HEAD: LabelStyle = { size: 60, fill: ['#fff7c8', '#ffd23f', '#c07a10'], stroke: '#2a1206', strokeWidth: 9 };
@@ -52,15 +80,15 @@ const CREAM: LabelStyle = { size: 21, color: '#f3e3c0', stroke: '#2a1206', strok
 const PURSE: LabelStyle = { size: 32, color: '#ffe68a', stroke: '#2a1206', strokeWidth: 5 };
 const TAB: LabelStyle = { size: 34 };
 const T_NAME: LabelStyle = { size: 26, color: INK, stroke: null, shadow: false };
-const T_DESC: LabelStyle = { size: 18, color: '#5a3a1c', stroke: null, shadow: false, body: true };
-const T_DESC_S: LabelStyle = { size: 16, color: '#5a3a1c', stroke: null, shadow: false, body: true };
+const tDesc = (small: boolean): LabelStyle => ({ size: DESC_PX[small ? 1 : 0], color: '#5a3a1c', stroke: null, shadow: false, body: true });
 /**
  * A tile's lines of what it does (`key`: shd_ or sd_ + id): up to two lines; a longer one a size
  * smaller on tighter lines, so the values and the pips under it keep their room.
  */
 const tileDesc = (key: string): { style: LabelStyle; lineH: number; n: number } => {
-  const n = wrapLines(t(key), T_DESC, TILE_W - 116).length;
-  return n <= 2 ? { style: T_DESC, lineH: 20, n } : { style: T_DESC_S, lineH: 17, n: wrapLines(t(key), T_DESC_S, TILE_W - 116).length };
+  const big = tDesc(false), small = tDesc(true);
+  const n = wrapLines(t(key), big, TILE_W - 116).length;
+  return n <= 2 ? { style: big, lineH: DESC_LH[0], n } : { style: small, lineH: DESC_LH[1], n: wrapLines(t(key), small, TILE_W - 116).length };
 };
 const T_NEXT: LabelStyle = { size: 17, color: '#1f5a8a', stroke: null, shadow: false, body: true };
 const T_COST: LabelStyle = { size: 26, color: '#7a3a12', stroke: null, shadow: false };
@@ -141,14 +169,15 @@ function noteTexture(scene: Phaser.Scene, w: number, h: number): string {
 }
 const note = (scene: Phaser.Scene, x: number, y: number, w: number, h: number): Phaser.GameObjects.Image => scene.add.image(x, y + PAD / 2, noteTexture(scene, w, h));
 
-/** The keys' line under SET SAIL, in two lines (the left column is narrow). */
+/** The keys' line under SET SAIL, in two lines (landscape: the left column is narrow) or one (portrait). */
 const shopKeys = (): string[] => {
+  if (PORT) return [t('shopKeys2')];
   const p = t('shopKeys2').split('  ·  ');
   return [p.slice(0, 2).join('  ·  '), p.slice(2).join('  ·  ')].filter(Boolean);
 };
 /** The sea chart: the middle of its map (left), the cards' rows (right). */
-const CHART_MID = 345;
-const ROUTE_Y = [262, 506];
+let CHART_MID = 345;
+let ROUTE_Y = [262, 506];
 
 /**
  * The tile in direction (dx, dy) from `from` among `items` (centres): the nearest inside a cone
@@ -176,10 +205,12 @@ function seaChart(scene: Phaser.Scene, ghost: boolean): string {
   const ox = 14, oy = 10;
   return chartTexture(scene, ghost ? 'si-chart-sea-g' : 'si-chart-sea', width - ox * 2, height - oy * 2, ghost ? 977 : 976, (g, r) => {
     const at = (x: number, y: number): [number, number] => [x - ox, y - oy];
-    rhumbLines(g, ...at(118, 352), 1500, 0.13);
-    for (let i = 0; i < 9; i++) waves(g, ...at(150 + (i % 3) * 210, 320 + Math.floor(i / 3) * 120), 3, r);
-    inkIsland(g, ...at(132, 566), 52, r, { palms: 2 });
-    inkIsland(g, ...at(586, 352), 66, r, { palms: 2 });
+    // the map's art: landscape on the left (90 lower), portrait on top
+    const my = PORT ? 0 : 90;
+    rhumbLines(g, ...at(118, 262 + my), PORT ? 1400 : 1500, 0.13);
+    for (let i = 0; i < 9; i++) waves(g, ...at(150 + (i % 3) * 210, 230 + my + Math.floor(i / 3) * 120), 3, r);
+    inkIsland(g, ...at(132, 476 + my), 52, r, { palms: 2 });
+    inkIsland(g, ...at(586, 262 + my), 66, r, { palms: 2 });
     // both routes, faint (the chosen one is drawn over them)
     for (const id of ROUTES) {
       const pts = ROUTE_PTS[id];
@@ -192,14 +223,14 @@ function seaChart(scene: Phaser.Scene, ghost: boolean): string {
       g.stroke();
       g.restore();
     }
-    stormDoodle(g, ...at(420, 610), 0.9);
-    serpent(g, ...at(300, 638), 0.5, -1);
-    if (ghost) shipDoodle(g, ...at(470, 630), 0.6, -1, true);
-    xMark(g, ...at(600, 352), 15);
-    compassRose(g, ...at(118, 352), 46);
-    scrollBanner(g, ...at(CHART_MID, 96), 440, 62);
-    // a sea serpent's lair and a few more waves on the right, under the cards
-    for (let i = 0; i < 4; i++) waves(g, ...at(720 + (i % 2) * 400, 160 + Math.floor(i / 2) * 470), 3, r);
+    stormDoodle(g, ...at(420, 520 + my), 0.9);
+    serpent(g, ...at(300, 548 + my), 0.5, -1);
+    if (ghost) shipDoodle(g, ...at(470, 540 + my), 0.6, -1, true);
+    xMark(g, ...at(600, 262 + my), 15);
+    compassRose(g, ...at(118, 262 + my), 46);
+    scrollBanner(g, ...at(CHART_MID, PORT ? 116 : 96), 440, 62);
+    // a sea serpent's lair and a few more waves on the right, under the cards (landscape)
+    if (!PORT) for (let i = 0; i < 4; i++) waves(g, ...at(720 + (i % 2) * 400, 160 + Math.floor(i / 2) * 470), 3, r);
     // the cards' places: two lighter panels of parchment
     for (const y of ROUTE_Y) {
       g.save();
@@ -216,12 +247,13 @@ function seaChart(scene: Phaser.Scene, ghost: boolean): string {
  * (Boot, under the Ayvago intro): the board, the notes, the buttons, the words, the two charts.
  */
 export function prebakeIsleScreens(scene: Phaser.Scene): void {
+  fitOrientation();
   const P = menuTheme()!.palette;
   // the shop
   skinTexture(scene, 'board', PANEL_W, PANEL_H);
   noteTexture(scene, TILE_W, TILE_H);
   labelTexture(scene, t('shopTitle'), GOLD_HEAD);
-  ISLAND_IDS.forEach((_, k) => bakePara(scene, shopSub(k), CREAM, SIDE_W));
+  ISLAND_IDS.forEach((_, k) => bakePara(scene, shopSub(k), CREAM, PORT ? 640 : SIDE_W));
   bakeButton(scene, 'plate', PLATE_W, 56, P.board);
   for (const o of [PURSE, T_COST, T_POOR]) glyphAtlas(scene, o);
   for (const k of ['tabCrew', 'tabShip']) labelTexture(scene, t(k), TAB);
@@ -245,7 +277,7 @@ export function prebakeIsleScreens(scene: Phaser.Scene): void {
   // the boon draft
   noteTexture(scene, DRAFT_W, DRAFT_H);
   labelTexture(scene, t('draftTitle'), GOLD_HEAD);
-  bakePara(scene, t('draftSub'), { ...CREAM, size: 24 }, 900);
+  bakePara(scene, t('draftSub'), { ...CREAM, size: 24 }, PORT ? 640 : 900);
   for (const id of BOON_IDS) { labelTexture(scene, t('bn_' + id), boonName(id)); bakePara(scene, t('bd_' + id), D_DESC, DRAFT_TEXT); }
   for (const n of ['1', '2', '3']) labelTexture(scene, n, D_NUM);
   labelTexture(scene, t('draftKeys'), KEYS);
@@ -253,7 +285,7 @@ export function prebakeIsleScreens(scene: Phaser.Scene): void {
   seaChart(scene, false);
   seaChart(scene, true);
   labelTexture(scene, t('chartTitle'), CH_TITLE);
-  for (const id of ISLAND_IDS) bakePara(scene, t('chartSub', { name: t('i_' + id) }), CH_SUB, 560);
+  for (const id of ISLAND_IDS) bakePara(scene, t('chartSub', { name: t('i_' + id) }), CH_SUB, PORT ? 600 : 560);
   bakeFmt(scene, 'hullNow', ['n', 'max'], CH_HULL);
   bakeFmt(scene, 'hullNow', ['n', 'max'], CH_LOW);
   labelTexture(scene, t('r_calm'), CH_NAME_CALM);
@@ -290,24 +322,27 @@ export class ShopOverlay {
     this.root = scene.add.container(0, 0).setScrollFactor(0).setDepth(OVERLAY_DEPTH);
     const dim = scene.add.rectangle(0, 0, width, height, 0x040a10, 0.62).setOrigin(0).setInteractive();
     this.root.add(dim);
-    // the notice board on the dock: the whole screen but a margin
-    const panel = scene.add.container(width / 2, height / 2);
+    fitOrientation();
+    // the notice board on the dock: the whole screen but a margin (portrait: under the HUD)
+    const panel = scene.add.container(width / 2, PORT ? 650 : height / 2);
     panel.add(scene.add.image(0, SKIN_PAD / 2, skinTexture(scene, 'board', PANEL_W, PANEL_H)));
     this.root.add(panel);
-    // the left column: the title, where the ship sails next, the purse, the tabs, SET SAIL
-    this.root.add(fitWidth(labelAt(scene, SIDE_X, 92, t('shopTitle'), GOLD_HEAD), SIDE_W));
-    this.root.add(new Para(scene, SIDE_X, 132, shopSub(sim.k), CREAM, SIDE_W, 0.5, 26));
+    // landscape, the left column: the title, where the ship sails next, the purse, the tabs, SET
+    // SAIL; portrait, the same down the middle, the tabs side by side and SET SAIL at the foot
+    const cx = PORT ? width / 2 : SIDE_X;
+    this.root.add(fitWidth(labelAt(scene, cx, PORT ? 180 : 92, t('shopTitle'), GOLD_HEAD), PORT ? 600 : SIDE_W));
+    this.root.add(new Para(scene, cx, PORT ? 214 : 132, shopSub(sim.k), CREAM, PORT ? 640 : SIDE_W, 0.5, 26));
     // the purse
-    const chip = scene.add.container(SIDE_X, 236);
+    const chip = scene.add.container(cx, PORT ? 284 : 236);
     chip.add(scene.add.image(0, SKIN_PAD / 2, skinTexture(scene, 'plate', PLATE_W, 56, 'up', P.board)));
-    chip.add(scene.add.image(-72, 0, GOLD).setDisplaySize(40, 40));
+    chip.add(scene.add.image(PORT ? -64 : -72, 0, GOLD).setDisplaySize(40, 40));
     this.goldText = new GlyphText(scene, 14, 0, '', PURSE);
     chip.add(this.goldText);
     this.root.add(chip);
-    // the tabs: the crew's upgrades, the ship's (stacked like bookmarks)
-    const TAB_Y = [326, 402];
-    const tab = (y: number, key: string, to: Tab) => new KitButton(scene, SIDE_X, y, { w: TAB_W, h: TAB_H, color: WOOD, label: t(key), style: TAB, sfx: null }, () => this.setTab(to));
-    this.tabs = { crew: tab(TAB_Y[0], 'tabCrew', 'crew'), ship: tab(TAB_Y[1], 'tabShip', 'ship') };
+    // the tabs: the crew's upgrades, the ship's (stacked like bookmarks in landscape)
+    const TAB_AT: [number, number][] = PORT ? [[width / 2 - 122, 356], [width / 2 + 122, 356]] : [[SIDE_X, 326], [SIDE_X, 402]];
+    const tab = (at: [number, number], key: string, to: Tab) => new KitButton(scene, at[0], at[1], { w: TAB_W, h: TAB_H, color: WOOD, label: t(key), style: TAB, sfx: null }, () => this.setTab(to));
+    this.tabs = { crew: tab(TAB_AT[0], 'tabCrew', 'crew'), ship: tab(TAB_AT[1], 'tabShip', 'ship') };
     // the ship's tab carries a little ship
     const sl = this.tabs.ship.label!;
     const icon = scene.add.image(0, 0, SHIP).setDisplaySize(34, 34);
@@ -315,15 +350,15 @@ export class ShopOverlay {
     icon.x = -tw / 2 + 17; sl.x = icon.x + 23 + sl.displayWidth / 2;
     this.tabs.ship.addContent(icon);
     this.root.add([this.tabs.crew, this.tabs.ship]);
-    this.fixed.push({ id: 'tabCrew', x: SIDE_X, y: TAB_Y[0], w: TAB_W, h: TAB_H, box: this.tabs.crew, parts: null });
-    this.fixed.push({ id: 'tabShip', x: SIDE_X, y: TAB_Y[1], w: TAB_W, h: TAB_H, box: this.tabs.ship, parts: null });
+    this.fixed.push({ id: 'tabCrew', x: TAB_AT[0][0], y: TAB_AT[0][1], w: TAB_W, h: TAB_H, box: this.tabs.crew, parts: null });
+    this.fixed.push({ id: 'tabShip', x: TAB_AT[1][0], y: TAB_AT[1][1], w: TAB_W, h: TAB_H, box: this.tabs.ship, parts: null });
     this.grid = scene.add.container(0, 0);
     this.root.add(this.grid);
-    const sailY = host.touch ? 588 : 556;
-    this.sail = new KitButton(scene, SIDE_X, sailY, { w: SAIL_W, h: SAIL_H, color: FLAG_RED, label: t('setSail'), style: SAIL, sfx: null }, () => this.leave());
+    const sailY = PORT ? 1104 : host.touch ? 588 : 556;
+    this.sail = new KitButton(scene, cx, sailY, { w: SAIL_W, h: SAIL_H, color: FLAG_RED, label: t('setSail'), style: SAIL, sfx: null }, () => this.leave());
     this.root.add(this.sail);
-    this.fixed.push({ id: 'sail', x: SIDE_X, y: sailY, w: SAIL_W, h: SAIL_H, box: this.sail, parts: null });
-    if (!host.touch) shopKeys().forEach((line, i) => this.root.add(fitWidth(labelAt(scene, SIDE_X, 630 + i * 26, line, KEYS), SIDE_W)));
+    this.fixed.push({ id: 'sail', x: cx, y: sailY, w: SAIL_W, h: SAIL_H, box: this.sail, parts: null });
+    if (!host.touch) shopKeys().forEach((line, i) => this.root.add(fitWidth(labelAt(scene, cx, PORT ? 1166 : 630 + i * 26, line, KEYS), PORT ? 640 : SIDE_W)));
     // a battered hull opens on the ship's tab
     this.buildTab(sim.hull < shipStats(sim.shipLv, sim.tune).maxHull * 0.5 ? 'ship' : 'crew');
     this.focus = Math.max(0, this.tiles.findIndex((tl) => this.state(tl.id) === 'ok' && tl.parts));
@@ -351,11 +386,12 @@ export class ShopOverlay {
     this.grid.removeAll(true);
     this.tiles = [...this.fixed];
     const items: Item[] = tab === 'crew' ? [...SHOP_IDS, 'patch'] : [...SHIP_IDS, 'repair'];
-    const w = TILE_W, h = TILE_H, gx = 14, gy = 12;
-    // two columns of four rows on the right of the board
+    const w = TILE_W, h = TILE_H, gx = PORT ? 16 : 14, gy = PORT ? 14 : 12;
+    // two columns of four rows: on the right of the board (landscape) or under the tabs (portrait)
+    const mid = PORT ? this.scene.scale.width / 2 : WARES_X;
     items.forEach((id, i) => {
       const col = i % 2, row = Math.floor(i / 2);
-      this.tile(id, WARES_X + (col ? 1 : -1) * (w + gx) / 2, 360 + (row - 1.5) * (h + gy), w, h);
+      this.tile(id, mid + (col ? 1 : -1) * (w + gx) / 2, PORT ? 472 + row * (h + gy) : 360 + (row - 1.5) * (h + gy), w, h);
     });
   }
 
@@ -570,8 +606,8 @@ export class ShopOverlay {
   destroy(): void { this.done = true; this.root.destroy(); }
 }
 
-/** The sea chart's routes in screen space (its map on the left): from the island just raided to the next (calm above, storm below). */
-const ROUTE_PTS: Record<Route, [number, number][]> = {
+/** The sea chart's routes in screen space (its map on the left, or on top in portrait): from the island just raided to the next (calm above, storm below). */
+let ROUTE_PTS: Record<Route, [number, number][]> = {
   calm: [[176, 542], [250, 430], [372, 372], [500, 352], [548, 370]],
   storm: [[182, 566], [290, 590], [380, 542], [452, 560], [520, 490], [560, 400]],
 };
@@ -590,6 +626,7 @@ export class RouteOverlay {
 
   constructor(private scene: Phaser.Scene, sim: Sim, private host: OverlayHost, private onPick: (r: Route) => void) {
     const { width, height } = scene.scale;
+    fitOrientation();
     this.root = scene.add.container(0, 0).setScrollFactor(0).setDepth(OVERLAY_DEPTH);
     this.root.add(scene.add.rectangle(0, 0, width, height, 0x040a10, 0.8).setOrigin(0).setInteractive());
     const ghost = sim.k + 1 >= 3;
@@ -597,30 +634,31 @@ export class RouteOverlay {
     this.root.add(scene.add.image(width / 2, height / 2, seaChart(scene, ghost)));
     this.routes = scene.add.graphics();
     this.root.add(this.routes);
-    this.root.add(scene.add.image(176, 528, SHIP).setDisplaySize(56, 56));
-    // the map on the left: the title on its scroll, the next island, the hull under the map
-    this.root.add(fitWidth(labelAt(scene, CHART_MID, 94, t('chartTitle'), CH_TITLE), 420));
+    this.root.add(scene.add.image(176, PORT ? 438 : 528, SHIP).setDisplaySize(56, 56));
+    // the map on the left (on top in portrait): the title on its scroll, the next island, the hull
+    // under the map (above it in landscape)
+    this.root.add(fitWidth(labelAt(scene, CHART_MID, PORT ? 114 : 94, t('chartTitle'), CH_TITLE), 420));
     const nextId = ISLAND_IDS[(sim.k + 1) % ISLAND_IDS.length];
-    this.root.add(new Para(scene, CHART_MID, 142, t('chartSub', { name: t('i_' + nextId) }), CH_SUB, 560, 0.5, 28));
+    this.root.add(new Para(scene, CHART_MID, PORT ? 158 : 142, t('chartSub', { name: t('i_' + nextId) }), CH_SUB, PORT ? 600 : 560, 0.5, 28));
     const low = sim.hull < sim.shipSt.maxHull * 0.4;
-    this.root.add(new FmtLine(scene, CHART_MID, 214, low ? CH_LOW : CH_HULL, 0.5).set('hullNow', { n: Math.round(sim.hull), max: sim.shipSt.maxHull }));
+    this.root.add(new FmtLine(scene, CHART_MID, PORT ? 576 : 214, low ? CH_LOW : CH_HULL, 0.5).set('hullNow', { n: Math.round(sim.hull), max: sim.shipSt.maxHull }));
     // the routes' numbers on the chart
     for (const [i, id] of ROUTES.entries()) {
       const [x, y] = ROUTE_PTS[id][2];
       const b = scene.add.graphics().fillStyle(0xf3e3b8, 1).fillCircle(x, y - 26, 17).lineStyle(2.5, id === 'calm' ? BLUE_INK : INK_N, 1).strokeCircle(x, y - 26, 17);
       this.root.add([b, labelAt(scene, x, y - 26, String(i + 1), id === 'calm' ? CH_NUM_CALM : CH_NUM)]);
     }
-    // the two routes' cards on the right
-    const L = -ROUTE_W / 2 + 178;
+    // the two routes' cards on the right (under the map in portrait)
+    const L = PORT ? -132 : -ROUTE_W / 2 + 178;
     ROUTES.forEach((id, i) => {
       const y = ROUTE_Y[i];
       const box = scene.add.container(ROUTE_X, y);
       const bg = scene.add.graphics();
-      const icon = scene.add.image(-ROUTE_W / 2 + 90, 0, routeArt(id)).setDisplaySize(132, 132);
-      const name = fitWidth(labelAt(scene, L, -60, t('r_' + id), id === 'calm' ? CH_NAME_CALM : CH_NAME_STORM, 0), ROUTE_W / 2 - 20 - L - 30);
-      const desc = new Para(scene, L, -34, t('rd_' + id), CH_DESC, ROUTE_TEXT, 0, 27);
+      const icon = scene.add.image(PORT ? -222 : -ROUTE_W / 2 + 90, 0, routeArt(id)).setDisplaySize(PORT ? 140 : 132, PORT ? 140 : 132);
+      const name = fitWidth(labelAt(scene, L, PORT ? -56 : -60, t('r_' + id), id === 'calm' ? CH_NAME_CALM : CH_NAME_STORM, 0), PORT ? 400 : ROUTE_W / 2 - 20 - L - 30);
+      const desc = new Para(scene, L, PORT ? -30 : -34, t('rd_' + id), CH_DESC, ROUTE_TEXT, 0, 27);
       box.add([bg, icon, name, desc]);
-      if (id === 'storm' && ghost) box.add(fitWidth(labelAt(scene, L, 78, t('rd_ghost'), CH_GHOST, 0), ROUTE_TEXT));
+      if (id === 'storm' && ghost) box.add(fitWidth(labelAt(scene, L, PORT ? 74 : 78, t('rd_ghost'), CH_GHOST, 0), ROUTE_TEXT));
       const num = scene.add.container(ROUTE_W / 2 - 36, -ROUTE_H / 2 + 32);
       num.add([scene.add.graphics().fillStyle(0xf3e3b8, 1).fillCircle(0, 0, 19).lineStyle(2.5, id === 'calm' ? BLUE_INK : INK_N, 1).strokeCircle(0, 0, 19), labelAt(scene, 0, 0, String(i + 1), id === 'calm' ? CH_NUM_CALM : CH_NUM)]);
       const hit = scene.add.zone(0, 0, ROUTE_W, ROUTE_H).setInteractive({ useHandCursor: true });
@@ -633,7 +671,7 @@ export class RouteOverlay {
       this.root.add(box);
       this.cards.push({ box, bg, id });
     });
-    if (!host.touch) this.root.add(labelAt(scene, ROUTE_X, 662, t('chartKeys'), INK_KEYS));
+    if (!host.touch) this.root.add(labelAt(scene, ROUTE_X, PORT ? 1180 : 662, t('chartKeys'), INK_KEYS));
     this.refresh();
   }
 
@@ -691,19 +729,21 @@ export class DraftOverlay {
   constructor(private scene: Phaser.Scene, private boons: BoonId[], private host: OverlayHost, private onPick: (i: number) => void) {
     const { width, height } = scene.scale;
     this.root = scene.add.container(0, 0).setScrollFactor(0).setDepth(OVERLAY_DEPTH);
+    fitOrientation();
     this.root.add(scene.add.rectangle(0, 0, width, height, 0x040a10, 0.66).setOrigin(0).setInteractive());
-    this.root.add(fitWidth(labelAt(scene, width / 2, 82, t('draftTitle'), GOLD_HEAD), 900));
-    this.root.add(new Para(scene, width / 2, 124, t('draftSub'), { ...CREAM, size: 24 }, 900, 0.5, 30));
-    // the three boons side by side
+    const tw = PORT ? 640 : 900;
+    this.root.add(fitWidth(labelAt(scene, width / 2, PORT ? 250 : 82, t('draftTitle'), GOLD_HEAD), tw));
+    this.root.add(new Para(scene, width / 2, PORT ? 296 : 124, t('draftSub'), { ...CREAM, size: 24 }, tw, 0.5, 30));
+    // the three boons side by side (landscape) or in a column of wide notes (portrait)
     boons.forEach((id, i) => {
-      const y = 382;
-      const box = scene.add.container(width / 2 + (i - (boons.length - 1) / 2) * (DRAFT_W + 34), y);
+      const y = PORT ? 470 + i * 230 : 382;
+      const box = scene.add.container(PORT ? width / 2 : width / 2 + (i - (boons.length - 1) / 2) * (DRAFT_W + 34), y);
       const face = note(scene, 0, 0, DRAFT_W, DRAFT_H);
       const bg = scene.add.graphics();
-      const icon = scene.add.image(0, -88, boonArt(id)).setDisplaySize(140, 140);
-      const name = fitWidth(labelAt(scene, 0, 20, t('bn_' + id), boonName(id)), DRAFT_W - 40);
-      const desc = new Para(scene, 0, 50, t('bd_' + id), D_DESC, DRAFT_TEXT, 0.5, 27);
-      const num = labelAt(scene, DRAFT_W / 2 - 34, -DRAFT_H / 2 + 40, String(i + 1), D_NUM);
+      const icon = PORT ? scene.add.image(-222, 0, boonArt(id)).setDisplaySize(130, 130) : scene.add.image(0, -88, boonArt(id)).setDisplaySize(140, 140);
+      const name = PORT ? fitWidth(labelAt(scene, -134, -44, t('bn_' + id), boonName(id), 0), 390) : fitWidth(labelAt(scene, 0, 20, t('bn_' + id), boonName(id)), DRAFT_W - 40);
+      const desc = PORT ? new Para(scene, -134, -18, t('bd_' + id), D_DESC, DRAFT_TEXT, 0, 27) : new Para(scene, 0, 50, t('bd_' + id), D_DESC, DRAFT_TEXT, 0.5, 27);
+      const num = PORT ? labelAt(scene, 262, -64, String(i + 1), D_NUM) : labelAt(scene, DRAFT_W / 2 - 34, -DRAFT_H / 2 + 40, String(i + 1), D_NUM);
       if (host.touch) num.setVisible(false);
       const hit = scene.add.zone(0, 0, DRAFT_W, DRAFT_H).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => ev?.stopPropagation?.());
@@ -714,7 +754,7 @@ export class DraftOverlay {
       this.root.add(box);
       this.cards.push({ box, bg, y, id });
     });
-    if (!host.touch) this.root.add(labelAt(scene, width / 2, 640, t('draftKeys'), KEYS));
+    if (!host.touch) this.root.add(labelAt(scene, width / 2, PORT ? 1180 : 640, t('draftKeys'), KEYS));
     this.refresh();
   }
 

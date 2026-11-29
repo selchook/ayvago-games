@@ -6,6 +6,7 @@
 // Play scene and the menu's autopilot both use it, so the menu also compiles every shader the
 // first Play frame needs (kit.ts keepPrograms).
 import Phaser from 'phaser';
+import { isLandscape } from '@core';
 import { World3D, THREE, model } from '@core/three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Sim, SimEvent, Foe } from './sim';
@@ -19,17 +20,30 @@ import { SeaView, SHIP_SCALE, DECK, SHIP_GUNS } from './seaview';
 import type { Voyage } from './voyage';
 
 /**
- * The island camera (1.3: landscape, 1280 × 720). Closer than the portrait camera (21), so the
- * people stay large on a phone held sideways while the wide view takes in the island from shore to
- * shore (about 23 units across at the hero, 15 deep).
+ * The cameras per orientation (the game is adaptive: landscape 1280 × 720 on desktops and tablets,
+ * portrait 720 × 1280 on phones).
+ * - Landscape (1.3): the island camera closer (17 units), so the people stay large on a phone held
+ *   sideways while the wide view takes in the island from shore to shore (about 23 units across at
+ *   the hero, 15 deep); it keeps near the island's middle sideways and only follows a hero straying
+ *   more than `heroSide` (~250 px, clear of the thumbs). At sea: closer and lower, a wider horizon.
+ * - Portrait: the island camera further back (21) over the narrow view, following the hero closely
+ *   sideways; at sea a wider lens and a higher camera, so the whole lane fits a phone held upright.
  */
-export const CAM = { fov: 42, tilt: 58, dist: 17 };
-/** How far the hero may stray sideways from the camera's centre (units): ~250 px, clear of the thumbs. */
-const HERO_SIDE = 4.6;
-/** The sea camera: behind and above the ship, low enough for the horizon (1.3: closer and lower for the wide view). */
-const SEA_CAM = { y: Math.sin(THREE.MathUtils.degToRad(27)) * 33, z: Math.cos(THREE.MathUtils.degToRad(27)) * 33 };
-/** The sea's lens (vertical, degrees) and how far ahead of the ship the camera looks. */
-const SEA_FOV = 44, SEA_AHEAD = 9;
+interface CamSet {
+  fov: number; tilt: number; dist: number;
+  /** How far the hero may stray sideways from the camera's centre (units). */
+  heroSide: number;
+  /** How close to the island's shore (sideways, units) the camera's centre may go. */
+  shore: number;
+  /** The sea camera behind and above the ship, its lens (vertical, degrees), how far ahead of the ship it looks and how far it follows the ship sideways. */
+  sea: { y: number; z: number; fov: number; ahead: number; follow: number };
+}
+const seaCam = (deg: number, d: number) => ({ y: Math.sin(THREE.MathUtils.degToRad(deg)) * d, z: Math.cos(THREE.MathUtils.degToRad(deg)) * d });
+const CAM_LAND: CamSet = { fov: 42, tilt: 58, dist: 17, heroSide: 4.6, shore: 8, sea: { ...seaCam(27, 33), fov: 44, ahead: 9, follow: 0.3 } };
+const CAM_PORT: CamSet = { fov: 42, tilt: 58, dist: 21, heroSide: 3.6, shore: 4, sea: { ...seaCam(30, 40), fov: 52, ahead: 12, follow: 0.45 } };
+let camNow: CamSet | undefined;
+/** The cameras of the orientation this run was given. */
+export const CAM = (): CamSet => (camNow ??= isLandscape() ? CAM_LAND : CAM_PORT);
 /** A stormy passage's greys. */
 const STORM = { sky: 0x4d5a68, fog: 0x5a6672, deep: 0x1c3348, shallow: 0x3a6a78, sun: 0xc8d4e0, sunI: 0.95, hemiSky: 0x9aa8b8, hemiGround: 0x2a3038, ambient: 1.15 };
 const TENTACLE_H = 15.67;
@@ -163,14 +177,14 @@ export class View {
   constructor(private phaser: Phaser.Scene, o: { hero: HeroId; menu?: boolean }) {
     if (o.menu) this.lookAhead = 4.5;
     const pal = PALETTES.cove;
-    const world = new World3D(phaser, { fov: CAM.fov, near: 0.5, far: 160, background: pal.sky, fog: { color: pal.fog, near: 34, far: 70 } });
+    const world = new World3D(phaser, { fov: CAM().fov, near: 0.5, far: 160, background: pal.sky, fog: { color: pal.fog, near: 34, far: 70 } });
     this.world = world;
     world.addLights({ sky: pal.hemiSky, ground: pal.hemiGround, ambient: pal.ambient, sun: pal.sun, intensity: pal.sunI, dir: [-0.55, 1, 0.45], extent: 13 });
     world.scene.traverse((ob) => { if ((ob as THREE.HemisphereLight).isHemisphereLight) this.hemi = ob as THREE.HemisphereLight; });
     world.sun!.shadow.mapSize.set(1024, 1024);
     const sc = world.scene;
-    const a = THREE.MathUtils.degToRad(CAM.tilt);
-    this.camOff.set(0, Math.sin(a) * CAM.dist, Math.cos(a) * CAM.dist);
+    const a = THREE.MathUtils.degToRad(CAM().tilt);
+    this.camOff.set(0, Math.sin(a) * CAM().dist, Math.cos(a) * CAM().dist);
     this.kenneyMat = new THREE.MeshLambertMaterial({ map: kenneyMap() });
     this.sceneryMat = sceneryMaterial(this.heroAt, this.camAt, null, this.sail);
     this.sceneryKMat = sceneryMaterial(this.heroAt, this.camAt, this.kenneyMat.map, this.sail);
@@ -837,27 +851,29 @@ export class View {
     if (this.focusT > 0) { this.focusT -= rdt; tx = this.focusAt.x; tz = this.focusAt.z; }
     // landscape: the wide view shows the island from shore to shore, so the camera keeps near its
     // middle sideways and only follows a hero who strays far (a swimmer is never lost, and the hero
-    // stays clear of the thumbs at the screen's sides)
-    const side = Math.max(0, sim.L.rx - 8);
+    // stays clear of the thumbs at the screen's sides); portrait: a little of the island's middle
+    // stays in view so the far shore shows, the hero close to the middle
+    const C = CAM(), land = C === CAM_LAND;
+    const side = Math.max(0, sim.L.rx - C.shore);
     tx = THREE.MathUtils.clamp(tx, -side, side);
-    tx = THREE.MathUtils.clamp(tx, hp.x - HERO_SIDE, hp.x + HERO_SIDE);
+    tx = THREE.MathUtils.clamp(tx, hp.x - C.heroSide, hp.x + C.heroSide);
     const e = seaK * seaK * (3 - 2 * seaK);
     if (sea) {
       const s = v!.ship;
-      tx += (s.x * 0.3 - tx) * e;
-      tz += (s.z - SEA_AHEAD - tz) * e;
+      tx += (s.x * C.sea.follow - tx) * e;
+      tz += (s.z - C.sea.ahead - tz) * e;
     }
     const k = Math.min(1, rdt * (this.focusT > 0 ? 2.2 : sea && seaK >= 1 ? 9 : 4));
     look.x += (tx - look.x) * k;
     look.z += (tz - look.z) * k;
-    // ashore the hero never strays past the thumbs, however fast they run
-    if (!sea && this.focusT <= 0) look.x = THREE.MathUtils.clamp(look.x, hp.x - HERO_SIDE, hp.x + HERO_SIDE);
+    // ashore the hero never strays past the thumbs, however fast they run (landscape)
+    if (land && !sea && this.focusT <= 0) look.x = THREE.MathUtils.clamp(look.x, hp.x - C.heroSide, hp.x + C.heroSide);
     if ((this.snapSea && sea) || (this.snapHero && !sea)) { look.x = tx; look.z = tz; this.snapSea = this.snapHero = false; }
     const cam = world.camera;
-    // a little wider lens at sea, for the horizon and the ships alongside
-    const fov = CAM.fov + (SEA_FOV - CAM.fov) * e;
+    // a wider lens at sea, for the horizon and the ships alongside
+    const fov = C.fov + (C.sea.fov - C.fov) * e;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
-    const ox = 0, oy = THREE.MathUtils.lerp(this.camOff.y * this.zoom, SEA_CAM.y, e), oz = THREE.MathUtils.lerp(this.camOff.z * this.zoom, SEA_CAM.z, e);
+    const ox = 0, oy = THREE.MathUtils.lerp(this.camOff.y * this.zoom, C.sea.y, e), oz = THREE.MathUtils.lerp(this.camOff.z * this.zoom, C.sea.z, e);
     cam.position.set(look.x + ox, oy, look.z + oz);
     if (this.shakeT > 0) {
       this.shakeT -= rdt;
