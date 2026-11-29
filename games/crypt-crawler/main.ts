@@ -1,4 +1,4 @@
-import { launch, kenney, loadAudio, loadSfx, type GameMeta } from '@core';
+import { launch, kenney, loadAudio, loadSfx, isLandscape, type GameMeta } from '@core';
 import { World3D, THREE, playerCharacter3d } from '@core/three';
 import meta from './game.json';
 import { PlayScene, CAM } from './PlayScene';
@@ -88,6 +88,7 @@ launch({
   menuDecor(scene) {
     // a live run behind the menu: the autopilot fights its way down the crypt (Easy)
     const pal = paletteOf(1);
+    const land = isLandscape();
     const world = new World3D(scene, { fov: CAM.fov, near: 1, far: 60, background: SKY[pal], fog: { color: SKY[pal], near: 20, far: 34 } });
     world.addLights({ extent: 9, dir: [-0.35, 1, 0.45], intensity: 1.9, ambient: 1.55, sky: 0xd8d0ff, ground: 0x4a3a40, sun: 0xfff0dd }).shadow.mapSize.set(1024, 1024);
     // the same lights as the Play scene, so its shaders are compiled here already
@@ -136,7 +137,9 @@ launch({
       const r = sim.room >= 0 ? sim.floor.rooms[sim.room] : null;
       cam.x += ((r ? r.cx : h.x) - cam.x) * Math.min(1, dt * 4);
       cam.z += (h.z - 1 - cam.z) * Math.min(1, dt * 4);
-      world.camera.position.set(cam.x + Math.sin(time * 0.2) * 1.5, 16, cam.z + 10.5);
+      // (landscape: a little closer, so the wide view holds more of the crypt and less of the dark round it)
+      if (land) world.camera.position.set(cam.x + Math.sin(time * 0.2) * 1.2, 12.5, cam.z + 8.2);
+      else world.camera.position.set(cam.x + Math.sin(time * 0.2) * 1.5, 16, cam.z + 10.5);
       world.camera.lookAt(cam.x, 0, cam.z);
       const near = view.flamesAt.reduce<THREE.Vector3 | null>((b, p) => (!b || (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < (b.x - h.x) ** 2 + (b.z - h.z) ** 2 ? p : b), null);
       if (near) light.position.set(near.x, near.y + 0.3, near.z + 0.4);

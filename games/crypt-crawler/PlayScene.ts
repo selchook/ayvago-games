@@ -3,7 +3,7 @@
 // HUD: fights, shrines with 1-of-3 blessings, chests and keys, traps, a guardian every third
 // floor, the floor-clear card, until the hero's hearts run out.
 import Phaser from 'phaser';
-import {
+import { isLandscape,
   ArcadeScene, Controls, txt, t, upper, isEasy, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, shake, flash,
   storage, playMusic, themeLabel, skinImage, skinTexture, SkinButton, FmtLine, GlyphText, Para,
   labelAt, labelTexture, placeLabel, fitWidth, showKeyHelp, type KeyHelpHint,
@@ -32,7 +32,13 @@ export const saveMeta = (m: MetaSave): void => storage.set(META_KEY, m);
 
 /** The tilted top-down camera. */
 export const CAM = { fov: 46, dist: 14, pitch: 47 * Math.PI / 180 };
-const CAM_OFF = new THREE.Vector3(0, Math.sin(CAM.pitch) * CAM.dist, Math.cos(CAM.pitch) * CAM.dist);
+/**
+ * The camera's distance per orientation (the game is adaptive): the lens keeps its vertical field,
+ * so landscape sees the whole room sideways with room to spare; the camera comes closer there so
+ * the hero stays as readable on the shorter screen.
+ */
+const camDist = (): number => (isLandscape() ? 11.5 : CAM.dist);
+const CAM_OFF = new THREE.Vector3();
 
 /** Colours of the enemies' remains. */
 const GORE: Partial<Record<string, number>> = { slime: 0x5fd36a, slimelet: 0x8ae07a, skeleton: 0xf2ead8, spearman: 0xd8e4f2, ghost: 0xe8f4ff, zombie: 0x7ab06a, orc: 0x6a9a4a, vampire: 0x9a3a6a };
@@ -147,6 +153,7 @@ export class PlayScene extends ArcadeScene {
     this.world.scene.add(this.hero.root);
     this.fx = new Fx(this.world.scene, this.world.camera);
     this.camTarget.set(this.sim.hero.x, 0, this.sim.hero.z - 2);
+    CAM_OFF.set(0, Math.sin(CAM.pitch) * camDist(), Math.cos(CAM.pitch) * camDist());
     this.placeCamera(0);
 
     // HUD: score, hearts and the floor badge from the core; gold, key and the minimap in chips
@@ -161,9 +168,11 @@ export class PlayScene extends ArcadeScene {
     this.tip = this.add.image(0, 0, '__DEFAULT').setDepth(UI_DEPTH + 5).setVisible(false);
     this.tipText = '';
     this.numPool = [];
-    this.hintText = txt(this, 0, 0, '', { size: 25, color: '#ffffff', strokeThickness: 0, wrap: 600 });
+    // hints: under the hero in portrait; low between the thumbs in landscape (left of the buttons)
+    const land = isLandscape();
+    this.hintText = txt(this, 0, 0, '', { size: 25, color: '#ffffff', strokeThickness: 0, wrap: land ? 540 : 600 });
     const hg = this.add.graphics();
-    this.hintBox = this.add.container(width / 2, 960, [hg, this.hintText]).setDepth(UI_DEPTH + 20).setAlpha(0);
+    this.hintBox = this.add.container(land ? 580 : width / 2, land ? this.scale.height - 110 : 960, [hg, this.hintText]).setDepth(UI_DEPTH + 20).setAlpha(0);
     this.hintBox.setData('g', hg);
 
     this.setupInput();
@@ -702,7 +711,8 @@ export class PlayScene extends ArcadeScene {
   private banner(title: string, sub: string, color: string): void {
     if (this.fast) return;
     const { width } = this.scale;
-    const y = 420;
+    // above the hero, under the HUD rows
+    const y = isLandscape() ? 236 : 420;
     const a = fitWidth(labelAt(this, width / 2, y, title, calloutStyle(color)), width - 60, 1).setDepth(UI_DEPTH + 30);
     const k = a.scale;
     a.setScale(k * 0.3).setAlpha(0);
@@ -729,7 +739,7 @@ export class PlayScene extends ArcadeScene {
     if (!id) { if (this.hintBox.alpha > 0 && !this.tweens.isTweening(this.hintBox)) this.tweens.add({ targets: this.hintBox, alpha: 0, duration: 300 }); return; }
     this.hintText.setText(t('hint_' + id));
     const g = this.hintBox.getData('g') as Phaser.GameObjects.Graphics;
-    const w = Math.min(660, this.hintText.width + 48), hh = this.hintText.height + 30;
+    const w = Math.min(isLandscape() ? 600 : 660, this.hintText.width + 48), hh = this.hintText.height + 30;
     g.clear();
     glass(g, -w / 2, -hh / 2, w, hh, 22, 0x1a1428, 0.88);
     g.lineStyle(3, 0xffd23f, 0.7).strokeRoundedRect(-w / 2, -hh / 2, w, hh, 22);
@@ -838,16 +848,18 @@ export class PlayScene extends ArcadeScene {
     dim.setData('offer', offer);
     this.card.push(dim);
     // the menu theme's slabs and labels (theme.ts, screens.ts), painted under the Ayvago intro
-    const title = themeLabel(this, width / 2, 300, t('shrine'), SCR.TITLE).setDepth(UI_DEPTH + 41);
+    // portrait: a column under the HUD; landscape: the same, from higher up, the plates wider and lower
+    const land = SCR.LAND;
+    const title = themeLabel(this, width / 2, land ? 140 : 300, t('shrine'), SCR.TITLE).setDepth(UI_DEPTH + 41);
     title.setScale(Math.min(1, 640 / title.width));
-    const sub = themeLabel(this, width / 2, 358, t('choose'), SCR.SUB).setDepth(UI_DEPTH + 41);
+    const sub = themeLabel(this, width / 2, land ? 192 : 358, t('choose'), SCR.SUB).setDepth(UI_DEPTH + 41);
     this.card.push(title, sub);
     let sel = 0;
     const frames: Phaser.GameObjects.Graphics[] = [];
     const plates: Phaser.GameObjects.Image[] = [];
     const H = SCR.BLESSING.h, W = SCR.BLESSING.w;
     offer.forEach((u, i) => {
-      const y = 420 + i * (H + 22);
+      const y = land ? 232 + i * (H + 12) : 420 + i * (H + 22);
       const box = this.add.container(width / 2, y + H / 2).setDepth(UI_DEPTH + 42);
       const g = skinImage(this, 0, 0, 'plate', W, H, 'up', SCR.BLESS_COLOR);
       plates.push(g);
@@ -856,14 +868,15 @@ export class PlayScene extends ArcadeScene {
       const ic = this.add.graphics();
       drawIcon(ic, u, -W / 2 + 84, 0, 48);
       const lvl = s.upgrades[u];
-      const name = themeLabel(this, -W / 2 + 160, -38, t(upKey(u)), SCR.NAME);
+      const ny = land ? -34 : -38;
+      const name = themeLabel(this, -W / 2 + 160, ny, t(upKey(u)), SCR.NAME);
       name.setOrigin(0, name.originY);
-      const badge = lvl ? new FmtLine(this, W / 2 - 26, -38, SCR.LEVEL, 1).set('levelN', { n: lvl + 1 }) : themeLabel(this, W / 2 - 26, -38, SCR.newWord(), SCR.NEW_TAG);
+      const badge = lvl ? new FmtLine(this, W / 2 - 26, ny, SCR.LEVEL, 1).set('levelN', { n: lvl + 1 }) : themeLabel(this, W / 2 - 26, ny, SCR.newWord(), SCR.NEW_TAG);
       if (!lvl) (badge as Phaser.GameObjects.Image).setOrigin(1, (badge as Phaser.GameObjects.Image).originY);
       const room = W - 160 - 30 - (lvl ? (badge as FmtLine).textWidth : (badge as Phaser.GameObjects.Image).width) - 12;
       if (name.width > room) name.setScale(room / name.width);
       const desc = new Para(this, -W / 2 + 160, 0, t(upKey(u) + '_d'), SCR.DESC, SCR.DESC_W, 0);
-      desc.setY(22 - desc.textHeight / 2);
+      desc.setY((land ? 20 : 22) - desc.textHeight / 2);
       const num = new GlyphText(this, -W / 2 + 30, -H / 2 + 26, String(i + 1), SCR.NUM);
       box.add([g, fr, ic, name, badge, desc, num]);
       box.setSize(W, H).setInteractive({ useHandCursor: true });
@@ -913,8 +926,10 @@ export class PlayScene extends ArcadeScene {
     const { width, height } = this.scale;
     const dim = this.add.rectangle(0, 0, width, height, 0x07050c, 0.5).setOrigin(0).setDepth(UI_DEPTH + 40).setInteractive();
     // the menu theme's slab and labels (theme.ts, screens.ts), painted under the Ayvago intro
-    const g = skinImage(this, width / 2, 330 + SCR.CLEAR.h / 2, 'board', SCR.CLEAR.w, SCR.CLEAR.h, 'up', NIGHT).setDepth(UI_DEPTH + 41);
-    const title = new FmtLine(this, width / 2, 400, SCR.CLEAR_TITLE).set('floorClear', { n: s.floorNo }).setDepth(UI_DEPTH + 42);
+    // the card's top: under the HUD in portrait, centred in landscape
+    const top = SCR.LAND ? Math.round((height - SCR.CLEAR.h) / 2) + 12 : 330;
+    const g = skinImage(this, width / 2, top + SCR.CLEAR.h / 2, 'board', SCR.CLEAR.w, SCR.CLEAR.h, 'up', NIGHT).setDepth(UI_DEPTH + 41);
+    const title = new FmtLine(this, width / 2, top + 70, SCR.CLEAR_TITLE).set('floorClear', { n: s.floorNo }).setDepth(UI_DEPTH + 42);
     if (title.textWidth > SCR.CLEAR.w - 60) title.setScale((SCR.CLEAR.w - 60) / title.textWidth);
     const secs = Math.round(s.time - this.floorStart);
     const rows: [string, string][] = [
@@ -925,15 +940,15 @@ export class PlayScene extends ArcadeScene {
     ];
     const objs: Phaser.GameObjects.GameObject[] = [dim, g, title];
     rows.forEach(([k, v], i) => {
-      const y = 480 + i * 58;
-      const l = themeLabel(this, 130, y, t(k), SCR.STAT).setDepth(UI_DEPTH + 42);
+      const y = top + 150 + i * 58;
+      const l = themeLabel(this, width / 2 - 230, y, t(k), SCR.STAT).setDepth(UI_DEPTH + 42);
       objs.push(l.setOrigin(0, l.originY));
-      const val = new GlyphText(this, width - 130, y, v, SCR.STAT_VALUE, 1).setDepth(UI_DEPTH + 42);
+      const val = new GlyphText(this, width / 2 + 230, y, v, SCR.STAT_VALUE, 1).setDepth(UI_DEPTH + 42);
       val.setScale(0);
       this.tweens.add({ targets: val, scale: 1, delay: 250 + i * 140, duration: 260, ease: 'Back.easeOut', onStart: () => this.sfx('tick', { volume: 0.35 }) });
       objs.push(val);
     });
-    const btn = new SkinButton(this, width / 2, 800, t('next'), () => this.nextFloor(), { width: SCR.NEXT_BTN.w, height: SCR.NEXT_BTN.h, size: SCR.BTN.next, color: MOSSY, baked: true }).setDepth(UI_DEPTH + 43);
+    const btn = new SkinButton(this, width / 2, top + 470, t('next'), () => this.nextFloor(), { width: SCR.NEXT_BTN.w, height: SCR.NEXT_BTN.h, size: SCR.BTN.next, color: MOSSY, baked: true }).setDepth(UI_DEPTH + 43);
     objs.push(btn);
     g.setAlpha(0);
     this.tweens.add({ targets: g, alpha: 1, duration: 250 });
@@ -950,12 +965,20 @@ export class PlayScene extends ArcadeScene {
     const { width, height } = this.scale;
     const dim = this.add.rectangle(0, 0, width, height, 0x07050c, 0.6).setOrigin(0).setDepth(UI_DEPTH + 40).setInteractive();
     // the menu theme's slab, rows and labels (theme.ts, screens.ts), painted under the Ayvago intro
-    const g = skinImage(this, width / 2, 230 + SCR.CAMP.h / 2, 'board', SCR.CAMP.w, SCR.CAMP.h, 'up', NIGHT).setDepth(UI_DEPTH + 41);
-    const title = themeLabel(this, width / 2, 296, t('camp'), SCR.TITLE).setDepth(UI_DEPTH + 42);
-    const sub = new Para(this, width / 2, 0, t('campSub'), SCR.CAMP_SUB, SCR.SUB_W, 0.5).setDepth(UI_DEPTH + 42);
-    sub.setY(352 - sub.textHeight / 2);
+    // portrait: one column under the HUD; landscape: a wide board under the HUD rows (clear of the
+    // pause button), the title, the bank and ENTER on its left, the upgrades on its right
+    const land = SCR.LAND;
+    const top = land ? height - 14 - SCR.CAMP.h : 230;
+    const midY = top + SCR.CAMP.h / 2;
+    const bx = land ? width / 2 - 40 : width / 2;
+    const lx = land ? bx - SCR.CAMP.w / 2 + 245 : width / 2, rx = land ? bx + SCR.CAMP.w / 2 - SCR.CAMP_ROW.w / 2 - 20 : width / 2;
+    const g = skinImage(this, bx, midY, 'board', SCR.CAMP.w, SCR.CAMP.h, 'up', NIGHT).setDepth(UI_DEPTH + 41);
+    const title = themeLabel(this, lx, land ? midY - 170 : 296, t('camp'), SCR.TITLE).setDepth(UI_DEPTH + 42);
+    if (land) title.setScale(Math.min(1, 440 / title.width));
+    const sub = new Para(this, lx, 0, t('campSub'), SCR.CAMP_SUB, SCR.SUB_W, 0.5).setDepth(UI_DEPTH + 42);
+    sub.setY((land ? midY - 84 : 352) - sub.textHeight / 2);
     // the bank: a stone plate with the coin, the word and the gold
-    const bank = this.add.container(width / 2, 410).setDepth(UI_DEPTH + 42);
+    const bank = this.add.container(lx, land ? midY + 20 : 410).setDepth(UI_DEPTH + 42);
     const bankL = themeLabel(this, 0, 0, t('bank'), SCR.BANK_LABEL);
     const bankN = new GlyphText(this, 0, 0, String(this.meta.bank), SCR.BANK_VALUE, 0);
     const layBank = () => {
@@ -970,7 +993,7 @@ export class PlayScene extends ArcadeScene {
     const objs: Phaser.GameObjects.GameObject[] = [dim, g, title, sub, bank];
     let sel: number = META.length;   // the start button
     const rowFrames: Phaser.GameObjects.Graphics[] = [];
-    const rowY = (i: number) => 480 + i * 104;
+    const rowY = (i: number) => (land ? midY + (i - (META.length - 1) / 2) * 104 : 480 + i * 104);
     const refresh: (() => void)[] = [];
     const buy = (m: MetaId) => {
       const lv = this.meta.levels[m] ?? 0;
@@ -986,7 +1009,7 @@ export class PlayScene extends ArcadeScene {
     };
     META.forEach((m, i) => {
       const y = rowY(i);
-      const row = this.add.container(width / 2, y).setDepth(UI_DEPTH + 42);
+      const row = this.add.container(rx, y).setDepth(UI_DEPTH + 42);
       const bg = skinImage(this, 0, 0, 'plate', SCR.CAMP_ROW.w, SCR.CAMP_ROW.h, 'up', SCR.ROW_COLOR);
       const fr = this.add.graphics();
       rowFrames.push(fr);
@@ -1000,7 +1023,7 @@ export class PlayScene extends ArcadeScene {
       const pips = this.add.graphics();
       const price = this.add.container(236, 0);
       row.add([bg, fr, ic, name, desc, pips, price]);
-      row.setSize(600, 92).setInteractive({ useHandCursor: true });
+      row.setSize(SCR.CAMP_ROW.w, SCR.CAMP_ROW.h).setInteractive({ useHandCursor: true });
       row.on('pointerover', () => { sel = i; paint(); });
       row.on('pointerup', () => buy(m));
       const upd = () => {
@@ -1023,10 +1046,11 @@ export class PlayScene extends ArcadeScene {
       this.hud.setLives(this.sim.hero.hp, this.sim.hero.maxHp);
       this.beginFloor();
     };
-    const btn = new SkinButton(this, width / 2, 1000, t('enter'), start, { width: SCR.ENTER_BTN.w, height: SCR.ENTER_BTN.h, size: SCR.BTN.enter, variant: 'primary', baked: true }).setDepth(UI_DEPTH + 43);
+    const btn = new SkinButton(this, lx, land ? midY + 160 : 1000, t('enter'), start, { width: SCR.ENTER_BTN.w, height: SCR.ENTER_BTN.h, size: SCR.BTN.enter, variant: 'primary', baked: true }).setDepth(UI_DEPTH + 43);
     objs.push(btn);
     const paint = () => {
-      rowFrames.forEach((f, i) => { f.clear(); if (i === sel) f.lineStyle(4, 0xffd23f, 1).strokeRoundedRect(-302, -48, 604, 96, 10); });
+      const rw = SCR.CAMP_ROW.w;
+      rowFrames.forEach((f, i) => { f.clear(); if (i === sel) f.lineStyle(4, 0xffd23f, 1).strokeRoundedRect(-rw / 2 - 2, -48, rw + 4, 96, 10); });
       btn.setScale(sel === META.length ? 1.05 : 1).setHighlight(sel === META.length);
     };
     paint();
@@ -1034,6 +1058,8 @@ export class PlayScene extends ArcadeScene {
     this.cardKeys = (code) => {
       if (code === 'ArrowUp' || code === 'KeyW') { sel = (sel + META.length) % (META.length + 1); paint(); this.sfx('move', { volume: 0.4 }); }
       else if (code === 'ArrowDown' || code === 'KeyS') { sel = (sel + 1) % (META.length + 1); paint(); this.sfx('move', { volume: 0.4 }); }
+      else if (land && (code === 'ArrowLeft' || code === 'KeyA')) { sel = META.length; paint(); this.sfx('move', { volume: 0.4 }); }
+      else if (land && (code === 'ArrowRight' || code === 'KeyD') && sel === META.length) { sel = 0; paint(); this.sfx('move', { volume: 0.4 }); }
       else if (code === 'Enter' || code === 'Space') { if (sel === META.length) start(); else buy(META[sel]); }
     };
   }
