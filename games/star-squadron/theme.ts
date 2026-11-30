@@ -4,17 +4,18 @@
 // winged squadron badge behind the logo. Every piece is painted once on a canvas (the core caches
 // it); nothing here runs in play. Also the TALENTS button in the same skin (menuOption).
 import Phaser from 'phaser';
-import { t, txt, SkinButton, shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, isLandscape, SkinButton, shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { AUDIOWIDE } from '@core/fonts/audiowide';
 import { DUST } from './art';
 import { loadMeta } from './meta';
-import { prebakeTalents, TALENT_PANEL } from './talentsui';
+import { prebakeTalents, talentPanel } from './talentsui';
 import { prebakePlay } from './labels';
 
 /** The run summary's card (PlayScene.showSummary). */
 export const SUMMARY_W = 600, SUMMARY_H = 340;
-/** The TALENTS button under the difficulty switch. */
-const TAL_W = 340, TAL_H = 92;
+/** The TALENTS button under the difficulty switch (landscape: lower, so it ends above the how-to card). */
+const TAL_W = 340;
+const talH = (): number => (isLandscape() ? 74 : 92);
 
 const CYAN = 0x3ee6ff, ORANGE = 0xff8a2a, NAVY = '#061230';
 
@@ -371,29 +372,33 @@ export const STAR_THEME: MenuTheme = {
     emblem: { draw: squadronEmblem, size: 230, overlap: 0.26 },
   },
   skin: platePainter,
-  pieces: [{ kind: 'button', w: TAL_W, h: TAL_H }],
+  // (a getter: the size of this run's orientation)
+  get pieces() { return [{ kind: 'button' as const, w: TAL_W, h: talH() }]; },
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: HUD_BORDER, notes: hudPanel, vignette: 0.55, dim: 0.36 },
   overlays: { lose: '#ff8a5c', titles: ['runOver'] },
   // the run summary's card and the talent board's cockpit display (talentsui.ts)
-  cards: [{ w: SUMMARY_W, h: SUMMARY_H }, TALENT_PANEL],
+  // (a getter: the sizes of this run's orientation, decided by launch() after the theme is built)
+  get cards() { return [{ w: SUMMARY_W, h: SUMMARY_H }, talentPanel()]; },
   // the talent board's plates, buttons and labels, painted under the intro
   prebake: (scene) => { prebakeTalents(scene); prebakePlay(scene); },
 };
 
 /** The TALENTS button (T on the keyboard) in the theme's skin: the label, and the stardust under it. */
 export function talentsButton(scene: Phaser.Scene, x: number, y: number, open: () => void): { refresh: () => void } {
-  const btn = new SkinButton(scene, x, y, t('talents'), open, { width: TAL_W, height: TAL_H, size: 32 });
+  const land = isLandscape();
+  const btn = new SkinButton(scene, x, y, t('talents'), open, { width: TAL_W, height: talH(), size: land ? 28 : 32 });
   const icon = scene.add.image(0, 0, DUST).setDisplaySize(26, 26);
   const count = txt(scene, 0, 0, '', { size: 22, color: '#ffe2b0', strokeThickness: 4 });
   btn.add([icon, count]);
   const refresh = () => {
     btn.setText(t('talents')).fitLabel(TAL_W - 70);
-    btn.setLabelY(-14);
+    btn.setLabelY(land ? -11 : -14);
     count.setText(String(loadMeta().dust));
     const w = 26 + 6 + count.width;
-    icon.setPosition(-w / 2 + 13, 22);
-    count.setPosition(-w / 2 + 32 + count.width / 2, 22);
+    const cy = land ? 17 : 22;
+    icon.setPosition(-w / 2 + 13, cy);
+    count.setPosition(-w / 2 + 32 + count.width / 2, cy);
   };
   refresh();
   // the pulse starts once the menu's entrance has popped the button in

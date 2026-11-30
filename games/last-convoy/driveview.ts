@@ -86,13 +86,15 @@ export class DriveView {
     this.view.world.camera.fov = this.fov = 52;
     this.view.world.camera.updateProjectionMatrix();
     const fog = this.view.world.scene.fog as THREE.Fog;
-    fog.near = 34; fog.far = 105;
+    const pb = this.view.land ? 0 : 5;
+    fog.near = 34 + pb; fog.far = 105 + pb;
   }
 
   /** Back to the town's fog and lens. */
   stop(): void {
     const fog = this.view.world.scene.fog as THREE.Fog;
-    fog.near = 26; fog.far = 64;
+    const fb = (this.view.camK - 1) * 19.6;
+    fog.near = 26 + fb; fog.far = 64 + fb;
     this.view.world.camera.fov = 40;
     this.view.world.camera.updateProjectionMatrix();
   }
@@ -368,9 +370,13 @@ export class DriveView {
     const fx = Math.sin(d.h), fz = Math.cos(d.h);
     // the countdown shows the whole convoy from higher up, then the camera swoops in behind the lead
     const wide = d.phase === 'count' ? Math.min(1, d.count / 1.2) : 0;
-    const back = 10.5 + Math.min(3, d.v * 0.08) + wide * 9, up = 6.2 + wide * 5;
+    // portrait (phones) keeps the vertical field: farther back and higher, so the road's width shows
+    const pk = this.view.land ? 1 : 1.35;
+    const back = (10.5 + Math.min(3, d.v * 0.08) + wide * 9) * pk, up = (6.2 + wide * 5) * pk;
     const want = new THREE.Vector3(d.x - fx * back, up, d.z - fz * back);
-    const look = new THREE.Vector3(d.x + fx * 7, 1, d.z + fz * 7);
+    // (portrait looks less far ahead, so the lead car rides above the pedals, not under them)
+    const ahead = this.view.land ? 7 : 1.5;
+    const look = new THREE.Vector3(d.x + fx * ahead, this.view.land ? 1 : -0.5, d.z + fz * ahead);
     const k = dt > 0 ? 1 - Math.exp(-dt * 4.5) : 1;
     if (this.cam.lengthSq() === 0 || dt > 0.2) { this.cam.copy(want); this.camLook.copy(look); }
     this.cam.lerp(want, k);

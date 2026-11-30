@@ -112,7 +112,8 @@ launch({
         scene.scene.pause();
         scene.scene.launch('Talents', { from: scene.scene.key });
       };
-      const btn = talentsButton(scene, x, y + 6, open);
+      // landscape: a little higher, clear of the how-to card under it
+      const btn = talentsButton(scene, x, y + (scene.scale.width > scene.scale.height ? -10 : 6), open);
       scene.events.on('talents-closed', btn.refresh);
       scene.input.keyboard?.on('keydown-T', open);
       scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('talents-closed', btn.refresh));

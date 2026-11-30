@@ -10,9 +10,9 @@
     "en": "Touch: run with your left thumb; JUMP, SLASH, SHOOT and ROLL on the right. Keys: A/D or ←/→ run, W/Space/↑ jump, J or Z slash, K or X shoot, L, C or Shift roll, P or Esc pause. Every combo is listed under MOVES."
   },
   "genres": ["action", "arcade"],
-  "orientation": "landscape",
+  "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.1.1",
+  "version": "1.1.2",
   "credits": [
     "3D models: Quaternius Cyberpunk Game Kit (CC0) — quaternius.com",
     "Sound effects: Juhani Junkala and Kenney (CC0) — kenney.nl",

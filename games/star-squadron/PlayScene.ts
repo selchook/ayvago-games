@@ -17,11 +17,18 @@ import { Bot, SKILL } from './bot';
 import { talentFx, stardustFor } from './talents';
 import { loadMeta, bankRun, type Meta } from './meta';
 import { makeArt, COIN, DUST, OFFER, cardArt } from './art';
-import { PowerButton, HullBar, BossBar, banner, bossWarning, UI_DEPTH } from './ui';
+import { PowerButton, HullBar, BossBar, banner, bossWarning, vy, UI_DEPTH } from './ui';
 import { SUMMARY_W, SUMMARY_H } from './theme';
-import { CardBar, CardTray, CardList, OfferButton, DRAFT_DEPTH, BAR_BOTTOM, BAR_H } from './cardsui';
+import { CardBar, CardTray, CardList, OfferButton, DRAFT_DEPTH, barBottom, BAR_H } from './cardsui';
 
-const BAR_Y = 1212;
+/**
+ * The game is adaptive: portrait (phones) is the layout the numbers below were made for; landscape
+ * (desktops and tablets) keeps the same camera, so the whole field shows in the middle with the
+ * scenery either side, the hull and the powers along the bottom corners, and the screen heights
+ * scale with the frame (`vy`).
+ */
+/** The hull, the offer button and the powers: this far above the bottom edge. */
+const BAR_UP = 68;
 /** Time scale while the card bar is open, and how fast the fight eases into it and back. */
 const BAR_SLOW = 0.4;
 const SLOW_EASE = 7;
@@ -136,6 +143,7 @@ export class PlayScene extends ArcadeScene {
     this.creditChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: COIN, iconSize: 28, text: '0', color: '#ffd23f', minWidth: 96 });
     this.tray = new CardTray(this, this.creditChip.right, HUD_ROW2_Y, () => this.openCardList());
     this.bossBar = new BossBar(this, width / 2 + 50, HUD_ROW2_Y);
+    const BAR_Y = this.scale.height - BAR_UP;
     this.hull = new HullBar(this, HUD_MARGIN, BAR_Y);
     const keys = !this.sys.game.device.input.touch;
     const R = PowerButton.R;
@@ -144,8 +152,10 @@ export class PlayScene extends ArcadeScene {
       const x = width - HUD_MARGIN - R - (2 - i) * (R * 2 + 14);
       this.powerBtns.push(new PowerButton(this, x, BAR_Y - 14, id, keys, () => this.firePower(id)));
     });
-    // the offer button sits in the gap between the hull and the powers
-    const ox = Math.round((this.hull.chip.right + this.powerBtns[0].chip.x - R) / 2);
+    // the offer button sits in the gap between the hull and the powers (portrait); landscape keeps
+    // it beside the powers, out of the ship's lane in the middle
+    const land = this.scale.width > this.scale.height;
+    const ox = land ? this.powerBtns[0].chip.x - R - 20 - OfferButton.R : Math.round((this.hull.chip.right + this.powerBtns[0].chip.x - R) / 2);
     this.offerBtn = new OfferButton(this, ox, BAR_Y - 14, keys, () => this.toggleBar());
     this.overlay = this.add.graphics().setDepth(50).setScrollFactor(0);
     this.vignette = this.add.graphics().setDepth(60).setScrollFactor(0);
@@ -158,7 +168,8 @@ export class PlayScene extends ArcadeScene {
     banner(this, 380, t('sectorN', { n: 1 }), t('sec_' + this.sim.sectorDef.id), { color: '#9fe8ff', hold: 1.4 });
     this.time.delayedCall(900, () => this.hint(this.inputKind === 'touch' ? 'hintTouch' : 'hintMouse'));
     // desktop, once: the keys and what they do along the bottom, above the hull and the powers
-    this.keyHint = showKeyHelp(this, { bottom: 160 });
+    // (landscape: along the bottom between the hull and the card button, clear of the powers)
+    this.keyHint = showKeyHelp(this, this.scale.width > this.scale.height ? { bottom: 12, maxW: 520, x: 545 } : { bottom: 160 });
   }
 
   get tune() { return TUNING[this.mode]; }
@@ -452,7 +463,7 @@ export class PlayScene extends ArcadeScene {
         break;
       case 'reflex':
         this.sfx('reflex', { volume: 0.5 });
-        this.floatText(this.scale.width / 2, 560, t('slowmo'), '#c9a8ff', 40);
+        this.floatText(this.scale.width / 2, vy(this, 560), t('slowmo'), '#c9a8ff', 40);
         break;
       case 'phoenix':
         this.sfx('phoenix', { volume: 0.8 });
@@ -478,7 +489,7 @@ export class PlayScene extends ArcadeScene {
   private onOffer(_o: Offer): void {
     const btn = this.offerBtn;
     if (this.bar) this.bar.setWaiting(Math.max(0, this.sim.offers.length - 1));
-    const card = this.add.image(this.scale.width / 2, 520, OFFER).setDisplaySize(30, 30).setScrollFactor(0).setDepth(9350).setAlpha(0);
+    const card = this.add.image(this.scale.width / 2, vy(this, 520), OFFER).setDisplaySize(30, 30).setScrollFactor(0).setDepth(9350).setAlpha(0);
     this.tweens.add({ targets: card, alpha: 1, displayWidth: 84, displayHeight: 84, duration: 220, ease: 'Back.easeOut' });
     this.tweens.add({
       targets: card, x: btn.x, y: btn.y, displayWidth: 56, displayHeight: 56, delay: 380, duration: 480, ease: 'Cubic.easeIn',
@@ -540,7 +551,7 @@ export class PlayScene extends ArcadeScene {
     const repair = id === 'repair';
     const fly = this.add.image(fx, fy, cardArt(id)).setDisplaySize(70, 70).setScrollFactor(0).setDepth(9800);
     this.tweens.add({
-      targets: fly, x: repair ? this.hull.chip.x + 100 : to.x, y: repair ? BAR_Y : to.y, displayWidth: 38, displayHeight: 38,
+      targets: fly, x: repair ? this.hull.chip.x + 100 : to.x, y: repair ? this.scale.height - BAR_UP : to.y, displayWidth: 38, displayHeight: 38,
       alpha: !repair && !trayOn ? 0 : 1, duration: 480, ease: 'Cubic.easeIn',
       onComplete: () => { fly.destroy(); this.tray.hide(id, false); this.tray.sync(sim.cardOrder, (c) => sim.stack(c)); if (trayOn) this.tray.pop(id); this.sfx('star', { volume: 0.35 }); },
     });
@@ -580,7 +591,7 @@ export class PlayScene extends ArcadeScene {
     if (b && !b.dead && !b.entering) this.bossBar.update(Math.max(0, b.hp / b.maxHp), b.parts.some((q) => q.alive), dt, this.elapsed);
     // low hull: red edges and one alarm
     const low = p.alive && p.hull < p.maxHull * 0.3;
-    if (low && !this.lowWarned) { this.lowWarned = true; this.sfx('lowHull', { volume: 0.45 }); this.floatText(this.scale.width / 2, 980, t('lowHull'), '#ff7a6a', 30); }
+    if (low && !this.lowWarned) { this.lowWarned = true; this.sfx('lowHull', { volume: 0.45 }); this.floatText(this.scale.width / 2, vy(this, 980), t('lowHull'), '#ff7a6a', 30); }
     if (!low && p.hull > p.maxHull * 0.5) this.lowWarned = false;
     this.drawVignette(low, dt);
   }
@@ -658,7 +669,7 @@ export class PlayScene extends ArcadeScene {
     const g = this.ghost.clear();
     const sim = this.sim;
     if (!this.barOpen || !sim.player.alive) return;
-    const top = BAR_BOTTOM - BAR_H - 8, bottom = BAR_BOTTOM + 8;
+    const top = barBottom(this) - BAR_H - 8, bottom = barBottom(this) + 8;
     for (const b of sim.ebullets) {
       if (b.dead) continue;
       const s = this.view.toScreen(b.x, 0.3, b.z);
@@ -698,7 +709,9 @@ export class PlayScene extends ArcadeScene {
     if (seenHints.has(key) || this.isOver) return;
     seenHints.add(key);
     this.hintText?.destroy();
-    const h = new Para(this, this.scale.width / 2, 640, t(key), S_HINT, 620, 0.5).setScrollFactor(0).setDepth(9400).setAlpha(0);
+    // portrait: the middle of the screen; landscape: the band under the HUD, above the card bar
+    const land = this.scale.width > this.scale.height;
+    const h = new Para(this, this.scale.width / 2, land ? Math.round(this.scale.height * 0.3) : this.scale.height / 2, t(key), S_HINT, 620, 0.5).setScrollFactor(0).setDepth(9400).setAlpha(0);
     h.y -= h.textHeight / 2;
     this.hintText = h;
     this.tweens.add({ targets: h, alpha: 1, duration: 300 });
@@ -725,7 +738,7 @@ export class PlayScene extends ArcadeScene {
     this.summary = true;
     const sim = this.sim;
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 560).setScrollFactor(0).setDepth(9500);
+    const c = this.add.container(width / 2, vy(this, 560)).setScrollFactor(0).setDepth(9500);
     this.summaryBox = c;
     // the menu theme's cockpit display (theme.ts), the heading painted like the result screen's
     c.add(themeCard(this, 0, 0, SUMMARY_W, SUMMARY_H));

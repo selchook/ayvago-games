@@ -15,7 +15,7 @@
 // nitro. The gamepad's core mapping lands on the same keys.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Controls, CarSteering, t, isEasy, hudChip, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, labelAt, labelTexture, fitWidth,
+  ArcadeScene, Controls, CarSteering, t, isEasy, isLandscape, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, labelAt, labelTexture, fitWidth,
   FmtLine, GlyphText, isModalOpen, upper, playerCharacter, showKeyHelp, type HudChip, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import { THREE, type World3D } from '@core/three';
@@ -94,6 +94,12 @@ export class PlayScene extends ArcadeScene {
   private markers: Phaser.GameObjects.Image[] = [];
   private btn: Record<'attack' | 'dodge' | 'ability' | 'swap' | 'dog' | 'use', ActionButton> = {} as never;
   private padBox = { left: 0, top: 0 };
+  /** A landscape frame (the game's orientation, decided at boot: landscape on desktops and tablets, portrait on phones). */
+  private land = true;
+  /** The HUD's rows for the readouts that change width (portrait stacks them, see setupHud). */
+  private rowY = { ammo: HUD_ROW2_Y, right: HUD_ROW2_Y, horde: HUD_ROW2_Y, rightEdge: 0 };
+  /** The edge arrows' top line (under the HUD's rows). */
+  private arrowTop = 174;
   private keys = { dodge: false, swap: false, reload: false, ability: false, dog: false, use: false, atkPress: false, nitro: false };
   private keyHeld = { use: false };
   private mouse = { down: false, x: 0, y: 0, t: -9, aim: false };
@@ -164,14 +170,18 @@ export class PlayScene extends ArcadeScene {
     this.driveView = new DriveView(this.view);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.view.dispose(); this.driveView.dispose(); this.engine?.destroy(); });
     this.controls = new Controls(this, { joystick: true });
+    this.land = isLandscape();
+    // the pedals from the bottom-right corner (made for 1280 × 720; a portrait frame keeps the same
+    // corner), the steering bottom left
+    const ox = this.scale.width - 1280, oy = this.scale.height - 720;
     this.steering = new CarSteering(this, {
       touch: this.touch,
       buttons: [
-        { id: 'gas', shape: 'pedal', x: 1180, y: 560, w: 150, h: 230, color: 0x2fae5a, label: t('gas'), hit: { right: Infinity, bottom: Infinity } },
-        { id: 'brake', shape: 'pedal', x: 1012, y: 600, w: 130, h: 160, color: 0xc8382a, label: t('brake') },
-        { id: 'nitro', shape: 'round', x: 1050, y: 418, r: 62, color: 0x3aa8ff, icon: 'bolt', count: true, holds: 'gas', label: t('nitro'), labelY: -84, labelSize: 18 },
+        { id: 'gas', shape: 'pedal', x: 1180 + ox, y: 560 + oy, w: 150, h: 230, color: 0x2fae5a, label: t('gas'), hit: { right: Infinity, bottom: Infinity } },
+        { id: 'brake', shape: 'pedal', x: 1012 + ox, y: 600 + oy, w: 130, h: 160, color: 0xc8382a, label: t('brake') },
+        { id: 'nitro', shape: 'round', x: 1050 + ox, y: 418 + oy, r: 62, color: 0x3aa8ff, icon: 'bolt', count: true, holds: 'gas', label: t('nitro'), labelY: -84, labelSize: 18 },
       ],
-      steer: { x: 200, y: 600 },
+      steer: this.land ? { x: 200, y: 600 } : { x: 176, y: this.scale.height - 120 },
     });
     this.steering.end();
     const K = Phaser.Input.Keyboard.KeyCodes, kb = this.input.keyboard!;
@@ -208,28 +218,42 @@ export class PlayScene extends ArcadeScene {
 
   private bar(w: number): Phaser.GameObjects.Graphics { const g = this.add.graphics(); g.setData('chipWidth', w); return g; }
 
+  /**
+   * Landscape: one row of readouts under the score (health, ammo and the horde on the left, the
+   * clock, scrap and cards on the right), the minimap under it. Portrait has no room for them in
+   * one row: health and ammo stay on row two, the clock, scrap and cards drop to row three on the
+   * right (clear of the pause button's corner), the horde meter and the boss bar under them, the
+   * minimap on the left. The drive's road chip goes to row three in the middle.
+   */
   private setupHud(): void {
-    const y = HUD_ROW2_Y;
+    const y = HUD_ROW2_Y, P = !this.land, row = HUD_ROW2_Y - HUD_ROW_Y, y3 = y + row;
+    const right = P ? this.scale.width - HUD_MARGIN : hudRightEdge(this);
+    this.rowY = { ammo: y, right: P ? y3 : y, horde: P ? y3 + row : y, rightEdge: right };
     this.hpBar = this.bar(140);
     this.hpChip = hudChip(this, HUD_MARGIN, y, { icon: iconKey('heart'), iconSize: 28, text: '100', minWidth: 90, items: [this.hpBar] });
     this.ammoChip = hudChip(this, this.hpChip.right + HUD_GAP, y, { icon: ICON_SHEET, iconFrame: iconFrame('w-pistol'), iconSize: 40, text: '12/48', minWidth: 120 });
     this.hordeBar = this.bar(110);
-    this.hordeChip = hudChip(this, this.ammoChip.right + HUD_GAP, y, { icon: iconKey('horde'), iconSize: 30, text: '', items: [this.hordeBar] });
-    this.cardChip = hudChip(this, hudRightEdge(this), y, { align: 'right', icon: iconKey('card'), iconSize: 30, text: '×0', minWidth: 76 });
-    this.scrapChip = hudChip(this, this.cardChip.left - HUD_GAP, y, { align: 'right', icon: iconKey('scrap'), iconSize: 28, text: '0', minWidth: 86 });
-    this.nightChip = hudChip(this, this.scrapChip.left - HUD_GAP, y, { align: 'right', icon: iconKey('sun'), iconSize: 28, text: '19:30', minWidth: 110 });
-    this.bossBar = this.bar(300);
-    this.bossChip = hudChip(this, this.scale.width / 2, y + 56, { align: 'center', icon: iconKey('skull'), iconSize: 32, items: [this.bossBar] });
+    this.hordeChip = P
+      ? hudChip(this, right, this.rowY.horde, { align: 'right', icon: iconKey('horde'), iconSize: 30, text: '', items: [this.hordeBar] })
+      : hudChip(this, this.ammoChip.right + HUD_GAP, y, { icon: iconKey('horde'), iconSize: 30, text: '', items: [this.hordeBar] });
+    this.cardChip = hudChip(this, right, this.rowY.right, { align: 'right', icon: iconKey('card'), iconSize: 30, text: '×0', minWidth: 76 });
+    this.scrapChip = hudChip(this, this.cardChip.left - HUD_GAP, this.rowY.right, { align: 'right', icon: iconKey('scrap'), iconSize: 28, text: '0', minWidth: 86 });
+    this.nightChip = hudChip(this, this.scrapChip.left - HUD_GAP, this.rowY.right, { align: 'right', icon: iconKey('sun'), iconSize: 28, text: '19:30', minWidth: 110 });
+    this.bossBar = this.bar(P ? 240 : 300);
+    this.bossChip = P
+      ? hudChip(this, right, this.rowY.horde + row, { align: 'right', icon: iconKey('skull'), iconSize: 32, items: [this.bossBar] })
+      : hudChip(this, this.scale.width / 2, y + 56, { align: 'center', icon: iconKey('skull'), iconSize: 32, items: [this.bossBar] });
     this.hud.centerChip.setIcon(iconKey('fuel'), undefined, 30);
     this.mapG = this.add.graphics();
     this.mapG.setData('chipWidth', 150);
     this.mapChip = hudChip(this, HUD_MARGIN, y + 112, { height: 162, minWidth: 166, text: '', items: [this.mapG] });
+    if (P) this.arrowTop = y + 112 + 81 + 40;
     // the drive's chips
     this.armorBar = this.bar(150);
     this.armorChip = hudChip(this, HUD_MARGIN, y, { icon: ICON_SHEET, iconFrame: iconFrame('v-truck'), iconSize: 42, text: '100', minWidth: 90, items: [this.armorBar] });
     this.nitroChip = hudChip(this, this.armorChip.right + HUD_GAP, y, { icon: iconKey('nitro'), iconSize: 30, text: '×2', minWidth: 76 });
     this.roadBar = this.bar(200);
-    this.roadChip = hudChip(this, this.scale.width / 2, y, { align: 'center', icon: ICON_SHEET, iconFrame: iconFrame('town-sign'), iconSize: 38, text: '', items: [this.roadBar] });
+    this.roadChip = hudChip(this, this.scale.width / 2, P ? y3 : y, { align: 'center', icon: ICON_SHEET, iconFrame: iconFrame('town-sign'), iconSize: 38, text: '', items: [this.roadBar] });
     this.holdRing = this.add.graphics().setDepth(8900);
     this.vignette = this.add.image(0, 0, 'lc-vignette').setOrigin(0).setDisplaySize(this.scale.width, this.scale.height).setDepth(8800).setScrollFactor(0).setAlpha(0);
     for (const k of ['obj', 'obj', 'surv', 'horde']) {
@@ -304,7 +328,7 @@ export class PlayScene extends ArcadeScene {
     if (h.weapon === 'gun') { this.ammoChip.setIcon(ICON_SHEET, iconFrame('w-' + H.gun), 40); this.ammoChip.setText(h.reloadT > 0 ? '…' : `${h.mag}/${h.reserve}`); this.ammoChip.setTextColor(h.mag === 0 ? '#ff7a5a' : '#fff4d8'); }
     else { this.ammoChip.setIcon(ICON_SHEET, iconFrame('w-' + H.melee), 40); this.ammoChip.setText('∞'); this.ammoChip.setTextColor('#fff4d8'); }
     this.ammoChip.setAnchor(this.hpChip.right + HUD_GAP, HUD_ROW2_Y, 'left');
-    this.hordeChip.setAnchor(this.ammoChip.right + HUD_GAP, HUD_ROW2_Y, 'left');
+    if (this.land) this.hordeChip.setAnchor(this.ammoChip.right + HUD_GAP, HUD_ROW2_Y, 'left');
     // the horde meter
     const hk = s.horde / 100;
     this.drawBar(this.hordeBar, 110, hk, hk > 0.75 ? (Math.floor(this.time.now / 180) % 2 ? 0xff3b3b : 0xff8a5a) : hk > 0.45 ? 0xffb03a : 0x9ad84a, 14);
@@ -318,8 +342,8 @@ export class PlayScene extends ArcadeScene {
     this.scrapChip.setText(String(this.meta.scrap + this.run.scrap));
     this.cardChip.setText('×' + this.run.cards.length);
     // the right-hand chips grow leftwards with their numbers: keep them in a row
-    this.scrapChip.setAnchor(this.cardChip.left - HUD_GAP, HUD_ROW2_Y, 'right');
-    this.nightChip.setAnchor(this.scrapChip.left - HUD_GAP, HUD_ROW2_Y, 'right');
+    this.scrapChip.setAnchor(this.cardChip.left - HUD_GAP, this.rowY.right, 'right');
+    this.nightChip.setAnchor(this.scrapChip.left - HUD_GAP, this.rowY.right, 'right');
     // the objective
     const ctr = this.hud.centerChip;
     if (s.run.kind === 'stand') {
@@ -435,12 +459,12 @@ export class PlayScene extends ArcadeScene {
       const a = this.arrows[i];
       if (!p) { a.img.setVisible(false); a.dist.setVisible(false); return; }
       const sp = this.view.screen(p.x, 1.2, p.z);
-      const inside = sp.x > 60 && sp.x < width - 60 && sp.y > 140 && sp.y < height - 60;
+      const inside = sp.x > 60 && sp.x < width - 60 && sp.y > this.arrowTop - 34 && sp.y < height - 60;
       if (inside) { a.img.setVisible(false); a.dist.setVisible(false); return; }
       const dx = p.x - h.x, dz = p.z - h.z;
       const ang = Math.atan2(dz * 0.8, dx);
       // (top: under the second HUD row)
-      const mx = 54, top = 174, bottom = this.toastImg ? 110 : 60;
+      const mx = 54, top = this.arrowTop, bottom = this.toastImg ? 110 : 60;
       const kx = (Math.cos(ang) > 0 ? width - mx - cx : cx - mx) / Math.max(1e-3, Math.abs(Math.cos(ang)));
       const ky = (Math.sin(ang) > 0 ? height - bottom - cy : cy - top) / Math.max(1e-3, Math.abs(Math.sin(ang)));
       const kk = Math.min(kx, ky);
@@ -558,7 +582,8 @@ export class PlayScene extends ArcadeScene {
     this.view.setDog(this.meta.dog);
     this.view.buildTown(sim.plan, { id: this.convoyId(def), ...sim.convoy });
     this.view.freeCam = null;
-    this.view.shotCam = [[-8.5, 2.9, -1.6], [0, 1.1, 2.7]];
+    // landscape: the squad by the convoy on the left of the board; portrait: above the board, further back
+    this.view.shotCam = this.land ? [[-8.5, 2.9, -1.6], [0, 1.1, 2.7]] : [[-11.5, 6.2, -0.8], [0, -0.4, 0.4]];
   }
 
   private openSquad(): void {
@@ -800,7 +825,7 @@ export class PlayScene extends ArcadeScene {
     this.drawBar(this.roadBar, 200, d.progress, 0xf2b21a, 14);
     this.scrapChip.setText(String(this.meta.scrap + this.run.scrap + d.stats.scrap));
     this.cardChip.setText('×' + this.run.cards.length);
-    this.scrapChip.setAnchor(this.cardChip.left - HUD_GAP, HUD_ROW2_Y, 'right');
+    this.scrapChip.setAnchor(this.cardChip.left - HUD_GAP, this.rowY.right, 'right');
     this.vignette.setAlpha(k < 0.3 ? 0.3 + Math.sin(this.time.now / 160) * 0.12 : Math.max(0, this.vignette.alpha - dt * 2));
     if (this.engine && 'setRate' in this.engine) {
       const e = this.engine as Phaser.Sound.WebAudioSound;
@@ -1144,36 +1169,44 @@ export class PlayScene extends ArcadeScene {
 
   private banner(s: string, style: LabelStyle = S_BANNER): void {
     if (this.quiet) return;
-    const { width } = this.scale;
-    const img = labelAt(this, width / 2, 210, s, style).setDepth(9100).setScrollFactor(0);
-    fitWidth(img, width - 300);
+    const { width } = this.scale, y = this.bannerY();
+    const img = labelAt(this, width / 2, y, s, style).setDepth(9100).setScrollFactor(0);
+    fitWidth(img, width - (this.land ? 300 : 60));
     const sc = img.scale;
     img.setScale(sc * 0.3).setAlpha(0);
     this.tweens.add({ targets: img, scale: sc, alpha: 1, duration: 240, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: img, alpha: 0, y: 180, delay: 1150, duration: 360, onComplete: () => img.destroy() });
+    this.tweens.add({ targets: img, alpha: 0, y: y - 30, delay: 1150, duration: 360, onComplete: () => img.destroy() });
   }
 
   private fmtBanner(key: string, vals: Record<string, number>): void {
     if (this.quiet) return;
-    const line = new FmtLine(this, this.scale.width / 2, 210, S_BANNER).set(key, vals).setDepth(9100).setScrollFactor(0);
+    const y = this.bannerY();
+    const line = new FmtLine(this, this.scale.width / 2, y, S_BANNER).set(key, vals).setDepth(9100).setScrollFactor(0);
     line.setScale(0.3).setAlpha(0);
     this.add.existing(line);
     this.tweens.add({ targets: line, scale: 1, alpha: 1, duration: 240, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: line, alpha: 0, y: 180, delay: 1150, duration: 360, onComplete: () => line.destroy() });
+    this.tweens.add({ targets: line, alpha: 0, y: y - 30, delay: 1150, duration: 360, onComplete: () => line.destroy() });
   }
 
-  /** A line over the bottom middle (hints, warnings). */
-  /** The bottom line's middle and width: left of the action buttons on foot, between the steering and the pedals on the drive. */
-  private toastSpot(): { x: number; w: number } {
-    const W = this.scale.width;
-    return this.phase === 'drive' && this.touch ? { x: 655, w: 520 } : { x: W / 2 - 110, w: W - 560 };
+  /** Banners: the band above the hero (landscape), under the HUD's rows (portrait). */
+  private bannerY(): number { return this.land ? 210 : 420; }
+
+  /**
+   * The bottom line's middle, width and height: left of the action buttons on foot, between the
+   * steering and the pedals on the drive (landscape); above the buttons or the pedals (portrait,
+   * where the narrow frame has no room beside them).
+   */
+  private toastSpot(): { x: number; w: number; y: number } {
+    const W = this.scale.width, H = this.scale.height;
+    if (!this.land) return { x: W / 2, w: W - 50, y: this.phase === 'drive' ? 300 : this.padBox.top - 34 };
+    return this.phase === 'drive' && this.touch ? { x: 655, w: 520, y: H - 54 } : { x: W / 2 - 110, w: W - 560, y: H - 54 };
   }
 
   private toast(s: string, hold = 1.2): void {
     if (this.quiet) return;
     this.toastImg?.destroy();
     const at = this.toastSpot();
-    const img = labelAt(this, at.x, this.scale.height - 54, s, S_TOAST).setDepth(9050);
+    const img = labelAt(this, at.x, at.y, s, S_TOAST).setDepth(9050);
     fitWidth(img, at.w);
     this.toastImg = img;
     const sc = img.scale;
@@ -1184,7 +1217,8 @@ export class PlayScene extends ArcadeScene {
 
   private fmtToast(key: string, vals: Record<string, number | string>): void {
     if (this.quiet) return;
-    const line = new FmtLine(this, this.toastSpot().x, this.scale.height - 54, S_TOAST).set(key, vals).setDepth(9050);
+    const sp = this.toastSpot();
+    const line = new FmtLine(this, sp.x, sp.y, S_TOAST).set(key, vals).setDepth(9050);
     this.add.existing(line);
     this.tweens.add({ targets: line, alpha: 0, delay: 1800, duration: 300, onComplete: () => line.destroy() });
   }

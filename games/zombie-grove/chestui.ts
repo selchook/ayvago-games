@@ -14,6 +14,7 @@ import { RARITY_COLOR, type Card } from './cards';
 import { cardArt, weaponArt, passiveArt, CHEST, COIN, HEAL, GOLD } from './art';
 import { WEAPON_IDS, PASSIVE_IDS } from './defs';
 import { cardText, levelTag } from './cardsui';
+import { vy } from './ui';
 
 export const CHEST_DEPTH = 9650;
 const REEL = 118;
@@ -49,7 +50,7 @@ export class ChestReveal {
     const { width } = scene.scale;
     const n = cards.length;
     const W = chestW(n);
-    this.root = scene.add.container(width / 2, 720).setScrollFactor(0).setDepth(CHEST_DEPTH);
+    this.root = scene.add.container(width / 2, vy(scene, 720)).setScrollFactor(0).setDepth(CHEST_DEPTH);
     const hit = scene.add.zone(0, 0, W, H).setInteractive();
     hit.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev.stopPropagation(); this.hurry(); });
     // the theme's notice board (menu.ts), painted under the Ayvago intro

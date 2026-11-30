@@ -241,8 +241,8 @@ export interface BarOptions {
   sfx: (key: string, volume?: number) => void;
 }
 
-/** Bottom edge of the bar (the hull and the power buttons sit below it). */
-export const BAR_BOTTOM = 1136;
+/** Bottom edge of the bar (the hull and the power buttons sit below it), in either orientation. */
+export const barBottom = (scene: Phaser.Scene): number => scene.scale.height - 144;
 const BAR_W = 700;
 const BAR_HEAD = 50;
 const CARD_H = 156;
@@ -267,7 +267,7 @@ export class CardBar {
 
   constructor(private scene: Phaser.Scene, private o: BarOptions, waiting: number) {
     const { width } = scene.scale;
-    this.y0 = BAR_BOTTOM - BAR_H / 2;
+    this.y0 = barBottom(scene) - BAR_H / 2;
     this.root = scene.add.container(width / 2, this.y0).setDepth(DRAFT_DEPTH);
     // the panel swallows taps, so a finger on it never steers the ship
     const panel = scene.add.zone(0, 0, BAR_W, BAR_H).setInteractive();
@@ -624,7 +624,7 @@ export class CardList {
     panel.add(txt(scene, 0, h / 2 - 30, t('cardsClose'), { size: 19, color: '#9fb0d8', strokeThickness: 0, shadow: false }));
     this.root.add([dim, panel]);
     this.root.setScrollFactor(0, 0, true);
-    const fit = Math.min(1, 1140 / h);
+    const fit = Math.min(1, (height - 140) / h);
     panel.setScale(0.85 * fit).setAlpha(0);
     scene.tweens.add({ targets: panel, scale: fit, alpha: 1, duration: 220, ease: 'Back.easeOut' });
   }

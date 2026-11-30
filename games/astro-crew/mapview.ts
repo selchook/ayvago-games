@@ -18,7 +18,13 @@ export const MAP_POS: [number, number, number][] = [
   [-10.4, 0.4, -4.6], [-6.4, -0.2, -5.6], [-2.4, 0.4, -4.4], [1.6, -0.1, -5.4], [5.6, 0.4, -4.4], [9.6, 0.0, -5.2],
   [10.4, -0.3, 1.4], [6.4, 0.2, 2.2], [2.4, -0.3, 1.2], [-1.6, 0.2, 2.2], [-5.6, -0.3, 1.2], [-9.8, 0.3, 2.0],
 ];
+/** Portrait (phones): four rows of three, winding down from the top left, above the board. */
+const MAP_POS_PORT: [number, number, number][] = [
+  [-4.4, 0.4, -10.2], [0, -0.2, -10.8], [4.4, 0.4, -10.2], [4.6, -0.1, -5.6], [0, 0.4, -5.0], [-4.6, 0.0, -5.6],
+  [-4.6, -0.3, -0.8], [0, 0.2, -0.2], [4.6, -0.3, -0.8], [4.6, 0.2, 4.0], [0, -0.3, 4.6], [-4.6, 0.3, 4.0],
+];
 const MAP_CAM = { pos: new THREE.Vector3(0, 21, 15), look: new THREE.Vector3(0, -1, -0.4) };
+const MAP_CAM_PORT = { pos: new THREE.Vector3(0, 31, 17), look: new THREE.Vector3(0, -1, -0.9) };
 /** Every planet drawn the same size across (bosses a little bigger). */
 const planetScale = (key: string, d: number): number => { const b = modelBox(key); return d / Math.max(b.max.x - b.min.x, b.max.z - b.min.z); };
 
@@ -33,26 +39,29 @@ export class MapView {
   private at = 0;
   private trip: { from: THREE.Vector3; to: THREE.Vector3; t: number; done: () => void } | null = null;
   private v = new THREE.Vector3();
+  /** The planets' places for the orientation (landscape: two rows; portrait: four rows of three). */
+  private P: [number, number, number][];
 
   constructor(private view: View) {
     this.group = view.mapGroup;
+    this.P = view.land ? MAP_POS : MAP_POS_PORT;
     MISSIONS.forEach((m, i) => {
       const mat = litMaterial();
       const big = m.kind === 'boss' ? 1.25 : 1;
       const mesh = new THREE.Mesh(soloGeometry(m.planet, 1, 'centre'), mat);
       mesh.scale.setScalar(planetScale(m.planet, 2.7 * big));
-      const [x, y, z] = MAP_POS[i];
+      const [x, y, z] = this.P[i];
       mesh.position.set(x, y, z);
       this.group.add(mesh);
       this.planets.push({ mesh, mat, base: i * 0.7 });
     });
     // the route: a dotted line through the planets
     const pts: THREE.Vector3[] = [];
-    for (let i = 0; i < MAP_POS.length - 1; i++) {
-      const a = new THREE.Vector3(...MAP_POS[i]), b = new THREE.Vector3(...MAP_POS[i + 1]);
+    for (let i = 0; i < this.P.length - 1; i++) {
+      const a = new THREE.Vector3(...this.P[i]), b = new THREE.Vector3(...this.P[i + 1]);
       for (let k = 0; k < 12; k++) pts.push(a.clone().lerp(b, k / 12).add(new THREE.Vector3(0, Math.sin((k / 12) * Math.PI) * 0.5 - 0.9, 0)));
     }
-    pts.push(new THREE.Vector3(...MAP_POS[MAP_POS.length - 1]).add(new THREE.Vector3(0, -0.9, 0)));
+    pts.push(new THREE.Vector3(...this.P[this.P.length - 1]).add(new THREE.Vector3(0, -0.9, 0)));
     const g = new THREE.BufferGeometry().setFromPoints(pts);
     this.route = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0x8ae8ff, dashSize: 0.25, gapSize: 0.22, transparent: true, opacity: 0.55 }));
     this.route.computeLineDistances();
@@ -79,25 +88,25 @@ export class MapView {
     this.select(selected);
     const n = Math.min(MISSIONS.length, unlocked) - 1;
     this.next.visible = unlocked <= MISSIONS.length;
-    this.next.position.set(...MAP_POS[n]);
+    this.next.position.set(...this.P[n]);
     this.at = at;
     if (!this.trip) this.parkShip();
   }
 
   select(i: number): void {
-    const [x, y, z] = MAP_POS[i];
+    const [x, y, z] = this.P[i];
     this.sel.position.set(x, y, z);
     this.sel.scale.setScalar(MISSIONS[i].kind === 'boss' ? 1.25 : 1);
   }
 
   private parkShip(): void {
-    const [x, y, z] = MAP_POS[this.at];
+    const [x, y, z] = this.P[this.at];
     this.ship.position.set(x - 1.4, y + 1.3, z + 0.8);
   }
 
   /** The ship flies to planet i; `done` when it arrives. */
   travel(i: number, done: () => void): void {
-    const [x, y, z] = MAP_POS[i];
+    const [x, y, z] = this.P[i];
     if (i === this.at) { done(); return; }
     this.trip = { from: this.ship.position.clone(), to: new THREE.Vector3(x - 1.4, y + 1.3, z + 0.8), t: 0, done };
     this.at = i;
@@ -105,7 +114,7 @@ export class MapView {
 
   update(dt: number): void {
     this.t += dt;
-    this.planets.forEach((p, i) => { p.mesh.rotation.y = this.t * 0.25 + p.base; p.mesh.position.y = MAP_POS[i][1] + Math.sin(this.t * 0.8 + i) * 0.08; });
+    this.planets.forEach((p, i) => { p.mesh.rotation.y = this.t * 0.25 + p.base; p.mesh.position.y = this.P[i][1] + Math.sin(this.t * 0.8 + i) * 0.08; });
     this.sel.rotation.z += dt * 0.8;
     (this.sel.material as THREE.MeshBasicMaterial).opacity = 0.65 + Math.sin(this.t * 5) * 0.25;
     this.next.scale.setScalar(1 + Math.sin(this.t * 3) * 0.06);
@@ -121,14 +130,14 @@ export class MapView {
       if (Math.random() < 0.8) this.view.glow.dot(this.v.x, this.v.y, this.v.z, 0, 0, 0, 0xffb06a, 0.45, 0.8);
       if (k >= 1) { this.trip = null; tr.done(); }
     } else {
-      const [x, y, z] = MAP_POS[this.at];
+      const [x, y, z] = this.P[this.at];
       this.ship.position.set(x - 1.4, y + 1.3 + Math.sin(this.t * 2) * 0.1, z + 0.8);
       this.ship.rotation.set(0, Math.PI / 2 + Math.sin(this.t) * 0.2, 0);
     }
   }
 
   /** Points the camera at the map. */
-  camera(cam: THREE.PerspectiveCamera): void { cam.position.copy(MAP_CAM.pos); cam.lookAt(MAP_CAM.look); }
+  camera(cam: THREE.PerspectiveCamera): void { const c = this.view.land ? MAP_CAM : MAP_CAM_PORT; cam.position.copy(c.pos); cam.lookAt(c.look); }
 
   planetAt(i: number): THREE.Vector3 { return this.planets[i].mesh.position; }
 }
@@ -136,6 +145,8 @@ export class MapView {
 // ------------------------------------------------------------------ the base
 
 const BASE_CAM = { pos: new THREE.Vector3(4.6, 7.4, 13.5), look: new THREE.Vector3(4.6, 0.6, -1.6) };
+/** Portrait: the base and the crew member over the board, which fills the lower half. */
+const BASE_CAM_PORT = { pos: new THREE.Vector3(0.6, 12.5, 21), look: new THREE.Vector3(0.6, -3.2, -2.5) };
 
 /** The modules of every rank: [model, x, z, rotation, scale, height of what it stands on]. */
 type Mod = [string, number, number, number, number, number?];
@@ -210,8 +221,9 @@ export class BaseView {
 
   camera(cam: THREE.PerspectiveCamera, centre = false): void {
     if (centre) { cam.position.set(1.2, 5.6, 11); cam.lookAt(1.2, 1.4, -1); return; }
-    cam.position.copy(BASE_CAM.pos);
-    cam.lookAt(BASE_CAM.look);
+    const c = this.view.land ? BASE_CAM : BASE_CAM_PORT;
+    cam.position.copy(c.pos);
+    cam.lookAt(c.look);
   }
 
   dispose(): void { this.crew.dispose(); }

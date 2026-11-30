@@ -138,7 +138,8 @@ launch({
         scene.scene.pause();
         scene.scene.launch('Camp', { from: scene.scene.key });
       };
-      const { refresh } = campButton(scene, x, y + 6, open, () => loadMeta().coins);
+      // landscape: a little higher, clear of the how-to card under it
+      const { refresh } = campButton(scene, x, y + (scene.scale.width > scene.scale.height ? -10 : 6), open, () => loadMeta().coins);
       scene.events.on('camp-closed', refresh);
       scene.input.keyboard?.on('keydown-C', open);
       scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('camp-closed', refresh));
