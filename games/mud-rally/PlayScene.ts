@@ -93,8 +93,11 @@ const VIEW_BLEND = 0.3;
 /** In-car view: where the "this way" and "rival" chips sit on the screen edges (portrait: under the mirror). */
 const DIR_Y = { landscape: 236, portrait: 296 };
 const RIVAL_Y = { landscape: 316, portrait: 376 };
-/** The banners and shouts: under the mirror in portrait (y of the banner's title, its line, a shout). */
-const BANNER_Y = { landscape: [250, 320, 300], portrait: [400, 470, 430] };
+/**
+ * The banners and shouts (y of the banner's title, its line, a shout). Portrait: the race card in
+ * the windscreen just under the mirror, the shouts in their own band lower down, above the dash.
+ */
+const BANNER_Y = { landscape: [250, 320, 300], portrait: [360, 425, 540] };
 type View = 'classic' | 'cockpit';
 const RIVALS: { model: TruckModel; color: number; name: string }[] = [
   { model: 'pickup', color: 0xe8402f, name: 'driverRed' },
@@ -189,6 +192,10 @@ export class PlayScene extends ArcadeScene {
   private camLook = CAM_LOOK;
   /** Where the first-race hint about the pedals sits (over NITRO). */
   private pedalsHint = { x: 0, y: 0 };
+  /** The race card (title and track name) while it shows. */
+  private bannerObjs: Phaser.GameObjects.Image[] = [];
+  /** When the first-race hint has faded out (seconds of play). */
+  private hintGone = 0;
 
   createGame(): void {
     this.trucks = [];
@@ -203,6 +210,8 @@ export class PlayScene extends ArcadeScene {
     this.aiDelay = new Map();
     this.aiSteer = new Map();
     this.hint = null;
+    this.bannerObjs = [];
+    this.hintGone = 0;
     // the first-race hints stay out from under the pause and result overlays
     const hideHints = () => { this.hint?.setVisible(false); this.camHint?.setVisible(false); };
     const showHints = () => { this.hint?.setVisible(true); this.camHint?.setVisible(true); };
@@ -258,7 +267,8 @@ export class PlayScene extends ArcadeScene {
     const GAS = { x: W - P.gas.dx, y: H - P.gas.dy, w: P.gas.w, h: P.gas.h };
     const BRAKE = { x: W - P.brake.dx, y: H - P.brake.dy, w: P.brake.w, h: P.brake.h };
     const NITRO = { x: W - P.nitro.dx, y: H - P.nitro.dy, r: P.nitro.r };
-    this.pedalsHint = this.portrait ? { x: W - 190, y: NITRO.y - NITRO.r - 6 } : { x: W - 230, y: NITRO.y - NITRO.r - 6 };
+    // (portrait: up in the windscreen band above the dash, clear of the gauges and the pad)
+    this.pedalsHint = this.portrait ? { x: W - 190, y: 740 } : { x: W - 200, y: NITRO.y - NITRO.r - 6 };
     const buttons: CarPadButton[] = [
       { id: 'gas', shape: 'pedal', ...GAS, color: 0x2fae5a, label: t('gas'), labelY: -40, hit: { left: 8, top: 20, right: Infinity, bottom: Infinity } },
       { id: 'brake', shape: 'pedal', ...BRAKE, color: 0xe8402f, label: t('brake'), labelY: -22, hit: { left: 30, top: 16, right: Infinity, bottom: Infinity } },
@@ -454,7 +464,7 @@ export class PlayScene extends ArcadeScene {
     if (pad) {
       const a = { steer: pad.steerAnchor, pedals: this.pedalsHint };
       const steer = labelAt(this, a.steer.x, a.steer.y - 34, t('hintSteer'), S_HINT_HEAD);
-      const ped = new Para(this, a.pedals.x, 0, t('hintPedals'), S_HINT_BODY, this.portrait ? 320 : 400, 0.5, 27);
+      const ped = new Para(this, a.pedals.x, 0, t('hintPedals'), S_HINT_BODY, this.portrait ? 320 : 340, 0.5, 27);
       ped.y = a.pedals.y - 50 - ped.textHeight / 2;
       c.add([pill(a.steer.x, a.steer.y - 34, steer.width + 30, 52), steer, pill(a.pedals.x, a.pedals.y - 50, Math.max(...(ped.list as Phaser.GameObjects.Image[]).map((l) => l.width)) + 36, ped.textHeight + 22), ped]);
       pad.pulse();
@@ -509,21 +519,30 @@ export class PlayScene extends ArcadeScene {
     const c = this.hint;
     if (!c) return;
     this.hint = null;
+    this.hintGone = this.elapsed + 1.4;
     storage.set(HINT_KEY, true);
     this.tweens.add({ targets: c, alpha: 0, duration: 400, delay: 900, onComplete: () => c.destroy() });
   }
 
   private banner(title: string, sub: string): void {
     const { width } = this.scale;
+    this.dropBanner();
     const [ya, yb] = BANNER_Y[this.portrait ? 'portrait' : 'landscape'];
     const a = fitWidth(labelAt(this, width / 2, ya, title, S_BANNER), width - 160).setDepth(7000);
     const b = fitWidth(labelAt(this, width / 2, yb, sub, S_BANNER_SUB), width - 200).setDepth(7000);
+    this.bannerObjs = [a, b];
     for (const [o, d] of [[a, 0], [b, 120]] as const) {
       const sc = o.scale;
       o.setScale(sc * 0.6).setAlpha(0);
       this.tweens.add({ targets: o, scale: sc, alpha: 1, duration: 360, delay: d, ease: 'Back.easeOut' });
       this.tweens.add({ targets: o, alpha: 0, y: o.y - 30, duration: 300, delay: 1500 + d, onComplete: () => o.destroy() });
     }
+  }
+
+  /** The race card still showing goes at once (the countdown never draws over it). */
+  private dropBanner(): void {
+    for (const o of this.bannerObjs) { this.tweens.killTweensOf(o); o.destroy(); }
+    this.bannerObjs = [];
   }
 
   private shout(s: string, style: LabelStyle, hold = 520): void {
@@ -557,6 +576,7 @@ export class PlayScene extends ArcadeScene {
         this.phase = 'count';
         this.phaseT = 0;
         this.count = 0;
+        this.dropBanner();
       }
     }
     if (this.phase === 'count') {
@@ -1390,8 +1410,10 @@ export class PlayScene extends ArcadeScene {
 
     // HUD: the dashboard shows nitro in the car; the chips that only the in-car view needs
     if (ph !== 'results' && ph !== 'shop') this.nitroIcon.setVisible(!pad && !inCar);
-    this.updateDirChip(dt, inCar && ph === 'race' && !tr.finished);
-    this.updateRivalChip(inCar && (ph === 'race' || ph === 'finish'));
+    // (not while the first-race hints are still up: they share the windscreen's edges)
+    const hints = !!this.hint || this.elapsed < this.hintGone;
+    this.updateDirChip(dt, inCar && ph === 'race' && !tr.finished && !hints);
+    this.updateRivalChip(inCar && (ph === 'race' || ph === 'finish') && !hints);
     this.drawSpeedLines(inCar && tr.nitroT > 0 && ph !== 'results' && ph !== 'shop');
   }
 
