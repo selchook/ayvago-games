@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/astro-crew/",
-  "orientation": "landscape",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/astro-crew/ayvago/card-1280x720.webp",
       "tr": "/games/astro-crew/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/astro-crew/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/astro-crew/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/astro-crew/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/astro-crew/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/astro-crew/ayvago/logo-en.png",
       "tr": "/games/astro-crew/ayvago/logo-tr.png"
     }
   },
-  "version": "1.2.1"
+  "version": "1.2.2"
 }

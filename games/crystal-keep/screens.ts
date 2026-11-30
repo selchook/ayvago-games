@@ -6,7 +6,7 @@
 // Cinzel sets lower case as small capitals, where i and ı look alike: every name in the display
 // face is upper-cased for the language first (`upper`), so Turkish keeps its İ and I apart.
 import Phaser from 'phaser';
-import { t, upper, skinTexture, labelTexture, bake, bakeFmt, bakePara, glyphAtlas, type LabelStyle, type SkinState } from '@core';
+import { t, upper, isLandscape, skinTexture, labelTexture, bake, bakeFmt, bakePara, glyphAtlas, type LabelStyle, type SkinState } from '@core';
 import { MAPS, POWER_IDS, POWERS, type CardId } from './sim';
 import { CARDS, RARITY_COLOR, type Rarity } from './cards';
 import { POWER_COLOR } from './ui';
@@ -25,7 +25,17 @@ export const SHARD_CHIP = { w: 176, h: 76 };
 export const TALENTS_BTN = { w: 270, h: 76 };
 export const NEW_BADGE = { w: 96, h: 36 };
 export const NEW_COLOR = 0xd8304a;
+/** The powers' board: a row of four (portrait) or two by two (landscape, set by fitScreens). */
 export const LOADOUT = { w: 4 * 124 + 3 * 14 + 40, h: 236 };
+let fitted = false;
+/** Swaps in the landscape sizes (once, before anything is painted; the game is adaptive). */
+export function fitScreens(): void {
+  if (fitted) return;
+  fitted = true;
+  if (!isLandscape()) return;
+  LOADOUT.w = 2 * 124 + 14 + 40;
+  LOADOUT.h = 2 * 124 + 14 + 110;
+}
 export const POWER_TILE = 124;
 export const CLEAR_CARD = { w: 620, h: [720, 640] as const };
 export const NEXT_BTN = { w: 380, h: 92 };
@@ -84,6 +94,7 @@ export function badgeTexture(scene: Phaser.Scene): string {
 
 /** Every face, card and fixed line of the map select, the cleared card, the draft and the card list. */
 export function prebakeScreens(scene: Phaser.Scene): void {
+  fitScreens();
   const btn = (w: number, h: number, color: number, off = false) => {
     for (const st of ['up', 'over', 'down', ...(off ? ['off'] : [])] as SkinState[]) skinTexture(scene, 'button', w, h, st, color);
   };

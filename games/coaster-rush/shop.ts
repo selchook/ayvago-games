@@ -6,10 +6,12 @@
 // It wears the menu theme (menu.ts): bunting round a night at the fair, the cards little
 // marquees ringed with lit bulbs, the tabs and buttons circus tickets, every heading in Sancreek.
 // Everything it shows is painted under the Ayvago intro (`prebakeShop`, from main.ts): opening
-// it, picking a card or switching a tab only places images.
+// it, picking a card or switching a tab only places images. The game is adaptive: portrait
+// (phones) stacks the title, the tabs and two columns of cards; landscape puts the token chip
+// beside the title, the cards in four columns and each swatch row beside its heading.
 import Phaser from 'phaser';
 import {
-  t, playSfx, burst, getLang, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara,
+  t, playSfx, burst, getLang, isLandscape, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara,
   glyphAtlas, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, type LabelStyle,
 } from '@core';
 import { frameBorder } from '@core/menu-theme';
@@ -43,14 +45,36 @@ export function upgradeEffect(id: UpgradeId, lv: number): string {
   }
 }
 
-const COLS = 2;
-const CARD_W = 322, CARD_H = 162;
+/** The workshop's layout in this run's orientation (decided before the game starts). */
+interface ShopLayout {
+  cols: number; cardW: number;
+  /** The grid's centre x and the first row's y; the gap between columns. */
+  gridX: number; gridY: number; gapX: number;
+  title: [number, number]; chip: [number, number]; tabsY: number; backY: number; keysY: number;
+  /** The swatch rows: their centre x, their y, and where their headings sit. */
+  rowX: number; rowY: [number, number]; headX: number; headY: [number, number];
+  /** The headings' anchor: their left edge (portrait) or their right edge, beside the rows (landscape). */
+  headAlign: 0 | 1;
+}
+const PORTRAIT: ShopLayout = {
+  cols: 2, cardW: 322, gridX: 360, gridY: 352, gapX: 16,
+  title: [360, 84], chip: [360, 164], tabsY: 240, backY: 1204, keysY: 1142,
+  rowX: 360, rowY: [448, 738], headX: 60, headY: [318, 608], headAlign: 0,
+};
+const LANDSCAPE: ShopLayout = {
+  cols: 4, cardW: 284, gridX: 640, gridY: 292, gapX: 12,
+  title: [610, 64], chip: [990, 64], tabsY: 150, backY: 646, keysY: 590,
+  rowX: 752, rowY: [292, 482], headX: 392, headY: [292, 482], headAlign: 1,
+};
+let layoutNow: ShopLayout | null = null;
+const LAY = (): ShopLayout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
+const CARD_H = 162;
 const SW_H = 170;
-const cardX = (i: number) => 360 + ((i % COLS) - 0.5) * (CARD_W + 16);
-const cardY = (i: number) => 352 + Math.floor(i / COLS) * (CARD_H + 14);
+const cardX = (i: number) => { const L = LAY(); return L.gridX + ((i % L.cols) - (L.cols - 1) / 2) * (L.cardW + L.gapX); };
+const cardY = (i: number) => LAY().gridY + Math.floor(i / LAY().cols) * (CARD_H + 14);
 const GREEN = 0x2fae5a, POOR = 0x8a5a62;
 /** Room for the name and the line under it, right of the icon. */
-const SUB_W = CARD_W - 112;
+const subW = () => LAY().cardW - 112;
 
 // the styles (shared with the prebake, so the painted keys match)
 const TITLE: LabelStyle = { size: 46, fill: ['#fffbe8', '#ffe27a', '#f6b21c'], stroke: INK, strokeWidth: 8 };
@@ -85,12 +109,12 @@ export function prebakeShop(scene: Phaser.Scene): void {
   bakeButton(scene, 'button', 306, 74, INDIGO);
   bakeButton(scene, 'button', 306, 74, ORANGE, false, true);
   for (const k of ['shopUpgrades', 'shopLooks']) labelTexture(scene, t(k), TAB);
-  cardTexture(scene, CARD_W, CARD_H);
+  cardTexture(scene, LAY().cardW, CARD_H);
   for (const n of [BAGS.length, CAPS.length]) cardTexture(scene, swatchGap(n).cw, SW_H);
   let most = 0;
   for (const id of UPGRADE_IDS) {
     labelTexture(scene, t('up_' + id), NAME);
-    bakePara(scene, t('up_' + id + 'Sub'), SUB, SUB_W);
+    bakePara(scene, t('up_' + id + 'Sub'), SUB, subW());
     const max = UPGRADES[id].length;
     most = Math.max(most, max);
     for (let lv = 0; lv <= max; lv++) labelTexture(scene, effectLine(id, lv), lv >= max ? EFF_DONE : EFF);
@@ -216,13 +240,14 @@ export class ShopScene extends Phaser.Scene {
     this.tab = 'up';
     makeIcons(this);
     const { width, height } = this.scale;
+    const L = LAY();
     this.root = this.add.container(0, 0);
     this.root.add(this.add.image(0, 0, skyTexture(this)).setOrigin(0).setDisplaySize(width, height).setInteractive());
     this.root.add(frameBorder(this));
     // the title on a street sign
-    this.root.add(this.add.image(width / 2, 84 + SKIN_PAD / 2, skinTexture(this, 'board', 480, 96)));
-    this.root.add(fitWidth(labelAt(this, width / 2, 84, t('shopTitle'), TITLE), 420));
-    const chip = this.add.container(width / 2, 164);
+    this.root.add(this.add.image(L.title[0], L.title[1] + SKIN_PAD / 2, skinTexture(this, 'board', 480, 96)));
+    this.root.add(fitWidth(labelAt(this, L.title[0], L.title[1], t('shopTitle'), TITLE), 420));
+    const chip = this.add.container(L.chip[0], L.chip[1]);
     chip.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'plate', 240, 58, 'up', INDIGO)));
     chip.add(this.add.image(-80, 0, STAMP_ICON).setDisplaySize(36, 36));
     this.stampsText = new GlyphText(this, 14, 0, '', WALLET);
@@ -231,15 +256,15 @@ export class ShopScene extends Phaser.Scene {
     this.root.add(chip);
     // the tabs
     this.tabs = (['up', 'look'] as Tab[]).map((id, i) => {
-      const b = new KitButton(this, width / 2 + (i - 0.5) * 318, 240, { w: 306, h: 74, color: INDIGO, label: t(id === 'up' ? 'shopUpgrades' : 'shopLooks'), style: TAB, sfx: null }, () => this.setTab(id));
+      const b = new KitButton(this, width / 2 + (i - 0.5) * 318, L.tabsY, { w: 306, h: 74, color: INDIGO, label: t(id === 'up' ? 'shopUpgrades' : 'shopLooks'), style: TAB, sfx: null }, () => this.setTab(id));
       this.root.add(b);
       return { id, b };
     });
     this.body = this.add.container(0, 0);
     this.root.add(this.body);
-    const back = new KitButton(this, width / 2, 1204, { w: 300, h: 84, color: INDIGO, label: t('back'), style: BTN }, () => this.close());
+    const back = new KitButton(this, width / 2, L.backY, { w: 300, h: 84, color: INDIGO, label: t('back'), style: BTN }, () => this.close());
     this.root.add(back);
-    if (!this.sys.game.device.input.touch) this.root.add(fitWidth(labelAt(this, width / 2, 1142, t('shopKeys'), KEYS), width - 80));
+    if (!this.sys.game.device.input.touch) this.root.add(fitWidth(labelAt(this, width / 2, L.keysY, t('shopKeys'), KEYS), width - 80));
     this.setTab('up', true);
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
       if (this.closed) return;
@@ -278,7 +303,7 @@ export class ShopScene extends Phaser.Scene {
   private vertical(d: number): number {
     const it = this.items[this.sel];
     if (this.tab === 'up') {
-      const j = this.sel + d * COLS;
+      const j = this.sel + d * LAY().cols;
       return j >= 0 && j < this.items.length ? j : this.sel;
     }
     const rows = ['bag', 'cap'];
@@ -349,7 +374,7 @@ export class ShopScene extends Phaser.Scene {
     this.tweens.add({ targets: cell, scale: 1, duration: 380, ease: 'Back.easeOut' });
     const wx = cell.x, wy = cell.y;
     burst(this, wx, wy, [0xffd23f, 0x7dffa0, 0xffffff, 0xff9a4a], 34, 420);
-    const fw = key.startsWith('up:') ? CARD_W : swatchGap(key.startsWith('bag:') ? BAGS.length : CAPS.length).cw, fh = key.startsWith('up:') ? CARD_H : SW_H;
+    const fw = key.startsWith('up:') ? LAY().cardW : swatchGap(key.startsWith('bag:') ? BAGS.length : CAPS.length).cw, fh = key.startsWith('up:') ? CARD_H : SW_H;
     const flashR = this.add.graphics().setPosition(wx, wy);
     flashR.fillStyle(0xffffff, 0.45).fillRoundedRect(-fw / 2, -fh / 2, fw, fh, 10);
     this.tweens.add({ targets: flashR, alpha: 0, duration: 320, onComplete: () => flashR.destroy() });
@@ -376,6 +401,7 @@ export class ShopScene extends Phaser.Scene {
 
   private drawUpgrades(): void {
     const m = this.meta, b = this.body;
+    const CARD_W = LAY().cardW, SUB_W = subW();
     this.items.forEach((it, i) => {
       if (it.kind !== 'up') return;
       const id = it.id;
@@ -418,15 +444,17 @@ export class ShopScene extends Phaser.Scene {
 
   private drawLooks(): void {
     const m = this.meta, b = this.body;
-    const section = (y: number, key: string) => b.add(labelAt(this, 60, y, t(key), SECTION, 0));
-    section(318, 'shopPaints');
-    section(608, 'shopTrails');
+    const L = LAY(), width0 = this.scale.width;
+    // the headings over the rows (portrait) or beside them (landscape)
+    const section = (y: number, key: string) => b.add(fitWidth(labelAt(this, L.headX, y, t(key), SECTION, L.headAlign), L.headAlign ? 320 : width0 - 120));
+    section(L.headY[0], 'shopPaints');
+    section(L.headY[1], 'shopTrails');
     const swatchRow = (kind: 'bag' | 'cap', y: number) => {
       const list = kind === 'bag' ? BAGS : CAPS;
       list.forEach((q, i) => {
         const it: Item = { kind, id: q.id };
         const { gap, cw } = swatchGap(list.length);
-        const x = 360 - gap * (list.length - 1) / 2 + i * gap;
+        const x = L.rowX - gap * (list.length - 1) / 2 + i * gap;
         const idx = this.items.findIndex((v) => v.kind === kind && v.id === q.id);
         const sel = idx === this.sel;
         const worn = kind === 'bag' ? m.paint === q.id : m.trail === q.id;
@@ -462,8 +490,8 @@ export class ShopScene extends Phaser.Scene {
         this.cellOf.set(kind + ':' + q.id, c);
       });
     };
-    swatchRow('bag', 448);
-    swatchRow('cap', 738);
+    swatchRow('bag', L.rowY[0]);
+    swatchRow('cap', L.rowY[1]);
   }
 
   close(): void {

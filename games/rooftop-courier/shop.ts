@@ -45,11 +45,21 @@ export function upgradeEffect(id: UpgradeId, lv: number): string {
   }
 }
 
-const COLS = 2;
 const CARD_W = 322, CARD_H = 162;
 const SW_W = 112, SW_H = 170;
-const cardX = (i: number) => 360 + ((i % COLS) - 0.5) * (CARD_W + 16);
-const cardY = (i: number) => 352 + Math.floor(i / COLS) * (CARD_H + 12);
+/**
+ * The page's grid per orientation. Portrait: two columns of cards under the tabs, the satchels and
+ * caps in two rows with their headings over them. Landscape: four columns of slightly smaller
+ * cards; the swatch rows with their headings on the left.
+ */
+interface Grid { land: boolean; cols: number; k: number; x0: number; y0: number; dx: number; dy: number }
+function gridOf(width: number, height: number): Grid {
+  if (width > height) {
+    const k = 0.85, dx = CARD_W * k + 14, dy = CARD_H * k + 6;
+    return { land: true, cols: 4, k, x0: width / 2 - dx * 1.5, y0: 252, dx, dy };
+  }
+  return { land: false, cols: 2, k: 1, x0: width / 2 - (CARD_W + 16) / 2, y0: 352, dx: CARD_W + 16, dy: CARD_H + 12 };
+}
 const GREEN = 0x2fae5a, POOR = 0x8a5a62;
 /** Room for the name and the line under it, right of the icon. */
 const SUB_W = CARD_W - 112;
@@ -182,6 +192,7 @@ export class ShopScene extends Phaser.Scene {
   private changed = false;
   /** The card or swatch of each item as drawn (the purchase pop). */
   private cellOf = new Map<string, Phaser.GameObjects.Container>();
+  private grid!: Grid;
 
   constructor() { super('Shop'); }
 
@@ -193,13 +204,17 @@ export class ShopScene extends Phaser.Scene {
     this.tab = 'up';
     makeIcons(this);
     const { width, height } = this.scale;
+    const g = this.grid = gridOf(width, height);
+    const land = g.land;
     this.root = this.add.container(0, 0);
     this.root.add(this.add.image(0, 0, skyTexture(this)).setOrigin(0).setDisplaySize(width, height).setInteractive());
     this.root.add(frameBorder(this));
     // the title on a street sign
-    this.root.add(this.add.image(width / 2, 70 + SKIN_PAD / 2, skinTexture(this, 'button', 470, 88, 'up', INDIGO)));
-    this.root.add(fitWidth(labelAt(this, width / 2, 70, t('shopTitle'), TITLE), 430));
-    const chip = this.add.container(width / 2, 150);
+    // landscape: the title sign and the stamps beside it on one row, the tabs under them
+    const titleX = land ? width / 2 - 140 : width / 2, titleY = land ? 60 : 70;
+    this.root.add(this.add.image(titleX, titleY + SKIN_PAD / 2, skinTexture(this, 'button', 470, 88, 'up', INDIGO)));
+    this.root.add(fitWidth(labelAt(this, titleX, titleY, t('shopTitle'), TITLE), 430));
+    const chip = this.add.container(land ? width / 2 + 245 : width / 2, land ? 60 : 150);
     chip.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'plate', 240, 58, 'up', INDIGO)));
     chip.add(this.add.image(-80, 0, STAMP_ICON).setDisplaySize(36, 36));
     this.stampsText = new GlyphText(this, 14, 0, '', WALLET);
@@ -208,15 +223,21 @@ export class ShopScene extends Phaser.Scene {
     this.root.add(chip);
     // the tabs
     this.tabs = (['up', 'look'] as Tab[]).map((id, i) => {
-      const b = new KitButton(this, width / 2 + (i - 0.5) * 318, 232, { w: 306, h: 74, color: INDIGO, label: t(id === 'up' ? 'shopUpgrades' : 'shopCosmetics'), style: TAB, sfx: null }, () => this.setTab(id));
+      const b = new KitButton(this, width / 2 + (i - 0.5) * 318, land ? 144 : 232, { w: 306, h: 74, color: INDIGO, label: t(id === 'up' ? 'shopUpgrades' : 'shopCosmetics'), style: TAB, sfx: null }, () => this.setTab(id));
       this.root.add(b);
       return { id, b };
     });
     this.body = this.add.container(0, 0);
     this.root.add(this.body);
-    const back = new KitButton(this, width / 2, 1204, { w: 300, h: 84, color: INDIGO, label: t('back'), style: BTN }, () => this.close());
+    const backY = height - (land ? 66 : 76);
+    const back = new KitButton(this, width / 2, backY, { w: 300, h: 84, color: INDIGO, label: t('back'), style: BTN }, () => this.close());
     this.root.add(back);
-    if (!this.sys.game.device.input.touch) this.root.add(fitWidth(labelAt(this, width / 2, 1149, t('shopKeys'), KEYS), width - 80));
+    // the keys: over BACK in portrait, beside it (left) in landscape
+    if (!this.sys.game.device.input.touch) {
+      this.root.add(land
+        ? fitWidth(labelAt(this, 48, backY, t('shopKeys'), KEYS, 0), width / 2 - 150 - 48 - 24)
+        : fitWidth(labelAt(this, width / 2, height - 131, t('shopKeys'), KEYS), width - 80));
+    }
     this.setTab('up', true);
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
       if (this.closed) return;
@@ -255,7 +276,7 @@ export class ShopScene extends Phaser.Scene {
   private vertical(d: number): number {
     const it = this.items[this.sel];
     if (this.tab === 'up') {
-      const j = this.sel + d * COLS;
+      const j = this.sel + d * this.grid.cols;
       return j >= 0 && j < this.items.length ? j : this.sel;
     }
     const rows = ['bag', 'cap'];
@@ -322,11 +343,12 @@ export class ShopScene extends Phaser.Scene {
   private purchasePop(key: string, level: number): void {
     const cell = this.cellOf.get(key);
     if (!cell) return;
-    cell.setScale(1.12);
-    this.tweens.add({ targets: cell, scale: 1, duration: 380, ease: 'Back.easeOut' });
+    const k = cell.scale;
+    cell.setScale(1.12 * k);
+    this.tweens.add({ targets: cell, scale: k, duration: 380, ease: 'Back.easeOut' });
     const wx = cell.x, wy = cell.y;
     burst(this, wx, wy, [0xffd23f, 0x7dffa0, 0xffffff, 0xff9a4a], 34, 420);
-    const fw = key.startsWith('up:') ? CARD_W : SW_W, fh = key.startsWith('up:') ? CARD_H : SW_H;
+    const fw = (key.startsWith('up:') ? CARD_W : SW_W) * k, fh = (key.startsWith('up:') ? CARD_H : SW_H) * k;
     const flashR = this.add.graphics().setPosition(wx, wy);
     flashR.fillStyle(0xffffff, 0.45).fillRoundedRect(-fw / 2, -fh / 2, fw, fh, 10);
     this.tweens.add({ targets: flashR, alpha: 0, duration: 320, onComplete: () => flashR.destroy() });
@@ -359,7 +381,8 @@ export class ShopScene extends Phaser.Scene {
       const lv = m.upgrades[id], max = UPGRADES[id].length, done = lv >= max;
       const sel = i === this.sel;
       const p = this.price(it), afford = !done && m.stamps >= p;
-      const c = this.add.container(cardX(i), cardY(i));
+      const g = this.grid;
+      const c = this.add.container(g.x0 + (i % g.cols) * g.dx, g.y0 + Math.floor(i / g.cols) * g.dy).setScale(g.k);
       c.add(stampCard(this, CARD_W, CARD_H));
       // the pick: an amber ring round the stamp; a finished one a green rule inside
       if (sel) c.add(this.add.graphics().lineStyle(5, 0xffc94a, 1).strokeRoundedRect(-CARD_W / 2 - 5, -CARD_H / 2 - 5, CARD_W + 10, CARD_H + 10, 12));
@@ -395,14 +418,20 @@ export class ShopScene extends Phaser.Scene {
 
   private drawLooks(): void {
     const m = this.meta, b = this.body;
-    const section = (y: number, key: string) => b.add(labelAt(this, 60, y, t(key), SECTION, 0));
-    section(318, 'shopBags');
-    section(608, 'shopCaps');
+    const land = this.grid.land, W = this.scale.width;
+    // landscape: each heading left of its row (shrunk to the room there)
+    const section = (y: number, key: string) => b.add(land
+      ? fitWidth(labelAt(this, 52, y, t(key), SECTION, 0), W / 2 - 255 - 52 - 30)
+      : labelAt(this, 60, y, t(key), SECTION, 0));
+    const rowY = land ? [318, 514] : [448, 738];
+    const x0 = land ? W / 2 + 60 - 2 * 128 : 104;
+    section(land ? rowY[0] : 318, 'shopBags');
+    section(land ? rowY[1] : 608, 'shopCaps');
     const swatchRow = (kind: 'bag' | 'cap', y: number) => {
       const list = kind === 'bag' ? BAGS : CAPS;
       list.forEach((q, i) => {
         const it: Item = { kind, id: q.id };
-        const x = 104 + i * 128;
+        const x = x0 + i * 128;
         const idx = this.items.findIndex((v) => v.kind === kind && v.id === q.id);
         const sel = idx === this.sel;
         const worn = kind === 'bag' ? m.bag === q.id : m.cap === q.id;
@@ -440,8 +469,8 @@ export class ShopScene extends Phaser.Scene {
         this.cellOf.set(kind + ':' + q.id, c);
       });
     };
-    swatchRow('bag', 448);
-    swatchRow('cap', 738);
+    swatchRow('bag', rowY[0]);
+    swatchRow('cap', rowY[1]);
   }
 
   close(): void {

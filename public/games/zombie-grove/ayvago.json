@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/zombie-grove/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/zombie-grove/ayvago/card-1280x720.webp",
       "tr": "/games/zombie-grove/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/zombie-grove/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/zombie-grove/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/zombie-grove/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/zombie-grove/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/zombie-grove/ayvago/logo-en.png",
       "tr": "/games/zombie-grove/ayvago/logo-tr.png"
     }
   },
-  "version": "1.2.3"
+  "version": "1.2.4"
 }

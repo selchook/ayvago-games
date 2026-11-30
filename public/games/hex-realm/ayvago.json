@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/hex-realm/",
-  "orientation": "landscape",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/hex-realm/ayvago/card-1280x720.webp",
       "tr": "/games/hex-realm/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/hex-realm/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/hex-realm/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/hex-realm/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/hex-realm/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/hex-realm/ayvago/logo-en.png",
       "tr": "/games/hex-realm/ayvago/logo-tr.png"
     }
   },
-  "version": "1.4.1"
+  "version": "1.4.2"
 }

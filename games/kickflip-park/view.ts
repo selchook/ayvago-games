@@ -54,12 +54,16 @@ export class View {
   debugCam: { yaw: number; dist: number; h: number } | null = null;
   /** Camera distance multiplier (menu shots pull back). */
   camDist = 1;
+  /** Landscape (wide) frames: the chase camera comes in a little, so the rider stays readable. */
+  private wideK = 1;
   /** The vert-air side view: how much of it is on, which air and which side. */
   private vertK = 0;
   private vertAir: Sim['air'] = null;
   private vertSide = 1;
   /** Menu backdrop: shifts the picture up by this share of its height (the skater shows above PLAY). */
   menuShift = 0;
+  /** Menu backdrop: shifts the picture left by this share of its height (landscape: the skater rides beside PLAY). */
+  menuShiftX = 0;
   /** The camera snaps instead of easing (first frame, respawns). */
   private snap = true;
   private lastState = '';
@@ -80,6 +84,7 @@ export class View {
       cam.updateProjectionMatrix();
     } else world = new World3D(phaser, { fov: FOV, near: 0.3, far: 420, background: L.sky, fog: { color: L.fog, near: L.fogNear, far: L.fogFar } });
     this.world = world;
+    this.wideK = phaser.scale.width > phaser.scale.height ? 0.84 : 1;
     (globalThis as { __kfRenderer?: THREE.WebGLRenderer }).__kfRenderer = world.renderer;
     world.addLights({ sky: L.hemiSky, ground: L.hemiGround, ambient: 1.55, sun: L.sun, intensity: 2.1, dir: [-0.45, 1, 0.55], extent: 26 });
     if (world.sun) {
@@ -257,7 +262,7 @@ export class View {
     const groundY = this.park.terrain.height(sim.x, sim.z);
     const above = st === 'air' ? Math.max(0, sim.y - Math.max(groundY, this.park.fallY + 6)) : 0;
     const vert = st === 'air' && sim.air!.vert;
-    const dist = (8.6 + sp * 0.16 + above * 0.35) * this.camDist * (1 - this.punch * 0.2);
+    const dist = (8.6 + sp * 0.16 + above * 0.35) * this.camDist * this.wideK * (1 - this.punch * 0.2);
     const fy = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
     const baseY = st === 'air' ? Math.max(sim.y - above * 0.55, sim.air!.startY) : sim.y;
     let tx = sim.x - fy * dist, tz = sim.z - fz * dist;
@@ -320,7 +325,7 @@ export class View {
       cam.position.z += (Math.random() - 0.5) * k;
     }
     cam.lookAt(this.camLook);
-    if (this.menuShift && !cam.view) cam.setViewOffset(1000 * cam.aspect, 1000, 0, 1000 * this.menuShift, 1000 * cam.aspect, 1000);
+    if ((this.menuShift || this.menuShiftX) && !cam.view) cam.setViewOffset(1000 * cam.aspect, 1000, 1000 * this.menuShiftX, 1000 * this.menuShift, 1000 * cam.aspect, 1000);
     this.punch = Math.max(0, this.punch - dt * 1.6);
     const fov = FOV - this.punch * 8 + Math.min(6, sp * 0.35);
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = fov; cam.updateProjectionMatrix(); }

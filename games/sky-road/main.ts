@@ -1,4 +1,4 @@
-import { launch, loadAudio, steeringOption, type GameMeta } from '@core';
+import { launch, loadAudio, steeringOption, isLandscape, type GameMeta } from '@core';
 import { World3D, THREE, loadKenney3d, model, grounded } from '@core/three';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
@@ -35,8 +35,8 @@ launch({
     loadAudio(l, 'level', J + 'general-sounds/fanfares/sfx-sounds-fanfare2');
   },
   menuDecor(scene) {
-    // the car turning slowly on a floating block, in the free band between the how-to card and the
-    // bottom row (the themed logo and its emblem fill the top)
+    // the car turning slowly on a floating block: in portrait in the free band between the how-to
+    // card and the bottom row (the themed logo and its emblem fill the top), in landscape beside the logo
     const world = new World3D(scene, { background: null, shadows: true, fov: 40 });
     world.addLights({ ambient: 1.8, intensity: 2.2, extent: 4 });
     const stage = new THREE.Group();
@@ -49,9 +49,18 @@ launch({
     stage.add(block, car);
     stage.scale.setScalar(0.5);
     world.scene.add(stage);
-    // looking above the car puts it in the lower part of the screen, over the bottom row
-    world.camera.position.set(0, 1.6, 16);
-    world.camera.lookAt(0, 4.15, 0);
+    if (isLandscape()) {
+      // landscape: the how-to card fills the band over the bottom row, so the car turns in the free
+      // sky left of the logo; the camera pans right (position and look point alike) and comes
+      // nearer so the car keeps its portrait size on the shorter screen
+      stage.scale.setScalar(0.8);
+      world.camera.position.set(4.7, 0.2, 13);
+      world.camera.lookAt(4.7, -1.4, 0);
+    } else {
+      // portrait: looking above the car puts it in the lower part of the screen, over the bottom row
+      world.camera.position.set(0, 1.6, 16);
+      world.camera.lookAt(0, 4.15, 0);
+    }
     world.onFrame = (dt) => {
       stage.rotation.y += dt * 0.6;
       stage.position.y = Math.sin(performance.now() / 700) * 0.08;

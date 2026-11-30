@@ -1,4 +1,4 @@
-import { launch, kenney, loadAudio, loadSfx, steeringOption, type GameMeta } from '@core';
+import { launch, isLandscape, kenney, loadAudio, loadSfx, steeringOption, type GameMeta } from '@core';
 import { World3D, THREE, loadKenney3d } from '@core/three';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
@@ -10,8 +10,13 @@ import { makeSeaSounds } from './sounds';
 import { NAVAL_THEME } from './theme';
 import { prebakeCallouts } from './callouts';
 
-/** The menu camera (landscape): how far out and up it rides, and how far it turns from the ship (radians). */
-const MENU_CAM = { dist: 70, y: 30, yaw: 0.42, pitch: 0.2 };
+/**
+ * The menu camera: how far out and up it rides, how far it turns from the ship (radians) and how
+ * far under the sea it looks past the ship. Landscape: the ship in the open top left (left of the
+ * logo, above PLAY); portrait: it looks down past the ship, which sails across the top.
+ */
+const MENU_CAM_LAND = { dist: 70, y: 30, yaw: 0.42, pitch: 0.2, under: 0 };
+const MENU_CAM_PORT = { dist: 78, y: 34, yaw: 0, pitch: 0, under: 25 };
 const SHIPS = ['ship-pirate-medium', 'ship-pirate-small', 'ship-small', 'ship-medium', 'ship-large', 'ship-ghost'];
 const PROPS = ['cannon-ball', 'chest', 'barrel', 'bottle-large'];
 
@@ -75,6 +80,7 @@ launch({
     // the veil that keeps the menu readable is the menu theme's (frame.dim in theme.ts): one full-screen layer
     const t0 = performance.now();
     const centre = new THREE.Vector3(BERTH.x + 6, 0, BERTH.z + 34);
+    const MENU_CAM = isLandscape() ? MENU_CAM_LAND : MENU_CAM_PORT;
     world.onFrame = (dt) => {
       const time = (performance.now() - t0) / 1000;
       const a = time * 0.16;
@@ -90,12 +96,13 @@ launch({
       clouds.update(dt, centre.x, centre.z, 2, world.camera.position);
       map.update(time);
       world.followSun(centre);
-      // the camera trails the ship from outside its circle and turns a little right and down of
-      // it, so the ship sails on in the open top-left of the landscape menu (left of the logo,
-      // above PLAY), with the cove behind
+      // the camera trails the ship from outside its circle; in landscape it turns a little right
+      // and down of it, so the ship sails on in the open top-left of the menu (left of the logo,
+      // above PLAY), with the cove behind; in portrait it looks down past it, so the ship sails
+      // across the open top of the screen
       const ca = a + 0.35;
       world.camera.position.set(centre.x + Math.cos(ca) * MENU_CAM.dist, MENU_CAM.y, centre.z + Math.sin(ca) * MENU_CAM.dist);
-      world.camera.lookAt(ship.x, 0, ship.z);
+      world.camera.lookAt(ship.x, -MENU_CAM.under, ship.z);
       world.camera.rotateY(-MENU_CAM.yaw);
       world.camera.rotateX(-MENU_CAM.pitch);
       // islands the camera passes over step aside (a palm right under the lens fills the screen)

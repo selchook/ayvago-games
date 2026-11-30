@@ -14,8 +14,8 @@
 // ROLL on the right.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Controls, t, upper, labelWidth, isEasy, hudChip, playMusic, labelAt, labelTexture, fitWidth, GlyphText, bake, isModalOpen, Para, bakePara,
-  HUD_MARGIN, HUD_GAP, HUD_ROW2_Y, showKeyHelp, type HudChip, type LabelStyle, type KeyHelpHint,
+  ArcadeScene, Controls, t, isLandscape, upper, labelWidth, isEasy, hudChip, playMusic, labelAt, labelTexture, fitWidth, GlyphText, bake, isModalOpen, Para, bakePara,
+  HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, showKeyHelp, type HudChip, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import type { World3D } from '@core/three';
 import { View } from './view';
@@ -66,12 +66,15 @@ const TIPS = ['tipMove', 'tipJump', 'tipDouble', 'tipAttack', 'tipShoot', 'tipCh
 const HINT_EVERY = 16, HINTS_PER_LEVEL = 2;
 /** Hints shown this session (a move hinted once is not nagged again until the next visit). */
 const hinted = new Set<string>();
-const TIP_W = 860, TIP_H = 62;
+/** The tutorial prompt's card: one wide line in landscape; narrower and up to three lines in portrait. */
+const tipW = (): number => (isLandscape() ? 860 : 680);
+const tipH = (): number => (isLandscape() ? 62 : 90);
 /** The sound of each blow (the rest: slash1, slash2 on a chain's third). */
 const SWING_SFX: Partial<Record<string, string>> = {
   punch: 'punch', kick: 'kick', air2: 'kick', cleave: 'slash3', slam: 'dash', spin: 'mvSpin', rise: 'mvRise', air3: 'mvSky', dive: 'mvDive', iaido: 'dash', burst: 'mvBurst',
 };
-const BANNER_Y = 262;
+/** Banners: the band above the hero (landscape); under the HUD's rows in portrait. */
+const bannerY = (): number => (isLandscape() ? 262 : 500);
 
 /** Paints the Play scene's words ahead (Boot, under the intro). */
 export function prebakePlay(scene: Phaser.Scene): void {
@@ -82,6 +85,7 @@ export function prebakePlay(scene: Phaser.Scene): void {
   for (let n = 1; n <= 3; n++) labelTexture(scene, t('bnChip', { n }), S_CALL);
   for (let d = 0; d < 4; d++) labelTexture(scene, t('d' + d), S_SUBB);
   for (const L of LEVELS) { labelTexture(scene, upper(t('lv_' + L.id)), S_BANNER_C); labelTexture(scene, t('levelN', { n: L.id }), S_SUBB); }
+  const TIP_W = tipW(), TIP_H = tipH();
   for (const k of TIPS) for (const v of ['_k', '_t']) bakePara(scene, t(k + v), S_TIP, TIP_W - 110);
   for (const s of Object.values(DMG)) new GlyphText(scene, 0, 0, '', s, 0.5, '0123456789+×').destroy();
   bake(scene, 'nr-tipcard', TIP_W, TIP_H, (c) => {
@@ -177,10 +181,10 @@ export class PlayScene extends ArcadeScene {
     this.setupHud();
     this.setupInput();
     this.rain = this.add.particles(0, 0, 'nr-rain', {
-      x: { min: -60, max: 1340 }, y: -50, lifespan: 800, speedY: { min: 1000, max: 1250 }, speedX: -170, rotate: 9,
+      x: { min: -60, max: this.scale.width + 60 }, y: -50, lifespan: 800, speedY: { min: 1000, max: 1250 }, speedX: -170, rotate: 9,
       alpha: { start: 0.42, end: 0.18 }, quantity: 2, frequency: 22, blendMode: Phaser.BlendModes.ADD,
     }).setScrollFactor(0).setDepth(-60);
-    this.vignette = this.add.image(640, 360, 'nr-vignette').setDisplaySize(1280, 720).setScrollFactor(0).setDepth(8000).setAlpha(0);
+    this.vignette = this.add.image(this.scale.width / 2, this.scale.height / 2, 'nr-vignette').setDisplaySize(this.scale.width, this.scale.height).setScrollFactor(0).setDepth(8000).setAlpha(0);
     // the run's implants (PICK a banked one), the moves and the goals beside the pause card
     this.events.on(Phaser.Scenes.Events.PAUSE, () => {
       const ps = this.scene.get('Pause');
@@ -236,16 +240,25 @@ export class PlayScene extends ArcadeScene {
 
   // ---------------------------------------------------------------- the HUD
 
+  /**
+   * Landscape: one row of readouts under the score. Portrait: health and heat on row two, the
+   * gears and chips on row three with the clock and the implants on its right, the banked pick
+   * and the combo on row four (the boss bar under them).
+   */
   private setupHud(): void {
-    const y = HUD_ROW2_Y;
+    const y = HUD_ROW2_Y, land = isLandscape(), row = HUD_ROW2_Y - HUD_ROW_Y, y3 = y + row, y4 = y3 + row;
     this.hp = new HpChip(this, HUD_MARGIN, y);
     this.heat = new HeatChip(this, this.hp.chip.right + HUD_GAP, y);
-    this.gearChip = hudChip(this, this.heat.chip.right + HUD_GAP, y, { icon: icon('gear'), iconSize: 30, text: '0', color: '#ffc27a', minWidth: 96 });
-    this.chipChip = hudChip(this, this.gearChip.right + HUD_GAP, y, { icon: icon('chip'), iconSize: 30, text: '0/3', color: '#9aff8a', minWidth: 96 });
-    this.clockChip = hudChip(this, this.scale.width / 2 + 120, y, { align: 'center', icon: icon('clock'), iconSize: 26, text: '0:00', minWidth: 112 });
-    this.cardChip = hudChip(this, this.scale.width - HUD_MARGIN, y, { align: 'right', icon: icon('chip'), iconSize: 26, text: '×0', color: '#d98bff', minWidth: 80 });
+    this.gearChip = land
+      ? hudChip(this, this.heat.chip.right + HUD_GAP, y, { icon: icon('gear'), iconSize: 30, text: '0', color: '#ffc27a', minWidth: 96 })
+      : hudChip(this, HUD_MARGIN, y3, { icon: icon('gear'), iconSize: 30, text: '0', color: '#ffc27a', minWidth: 96 });
+    this.chipChip = hudChip(this, this.gearChip.right + HUD_GAP, land ? y : y3, { icon: icon('chip'), iconSize: 30, text: '0/3', color: '#9aff8a', minWidth: 96 });
+    this.cardChip = hudChip(this, this.scale.width - HUD_MARGIN, land ? y : y3, { align: 'right', icon: icon('chip'), iconSize: 26, text: '×0', color: '#d98bff', minWidth: 80 });
+    this.clockChip = land
+      ? hudChip(this, this.scale.width / 2 + 120, y, { align: 'center', icon: icon('clock'), iconSize: 26, text: '0:00', minWidth: 112 })
+      : hudChip(this, this.cardChip.left - HUD_GAP, y3, { align: 'right', icon: icon('clock'), iconSize: 26, text: '0:00', minWidth: 112 });
     // a banked implant pick: never opens by itself; a tap (or P) opens the pause with the draft
-    this.implantChip = hudChip(this, this.cardChip.left - HUD_GAP, y, { align: 'right', label: t('implantChip'), text: '+1', color: '#ff8af0', minWidth: 110 });
+    this.implantChip = hudChip(this, land ? this.cardChip.left - HUD_GAP : this.scale.width - HUD_MARGIN, land ? y : y4, { align: 'right', label: t('implantChip'), text: '+1', color: '#ff8af0', minWidth: 110 });
     this.implantChip.setVisible(false);
     this.implantChip.setInteractive(new Phaser.Geom.Rectangle(-150, -30, 160, 60), Phaser.Geom.Rectangle.Contains);
     this.implantChip.on('pointerup', () => {
@@ -253,12 +266,15 @@ export class PlayScene extends ArcadeScene {
       this.pickOnPause = true;
       this.pauseGame();
     });
-    this.comboChip = hudChip(this, this.cardChip.left - HUD_GAP, y, { align: 'right', label: t('bnCombo'), text: '×0', color: '#ffe040', minWidth: 120 });
+    this.comboRight = land ? this.cardChip.left : this.scale.width - HUD_MARGIN + HUD_GAP;
+    this.comboChip = hudChip(this, this.comboRight - HUD_GAP, land ? y : y4, { align: 'right', label: t('bnCombo'), text: '×0', color: '#ffe040', minWidth: 120 });
     this.comboChip.setVisible(false);
     this.bossBar = new BossBar(this);
   }
 
   private hudOn = true;
+  /** The combo chip's right edge while no pick is banked (left of the cards in landscape, the screen's edge on row four in portrait). */
+  private comboRight = 0;
   private showHud(on: boolean): void {
     this.hudOn = on;
     this.hud.setVisible(on);
@@ -286,7 +302,7 @@ export class PlayScene extends ArcadeScene {
       this.implantChip.setText('+' + this.run.picks);
       this.implantChip.setAlpha(0.8 + Math.sin(this.time.now / 160) * 0.2);
     }
-    this.comboChip.setAnchor((picks ? this.implantChip.left : this.cardChip.left) - HUD_GAP, this.comboChip.y);
+    this.comboChip.setAnchor((picks ? this.implantChip.left : this.comboRight) - HUD_GAP, this.comboChip.y);
     const combo = s.combo >= 2 && this.hudOn;
     if (combo !== this.comboChip.visible) this.comboChip.setVisible(combo);
     if (combo) this.comboChip.setText('×' + s.combo);
@@ -727,9 +743,9 @@ export class PlayScene extends ArcadeScene {
 
   /** A big banner with an optional line under it. */
   private banner(s: string, style: LabelStyle, sub?: string): void {
-    const { width } = this.scale;
+    const { width } = this.scale, BANNER_Y = bannerY();
     const img = labelAt(this, width / 2, BANNER_Y, s, style).setDepth(9100).setScrollFactor(0);
-    fitWidth(img, width - 240);
+    fitWidth(img, width - (isLandscape() ? 240 : 60));
     const sc = img.scale;
     img.setScale(sc * 0.3).setAlpha(0);
     this.tweens.add({ targets: img, scale: sc, alpha: 1, duration: 240, ease: 'Back.easeOut' });
@@ -740,7 +756,7 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: echo, x: width / 2 - 4, alpha: 0, duration: 260, onComplete: () => echo.destroy() });
     if (sub) {
       const st = labelAt(this, width / 2, BANNER_Y + 56, sub, S_SUBB).setDepth(9100).setScrollFactor(0).setAlpha(0);
-      fitWidth(st, width - 300);
+      fitWidth(st, width - (isLandscape() ? 300 : 80));
       this.tweens.add({ targets: st, alpha: 1, duration: 200, delay: 120 });
       this.tweens.add({ targets: st, alpha: 0, delay: 1250, duration: 300, onComplete: () => st.destroy() });
     }
@@ -810,7 +826,9 @@ export class PlayScene extends ArcadeScene {
     if (!key) return;
     this.hideTip();
     const text = t(key + (this.touch ? '_t' : '_k'));
-    const c = this.add.container(this.scale.width / 2, 196).setScrollFactor(0).setDepth(9050);
+    // under the HUD's rows: one in landscape, three (and the boss bar) in portrait
+    const TIP_W = tipW(), TIP_H = tipH();
+    const c = this.add.container(this.scale.width / 2, isLandscape() ? 196 : 404).setScrollFactor(0).setDepth(9050);
     const w = Math.min(TIP_W, labelWidth(text, S_TIP) + 130);
     c.add(this.add.image(0, 0, 'nr-tipcard').setDisplaySize(w, TIP_H));
     const ic = this.add.image(-w / 2 + 40, 0, icon('chip'));

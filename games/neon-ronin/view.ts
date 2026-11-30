@@ -29,6 +29,13 @@ const HERO_SCALE = 1.18;
 /** Big foes stand a little behind the play line (the hero always in front of them). */
 const FOE_Z: Partial<Record<FoeKind, number>> = { boss: -1.7, brute: -0.8, turret: -0.3, cannon: -0.3, double: -0.3 };
 const FOV = 36;
+/**
+ * The game is adaptive: landscape (desktops and tablets) is the side view above; portrait (phones)
+ * keeps the vertical field, so the narrow frame would see little ahead of the hero: the camera
+ * stands this much farther back there (the hero about as tall on screen, a few metres more
+ * either side, more of the drop below and the roofs above) and the fog moves back with it.
+ */
+const CAM_PORTRAIT = 1.9;
 /** The hero's hips above its feet (the pivot of a flip). */
 const HIP = 0.85;
 /**
@@ -95,13 +102,20 @@ export class View {
   /** Ahead of the hero (0 = centred): the menu's backdrop frames the hero a little right. */
   offsetX = 0;
   zoom = 1;
+  /** A landscape frame (the game's orientation, decided at boot). */
+  readonly land: boolean;
+  /** The camera's distance factor for the orientation. */
+  private camK: number;
 
   constructor(private scene: Phaser.Scene, opts: { quality?: number } = {}) {
     const q = opts.quality ?? 0.75;
-    this.world = new World3D(scene, { fov: FOV, near: 0.4, far: 240, background: 0x0a0618, fog: { color: 0x1c0e3a, near: 26, far: 115 }, shadows: false, quality: q });
+    this.land = scene.scale.width > scene.scale.height;
+    this.camK = this.land ? 1 : CAM_PORTRAIT;
+    const back = CAM_Z * (this.camK - 1);
+    this.world = new World3D(scene, { fov: FOV, near: 0.4, far: 240 + back, background: 0x0a0618, fog: { color: 0x1c0e3a, near: 26 + back, far: 115 + back }, shadows: false, quality: q });
     const w = this.world;
     this.mats = makeMats(scene);
-    this.pixelScale = (720 * q) / (2 * Math.tan((FOV / 2) * Math.PI / 180));
+    this.pixelScale = (scene.scale.height * q) / (2 * Math.tan((FOV / 2) * Math.PI / 180));
     // a cool moonlight, magenta and cyan neon from behind, a violet sky
     w.scene.add(new THREE.HemisphereLight(0x8a7cff, 0x3a1030, 1.15));
     const moon = new THREE.DirectionalLight(0xcfe0ff, 1.5);
@@ -983,7 +997,8 @@ export class View {
     const cam = this.world.camera;
     const look = p.state === 'dead' ? 0 : p.face * 2.0 + p.vx * 0.1;
     let tx = p.x + look + this.offsetX;
-    const half = 8 * this.zoom;
+    // the view's half-width at the play line (landscape 8 m; portrait narrower)
+    const half = 8 * this.zoom * (this.land ? 1 : (this.camK * 9 * 9) / (16 * 16));
     if (sim.L.boss) tx = Phaser.Math.Clamp((p.x + (sim.boss?.x ?? p.x)) / 2, half, Math.max(half, sim.W - half));
     tx = Phaser.Math.Clamp(tx, half - 1, Math.max(half - 1, sim.W - half + 1));
     this.camX += (tx - this.camX) * Math.min(1, dt * 3.6);
@@ -1002,7 +1017,7 @@ export class View {
       sx = (Math.random() - 0.5) * a;
       sy = (Math.random() - 0.5) * a;
     }
-    const z = CAM_Z * this.zoom * (sim.L.boss ? 1.14 : 1);
+    const z = CAM_Z * this.camK * this.zoom * (sim.L.boss ? 1.14 : 1);
     cam.position.set(this.camX + sx, this.camY + 2.6 + sy, z);
     cam.lookAt(this.camX + sx * 0.5, this.camY + 1.25 + sy * 0.5, 0);
     this.sky.position.set(this.camX, this.camY + 36, -170);

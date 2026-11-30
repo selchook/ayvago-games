@@ -8,7 +8,7 @@
 // the Easy / Normal switch, a row with RECIPES and CARDS, the how-to. The chef is picked after PLAY.
 import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
-import { prebakeScreens, SCREEN_CARDS, MENU_ROW_PIECES } from './screens';
+import { prebakeScreens, screenCards, MENU_ROW_PIECES } from './screens';
 
 export const INK = '#3a1a0e';
 export const RED = 0xc2282e;
@@ -346,6 +346,7 @@ export const SUSHI_THEME: MenuTheme = {
   pieces: MENU_ROW_PIECES,
   frame: { border: BAMBOO_BORDER, notes: paintWashi, vignette: 0.55, dim: 0.22 },
   overlays: { lose: '#b0222a', win: '#2f6a2a', adColor: GREEN, titles: ['outHearts', 'missedGoal'] },
-  cards: SCREEN_CARDS,
+  // the screens' cards of this run's orientation (read in Boot, once the orientation is decided)
+  get cards() { return screenCards(); },
   prebake: (scene) => prebakeScreens(scene),
 };

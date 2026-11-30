@@ -1,6 +1,7 @@
 // Hex Realm: the sizes of the themed cards (declared in the menu theme, painted under the intro).
-// 1.2: the game is landscape (1280 × 720): every screen has a left column (title, tabs, purse, LEAVE)
-// and a wide content column, or two columns of its own.
+// 1.2: landscape (1280 × 720): every screen has a left column (title, tabs, purse, LEAVE) and a wide
+// content column, or two columns of its own. The game is adaptive: on phones (portrait, 720 × 1280)
+// the screens stack their columns (screens.ts); `PORT_SIZES` holds the boards that change shape.
 export const SUMMARY_W = 640, SUMMARY_H = 560;
 /** The inner screens' board: the whole screen but a margin, centred. */
 export const BOARD_W = 1236, BOARD_H = 690;
@@ -36,3 +37,17 @@ export const DRAFT_W = 1000, DRAFT_H = 660;
 export const PCARDS_W = 330, PCARDS_H = 540;
 /** The world map's card. */
 export const MAP_W = BOARD_W, MAP_H = BOARD_H;
+
+/**
+ * Portrait (phones): the boards that change shape (the hero and village board, the map's card, the
+ * spoils, the draft) and the pause's strip under the pause card. The village's five tabs sit three to
+ * a row.
+ */
+export const PORT_SIZES = {
+  board: [700, 1124] as [number, number],
+  map: [700, 1236] as [number, number],
+  loot: [680, 1180] as [number, number],
+  draft: [700, 820] as [number, number],
+  pause: [680, 250] as [number, number],
+  tab3: 214,
+};

@@ -5,6 +5,7 @@
 // compiles every shader the first Play frame needs.
 import Phaser from 'phaser';
 import { World3D, THREE } from '@core/three';
+import { isLandscape } from '@core';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Sim, SimEvent, Train } from './sim';
 import { Board, W, H, tileX, tileZ, DX, DZ, opposite, poseOn, inside, type Pose, type Seg } from './graph';
@@ -18,6 +19,13 @@ export const FOV = 22;
 const EL = 54 * Math.PI / 180;
 /** Screen margins the board's content keeps (game px): sides, top (under the HUD's two rows), bottom (over the powers). */
 export const FIT = { side: 16, top: 150, bottom: 1092 };
+/**
+ * Landscape: the board fits the height between the HUD row and the bottom (the power buttons sit
+ * in the corners beside it), which leaves free bands on both sides for the tips.
+ */
+export const FIT_LAND = { side: 190, top: 92, bottom: 660 };
+/** The margins of this run's orientation. */
+export const fitFrame = (): typeof FIT => (isLandscape() ? FIT_LAND : FIT);
 const CS = 0.66; // cabin module scale
 const GREEN: [number, number] = SWATCH.green0;
 const WHITE: [number, number] = SWATCH.white;
@@ -88,6 +96,9 @@ export class View {
   camDist = 27.5;
   contentTop = 150;
   contentBottom = 1092;
+  /** The board's left and right screen edges (landscape tips go beside it). */
+  contentLeft = 16;
+  contentRight = 704;
   private shakeT = 0;
   private shakeAmp = 0;
   /** 0 = day, 1 = evening. */
@@ -101,7 +112,7 @@ export class View {
   /** Snow globe: the scene tints and the snow stops. */
   frozen = 0;
 
-  constructor(phaser: Phaser.Scene, readonly def: LevelDef, o: { menu?: boolean; evening?: number } = {}) {
+  constructor(private phaser: Phaser.Scene, readonly def: LevelDef, o: { menu?: boolean; evening?: number } = {}) {
     this.board = new Board(def);
     this.evening = o.evening ?? (def.chapter === 2 ? 0.25 : 0);
     const world = new World3D(phaser, { fov: FOV, near: 1, far: 170, background: DAY.sky, fog: { color: DAY.fog, near: 30, far: 70 } });
@@ -655,7 +666,7 @@ export class View {
     cam.lookAt(0, 0, lookZ);
     cam.updateMatrixWorld();
     cam.updateProjectionMatrix();
-    const Wp = 720, Hp = Wp / this.world.camera.aspect;
+    const Wp = this.phaser.scale.width, Hp = Wp / this.world.camera.aspect;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const p of this.fitPoints()) {
       this.v.set(p.x, p.y, p.z).project(cam);
@@ -672,11 +683,14 @@ export class View {
    * frame with the margins in FIT.
    */
   private fitCamera(): void {
-    const Wp = 720;
+    const Wp = this.phaser.scale.width;
+    const FIT = fitFrame();
     const midY = (FIT.top + FIT.bottom) / 2;
-    let best = { d: 56, z: 0.55 };
+    // landscape fits a board by its height, from further away
+    const far = isLandscape() ? 90 : 56;
+    let best = { d: far, z: 0.55 };
     // never closer than 34: a small board still shows the village round it (and room for tips)
-    for (let d = 34; d <= 56; d += 0.25) {
+    for (let d = 34; d <= far; d += 0.25) {
       // centre the content vertically (a few Newton steps on the look-at z)
       let z = 0.55;
       for (let i = 0; i < 4; i++) {
@@ -693,6 +707,8 @@ export class View {
     const fb = this.fitBounds(best.d, best.z);
     this.contentTop = fb.y0;
     this.contentBottom = fb.y1;
+    this.contentLeft = fb.x0;
+    this.contentRight = fb.x1;
     // the fog starts behind the board, whatever the distance
     const fog = this.sc.fog as THREE.Fog;
     fog.near = best.d + 6;

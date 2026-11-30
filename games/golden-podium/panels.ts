@@ -11,6 +11,7 @@ import { ordinal } from './strings';
 import { EVENTS, RECORDS, markText } from './scoring';
 import { RIVAL_NAMES } from './cast';
 import { calloutStyle } from './callouts';
+import { L, ly } from './layout';
 
 export const PANEL_DEPTH = 9550;
 const DIM_DEPTH = 8000;
@@ -30,9 +31,13 @@ const hexs = (c: number) => '#' + c.toString(16).padStart(6, '0');
 // the theme's colours (theme.ts imports this file, so they are repeated here)
 const GOLD = 0xe2a514, RED = 0xd8382a, GREEN = 0x2f9a4c, INK = '#151a38';
 
-/** The cards (`menuTheme.cards`): the event card and the results board / medal table. */
-export const EVENT_CARD = { w: 860, h: 430 };
-export const BOARD_CARD = { w: 900, h: 520 };
+/**
+ * The cards (`menuTheme.cards`, a getter: the run's orientation is decided at launch): the event
+ * card and the results board / medal table. Landscape: a wide card with the picture beside the
+ * words; portrait: a tall one with the picture above them.
+ */
+export const eventCard = (): { w: number; h: number } => (L().land ? { w: 860, h: 430 } : { w: 640, h: 640 });
+export const boardCard = (): { w: number; h: number } => (L().land ? { w: 900, h: 520 } : { w: 680, h: 560 });
 const BTN_H = 84;
 const NUMS = '0123456789.,+';
 
@@ -68,7 +73,7 @@ function markChars(): string {
 const names = (): string[] => [t('you'), ...Object.values(RIVAL_NAMES)];
 const cupLine = (n: number): string => `${t('cup')}  ·  ${t('eventN', { n })}`;
 const recordLine = (id: (typeof EVENTS)[number]): string => `${t('record').replace('!', '')}: ${markText(id, RECORDS[id])}`;
-const HINT_W = EVENT_CARD.w - 260;
+const hintW = (): number => (L().land ? eventCard().w - 260 : eventCard().w - 100);
 
 /**
  * Paints everything the event card, the results board and the medal table show (the theme's
@@ -86,7 +91,7 @@ export function prebakePodium(scene: Phaser.Scene): void {
   for (const id of EVENTS) {
     labelTexture(scene, t('ev_' + id), S.event);
     labelTexture(scene, `${t('ev_' + id)}  ·  ${t('results')}`, S.title);
-    for (const k of ['t', 'k']) bakePara(scene, t(`h_${id}_${k}`), S.hint, HINT_W);
+    for (const k of ['t', 'k']) bakePara(scene, t(`h_${id}_${k}`), S.hint, hintW());
     labelTexture(scene, recordLine(id), S.record);
     if (id === 'longjump') labelTexture(scene, t('foul').replace('!', ''), S.mark);
   }
@@ -196,18 +201,22 @@ function revealRows(scene: Phaser.Scene, rows: Array<{ items: Phaser.GameObjects
 export class EventCard extends Panel {
   constructor(scene: Phaser.Scene, o: { n: number; name: string; hint: string; record: string; picture: string; touch: boolean }, onGo: () => void) {
     super(scene, onGo, 0.25);
-    const cx = 640, cy = 372, { w, h } = EVENT_CARD;
+    const land = L().land;
+    const cx = L().cx, cy = land ? 372 : 610, { w, h } = eventCard();
+    const top = cy - h / 2;
+    // landscape: the picture at the left, the words beside it; portrait: the picture on top
+    const tx = land ? cx + 70 : cx;
     const r = this.root;
     r.add(themeCard(scene, cx, cy, w, h));
-    r.add(labelAt(scene, cx, cy - h / 2 + 46, cupLine(o.n), S.caption));
-    r.add(fitWidth(labelAt(scene, cx + 70, cy - 92, o.name, S.event), w - 260));
-    const pic = scene.add.image(cx - w / 2 + 120, cy - 40, o.picture).setScale(0.8);
+    r.add(labelAt(scene, cx, top + 46, cupLine(o.n), S.caption));
+    r.add(fitWidth(labelAt(scene, tx, land ? cy - 92 : top + 318, o.name, S.event), land ? w - 260 : w - 80));
+    const pic = scene.add.image(land ? cx - w / 2 + 120 : cx, land ? cy - 40 : top + 176, o.picture).setScale(0.8);
     r.add(pic);
     scene.tweens.add({ targets: pic, y: pic.y - 8, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    const hint = new Para(scene, cx + 70, cy - 24, o.hint, S.hint, HINT_W, 0.5, 32);
-    hint.y = cy + 4 - hint.textHeight / 2;
+    const hint = new Para(scene, tx, cy - 24, o.hint, S.hint, hintW(), 0.5, 32);
+    hint.y = (land ? cy + 4 : top + 432) - hint.textHeight / 2;
     r.add(hint);
-    r.add(labelAt(scene, cx + 70, cy + 82, o.record, S.record));
+    r.add(labelAt(scene, tx, land ? cy + 82 : top + 540, o.record, S.record));
     this.button(cx, cy + h / 2 - 2, t('ready'), RED, 320);
     const prompt = labelAt(scene, cx, cy + h / 2 + 62, o.touch ? t('tapToStart') : t('keyToStart'), S.prompt);
     r.add(prompt);
@@ -238,12 +247,15 @@ function band(scene: Phaser.Scene, cx: number, y: number, w: number): Phaser.Gam
 export class ResultsBoard extends Panel {
   constructor(scene: Phaser.Scene, title: string, lines: ResultLine[], total: number, last: boolean, onGo: () => void) {
     super(scene, onGo);
-    const cx = 640, cy = 360, { w, h } = BOARD_CARD;
+    const land = L().land;
+    const cx = L().cx, cy = land ? 360 : 610, { w, h } = boardCard();
     const r = this.root;
     r.add(themeCard(scene, cx, cy, w, h));
     r.add(fitWidth(labelAt(scene, cx, cy - h / 2 + 50, `${title}  ·  ${t('results')}`, S.title), w - 80));
     const top = cy - h / 2 + 104;
-    const col = { place: cx - 400, medal: cx - 300, pic: cx - 244, name: cx - 206, mark: cx + 180, pts: cx + 400 };
+    const col = land
+      ? { place: cx - 400, medal: cx - 300, pic: cx - 244, name: cx - 206, mark: cx + 180, pts: cx + 400, room: 236 }
+      : { place: cx - 300, medal: cx - 218, pic: cx - 170, name: cx - 138, mark: cx + 134, pts: cx + 300, room: 154 };
     r.add(labelAt(scene, col.mark, top, t('perf'), S.head, 1));
     r.add(labelAt(scene, col.pts, top, t('points'), S.head, 1));
     const sorted = [...lines].sort((a, b) => a.place - b.place);
@@ -257,7 +269,7 @@ export class ResultsBoard extends Panel {
       const mk = medalKey(row.place);
       if (mk) items.push(scene.add.image(col.medal, y, mk).setScale(0.62));
       items.push(scene.add.image(col.pic, y, row.face).setScale(0.5));
-      items.push(fitWidth(labelAt(scene, col.name, y, row.name, row.player ? S.you : S.name, 0), col.mark - col.name - 150));
+      items.push(fitWidth(labelAt(scene, col.name, y, row.name, row.player ? S.you : S.name, 0), col.room));
       items.push(markObj(scene, col.mark, y - (row.record ? 9 : 0), row.mark));
       if (row.record) items.push(labelAt(scene, col.mark, y + 17, t('record'), S.recTag, 1));
       const bonus = row.bonus ? `+${row.bonus}` : '';
@@ -271,7 +283,7 @@ export class ResultsBoard extends Panel {
     const ty = cy + h / 2 - 54, tx = cx - w / 2 + 44;
     r.add(labelAt(scene, tx, ty, `${t('total')}:`, S.total, 0));
     r.add(new GlyphText(scene, tx + labelWidth(`${t('total')}:`, S.total) + 12, ty, String(total), S.total, 0, NUMS));
-    this.button(cx + w / 2 - 190, cy + h / 2 - 2, last ? t('medalTable') : t('next'), GREEN, last ? 340 : 280);
+    this.button(cx + w / 2 - (land ? 190 : 176), cy + h / 2 - 2, last ? t('medalTable') : t('next'), GREEN, last ? 340 : 280);
   }
 }
 
@@ -284,12 +296,15 @@ export interface TableLine extends Row {
 export class MedalTable extends Panel {
   constructor(scene: Phaser.Scene, lines: TableLine[], onGo: () => void) {
     super(scene, onGo);
-    const cx = 640, cy = 360, { w, h } = BOARD_CARD;
+    const land = L().land;
+    const cx = L().cx, cy = land ? 360 : 610, { w, h } = boardCard();
     const r = this.root;
     r.add(themeCard(scene, cx, cy, w, h));
-    r.add(labelAt(scene, cx, cy - h / 2 + 50, `${t('cup')}  ·  ${t('standings')}`, S.title));
+    r.add(fitWidth(labelAt(scene, cx, cy - h / 2 + 50, `${t('cup')}  ·  ${t('standings')}`, S.title), w - 80));
     const top = cy - h / 2 + 106;
-    const col = { place: cx - 400, pic: cx - 300, name: cx - 258, g: cx + 70, s: cx + 150, b: cx + 230, pts: cx + 400 };
+    const col = land
+      ? { place: cx - 400, pic: cx - 300, name: cx - 258, g: cx + 70, s: cx + 150, b: cx + 230, pts: cx + 400 }
+      : { place: cx - 300, pic: cx - 212, name: cx - 178, g: cx + 58, s: cx + 122, b: cx + 186, pts: cx + 300 };
     r.add(scene.add.image(col.g, top, 'medal-gold').setScale(0.48));
     r.add(scene.add.image(col.s, top, 'medal-silver').setScale(0.48));
     r.add(scene.add.image(col.b, top, 'medal-bronze').setScale(0.48));
@@ -316,8 +331,6 @@ export class MedalTable extends Panel {
 // ------------------------------------------------------------------ HUD widgets
 // Every always-visible readout during an event sits in a core HUD chip (frosted glass).
 
-/** Bottom centre line of the event meters (speed, air): above the hint line, between the thumbs. */
-export const METER_Y = 636;
 
 /** A horizontal meter with its caption, in a chip (speed, air). */
 export class Meter {
@@ -353,7 +366,7 @@ export class RaceStrip {
   readonly root: HudChip;
   private dots: Phaser.GameObjects.Arc[] = [];
 
-  constructor(scene: Phaser.Scene, rows: Row[], private len = 520, y = HUD_ROW2_Y) {
+  constructor(scene: Phaser.Scene, rows: Row[], private len = L().stripLen, y = HUD_ROW2_Y) {
     const slot = scene.add.container(0, 0).setData('chipWidth', len + 24);
     const g = scene.add.graphics();
     g.lineStyle(3, 0xffffff, 0.55).lineBetween(-len / 2, 0, len / 2, 0);
@@ -411,7 +424,7 @@ export class ChipBoard {
 
 /** A big word in the middle of the screen that pops and fades. */
 export function callout(scene: Phaser.Scene, s: string, color = '#ffd23f', o: { y?: number; size?: number; hold?: number } = {}): Phaser.GameObjects.Image {
-  const text = fitWidth(labelAt(scene, 640, o.y ?? 250, s, calloutStyle(color, o.size ?? 64)), 1160).setDepth(9100).setScrollFactor(0);
+  const text = fitWidth(labelAt(scene, L().cx, o.y ?? ly(250), s, calloutStyle(color, o.size ?? 64)), L().callW).setDepth(9100).setScrollFactor(0);
   const sc = text.scale;
   text.setScale(sc * 0.4).setAlpha(0);
   scene.tweens.add({ targets: text, scale: sc, alpha: 1, duration: 260, ease: 'Back.easeOut' });

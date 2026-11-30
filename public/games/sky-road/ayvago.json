@@ -21,7 +21,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/sky-road/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -61,10 +61,18 @@
       "en": "/games/sky-road/ayvago/card-1280x720.webp",
       "tr": "/games/sky-road/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/sky-road/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/sky-road/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/sky-road/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/sky-road/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/sky-road/ayvago/logo-en.png",
       "tr": "/games/sky-road/ayvago/logo-tr.png"
     }
   },
-  "version": "1.1.4"
+  "version": "1.1.5"
 }

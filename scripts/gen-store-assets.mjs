@@ -248,6 +248,27 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
+  // trucks spread round the track): the first-race hints are dropped, the grid's countdown is
+  // skipped and the player's truck drives on the rivals' autopilot. Both orientations.
+  'mud-rally': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.hint?.destroy(); p.hint = null; p.camHint?.destroy(); p.camHint = null;
+      if (p.view !== 'classic') p.toggleView();
+      p.playerInput = (dt) => p.aiInput(p.player, dt);
+      p.phaseT = 99;
+      await wait(400);
+      p.phaseT = 99;
+      for (let i = 0; i < 20 && p.phase !== 'race'; i++) await wait(200);
+      for (let i = 0; i < 240; i++) p.update(0, 1000 / 30);
+      await wait(1500);
+    }`,
+  },
+  // Sky Road's portrait card: a frame with the car mid-jump over the coins (in the liveliest one the
+  // car blinks out after a crash)
+  'sky-road': { phone: { pick: 3 } },
   'crypt-crawler': { wait: 2500 },
   // Crystal Keep's card shows a card draft over a built-up defence: the autopilot plays the
   // first map for a while, then a draft with one card of each rarity opens.
@@ -269,14 +290,17 @@ const CARD = {
   // Star Squadron's card shows the card bar open over a live 3D fight: the autopilot flies the
   // first sector with a few cards for a while (sped up for software rendering), then a card offer
   // with a rare, an epic and the synergy they make opens in the bar while the fight runs on.
+  // Star Squadron (adaptive): the portrait run opens a card draft over the fight; the landscape
+  // card's logo would cover the bar's left card there, so that run shows the fight itself.
   'star-squadron': {
     stage: `async () => {
-      const p = window.__ayvago.game.scene.getScene('Play');
+      const g = window.__ayvago.game, p = g.scene.getScene('Play');
+      const land = g.scale.width > g.scale.height;
       p.testSpeed = 3;
       p.testAuto(true);
       p.testCards(['spread', 'drone', 'drone', 'homing']);
-      await new Promise((r) => setTimeout(r, 9000));
-      p.testDraft(['homing', 'chain', 'stormMissiles']);
+      await new Promise((r) => setTimeout(r, land ? 12000 : 9000));
+      if (!land) p.testDraft(['homing', 'chain', 'stormMissiles']);
       await new Promise((r) => setTimeout(r, 3500));
     }`,
     pick: 2,
@@ -307,7 +331,7 @@ const CARD = {
     }`,
     pick: 4,
   },
-  // Zombie Grove's card shows the survivor at dusk amid a big horde with weapon effects: the
+  // Zombie Grove (adaptive) card shows the survivor at dusk amid a big horde with weapon effects: the
   // autopilot fights on with evolved weapons (blade spin, warding shields, fires, arrows, the
   // tower shield, the robot) while two hundred zombies and a few sword-carrying Hulks close in,
   // two power-ups glowing on the ground; hints off, nothing hurts the hero (sim.god).
@@ -320,7 +344,9 @@ const CARD = {
       p.sim.player.hp = p.sim.player.maxHp;
       p.sim.god = true;
       p.sim.player.x = 3; p.sim.player.z = 12; p.testSnap();
-      p.testHorde(210);
+      // (landscape sees a wider stretch of the grove: a smaller horde fills it as densely)
+      const g = window.__ayvago.game;
+      p.testHorde(g.scale.width > g.scale.height ? 150 : 210);
       p.testHorde(6, ['tank']);
       p.testPower('rage', -5, -6);
       p.testPower('freeze', 6, -3);
@@ -441,6 +467,25 @@ const CARD = {
       p.tweens.killTweensOf(p.fade); p.fade.setAlpha(0);
       p.testSpeed = 0.2;
       await sleep(1500);
+    }`,
+  },
+  // Snack Shack's cards (adaptive: the landscape card from the landscape run, the portrait card and
+  // the phone on the cover from the portrait run) show a lunch rush on day 5: the autopilot runs the
+  // shack ahead headless with its upgrades (a full bar, patties on the grill, fries in the basket,
+  // order bubbles and patience bars), the day's intro card and the first-time hints off, the
+  // camera settled; then the autopilot keeps cooking while the frames are taken.
+  'snack-shack': {
+    pick: 0,
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      // no first-time hint line over the rush (the autopilot keeps triggering new ones)
+      p.showHint = () => {};
+      p.testDay(5);
+      p.fastForward(30);
+      p.hideHint();
+      p.settle();
+      await sleep(400);
     }`,
   },
   // Sushi Rush's card (landscape, cover-fit) shows a busy evening at the bar on day 6: six rabbits
@@ -657,7 +702,28 @@ const CARD = {
     }`,
   },
   'fruit-slash': { pick: 3 },
-  'golden-podium': { pick: 0 },
+  // Golden Podium's cards (adaptive: the same stage in both runs) show the 100 m in full flight:
+  // the event card is closed as READY does, and after the gun the player's LEFT / RIGHT are
+  // tapped in rhythm, so the field races down the track under the crowd (not the card, which
+  // the old pick showed).
+  'golden-podium': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 300 && !(window.__gp && window.__gp.panel); i++) await sleep(100);
+      const gp = window.__gp;
+      await sleep(600);
+      gp.panel.armed = true;
+      gp.panel.go();
+      for (let i = 0; i < 400 && gp.event?.calls?.state !== 'gun'; i++) await sleep(100);
+      let side = 0;
+      const tap = setInterval(() => {
+        if (!gp.scene.isActive() || gp.phase !== 'event') return clearInterval(tap);
+        gp.pad.press(side ? 'R' : 'L');
+        side ^= 1;
+      }, 110);
+      await sleep(3500);
+    }`,
+  },
   'light-cycles': { pick: 4 },
   'lights-out': { pick: 3 },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")

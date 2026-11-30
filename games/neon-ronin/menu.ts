@@ -9,7 +9,7 @@
 // how-to; the level is picked on the map after PLAY (one place per choice).
 import { type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { SAIRA_STENCIL_ONE } from '@core/fonts/saira-stencil-one';
-import { prebakeScreens, SCREEN_CARDS } from './screens';
+import { prebakeScreens, screenCards } from './screens';
 import { INK, MAGENTA, CYAN, YELLOW, LIME, STEEL, hazard } from './palette';
 export { INK, MAGENTA, CYAN, YELLOW, LIME, VIOLET, RED, STEEL, hazard } from './palette';
 
@@ -239,7 +239,8 @@ export const NEON_THEME: MenuTheme = {
   skin: neonPainter,
   frame: { border: NEON_BORDER, notes: paintGlass, vignette: 0.6, dim: 0.3 },
   overlays: { lose: '#ff3fa8', win: '#3ff0ff', adColor: LIME, titles: ['flatlined', 'runBanked', 'districtDone', 'cityFree'] },
-  cards: SCREEN_CARDS,
+  // the sizes of this run's orientation (a getter: the theme is built before launch() decides it)
+  get cards() { return screenCards(); },
   pieces: [{ kind: 'button', w: MOVES_BTN.w, h: MOVES_BTN.h }, { kind: 'button', w: MOVES_BTN_KEYS.w, h: MOVES_BTN_KEYS.h }],
   prebake: (scene) => prebakeScreens(scene),
 };

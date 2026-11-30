@@ -13,12 +13,15 @@
 //     unlocks (from the menu row and the pause).
 //   - The district-clear and campaign cards; beside the pause: the run's implants (PICK when one is
 //     banked), the moves and the level's goals.
+// The game is adaptive (landscape on desktops and tablets, portrait on phones): portrait stacks
+// the districts, puts the ripperdoc's tiles in two columns, the draft's cards one under another
+// (wide), the results in one column and the moves in one list; the pause's cards sit under it.
 // Touch: tap a tile or a button. Keys: arrows move the focus, Enter presses, number keys pick, Esc
 // goes back. Everything is painted under the Ayvago intro (`prebakeScreens`): opening a screen only
 // places images (and a few live numbers as glyphs).
 import Phaser from 'phaser';
 import {
-  t, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
+  t, isLandscape, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
   labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, upper, keyHelpShown, type LabelStyle,
 } from '@core';
 import { LEVELS, DISTRICT_LEVELS } from './levels';
@@ -37,21 +40,41 @@ const DISTRICT_HEX = [CYAN, MAGENTA, 0xffb04a, VIOLET];
 
 // ------------------------------------------------------------------ sizes
 
-const BOARD_W = 1220, BOARD_H = 560;
+/** Portrait (phones) or landscape (desktops and tablets), decided at boot. */
+const port = (): boolean => !isLandscape();
+
 const NODE_W = 150, NODE_H = 92;
 const UP_W = 282, UP_H = 248;
-const SHOP_W = 1220, SHOP_H = 600;
-export const CARD_W = 262, CARD_H = 350;
-const BRIEF_W = 720, BRIEF_H = 480;
-const RES_W = 780, RES_H = 600;
-const END_W = 700, END_H = 420;
+/** The boards: the map, the ripperdoc, the draft and the moves (portrait: tall). */
+const mapBoard = (): [number, number] => (port() ? [690, 900] : [1220, 560]);
+const shopBoard = (): [number, number] => (port() ? [620, 820] : [1220, 600]);
+const draftBoard = (): [number, number] => (port() ? [700, 1060] : [1000, 640]);
+const movesBoard = (): [number, number] => (port() ? [690, 1210] : [1220, 660]);
+/** The implant cards: tall in landscape, wide (the hexagon on the left) in portrait. */
+const cardW = (): number => (port() ? 640 : 262);
+const cardH = (): number => (port() ? 226 : 350);
+const cardDescW = (): number => (port() ? 404 : 218);
+const BRIEF_H = 480;
+const briefW = (): number => (port() ? 664 : 720);
+const briefH = (): number => (port() ? 560 : BRIEF_H);
+const resW = (): number => (port() ? 664 : 780);
+const resH = (): number => (port() ? 1040 : 600);
+const END_H = 420;
+const endW = (): number => (port() ? 664 : 700);
 export const PSIDE_W = 300, PSIDE_H = 560;
 /** The side cards' height on desktops, where the core's key strip runs along the bottom of the pause. */
 export const PSIDE_H_KEYS = 474;
-const MOVES_W = 1220, MOVES_H = 660, MROW_W = 584, MROW_H = 80;
+/** Portrait: the pause's two cards side by side under it. */
+const PSIDE_PORT_W = 330, PSIDE_PORT_H = 222;
+const MROW_W = 584, MROW_H = 80;
+const mrowW = (): number => (port() ? 640 : MROW_W);
 const SIDE_X = 190, SIDE_PARA = 300;
 
-export const SCREEN_CARDS = [{ w: BRIEF_W, h: BRIEF_H }, { w: RES_W, h: RES_H }, { w: END_W, h: END_H }, { w: PSIDE_W, h: PSIDE_H }, { w: PSIDE_W, h: PSIDE_H_KEYS }, { w: UP_W, h: UP_H }];
+/** Every card size the screens use, for this run's orientation (declared in the theme, painted ahead). */
+export const screenCards = (): { w: number; h: number }[] => [
+  { w: briefW(), h: briefH() }, { w: resW(), h: resH() }, { w: endW(), h: END_H }, { w: UP_W, h: UP_H },
+  ...(port() ? [{ w: PSIDE_PORT_W, h: PSIDE_PORT_H }] : [{ w: PSIDE_W, h: PSIDE_H }, { w: PSIDE_W, h: PSIDE_H_KEYS }]),
+];
 
 // ------------------------------------------------------------------ styles
 
@@ -97,14 +120,14 @@ const levelName = (i: number): string => upper(t('lv_' + LEVELS[i].id));
 /** Paints, in the current language, everything the inner screens show (Boot, under the intro). */
 export function prebakeScreens(scene: Phaser.Scene): void {
   makeArt(scene);
-  for (const [w, h] of [[BOARD_W, BOARD_H], [SHOP_W, SHOP_H], [1000, 640], [MOVES_W, MOVES_H]]) skinTexture(scene, 'board', w, h);
-  for (const c of SCREEN_CARDS) themeCard(scene, 0, 0, c.w, c.h).destroy();
+  for (const [w, h] of [mapBoard(), shopBoard(), draftBoard(), movesBoard()]) skinTexture(scene, 'board', w, h);
+  for (const c of screenCards()) themeCard(scene, 0, 0, c.w, c.h).destroy();
   for (const k of ['mapTitle', 'shopTitle', 'draftTitle', 'resTitle', 'resBoss', 'districtTitle', 'campaignTitle']) { labelTexture(scene, t(k), S_TITLE); labelTexture(scene, t(k), S_TITLE_C); }
-  for (const k of ['mapSub', 'shopSub', 'draftSub', 'bossDraft', 'districtSub', 'campaignSub']) { bakePara(scene, t(k), S_SUB, 620); bakePara(scene, t(k), S_SUB, SIDE_PARA); bakePara(scene, t(k), S_SUB, END_W - 100); }
+  for (const k of ['mapSub', 'shopSub', 'draftSub', 'bossDraft', 'districtSub', 'campaignSub']) { bakePara(scene, t(k), S_SUB, 620); bakePara(scene, t(k), S_SUB, SIDE_PARA); bakePara(scene, t(k), S_SUB, endW() - 100); }
   // buttons: faces and labels
   for (const [w, h, col, off] of [[260, 72, MAGENTA, true], [250, 64, CYAN, false], [180, 64, CYAN, false], [240, 70, CYAN, true], [230, 64, MAGENTA, false], [150, 52, LIME, true], [200, 64, CYAN, false], [240, 64, MAGENTA, false], [180, 70, STEEL, false], [200, 60, CYAN, false], [260, 54, MAGENTA, false], [240, 52, CYAN, false], [280, 72, MAGENTA, false]] as [number, number, number, boolean][]) bakeButton(scene, 'button', w, h, col, off);
   for (const d of DISTRICT_HEX) { bakeButton(scene, 'plate', NODE_W, NODE_H, d, true, true); bakeButton(scene, 'plate', NODE_W + 20, NODE_H, d, true, true); }
-  bakeButton(scene, 'plate', CARD_W, CARD_H, CYAN);
+  bakeButton(scene, 'plate', cardW(), cardH(), CYAN);
   for (const k of ['play', 'cyberware', 'start', 'map', 'done', 'reroll', 'next', 'retry', 'toMap', 'maxed', 'back', 'moves', 'pickImplant', 'later']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); labelTexture(scene, t(k), S_LATER); }
   for (const k of ['poor', 'bought', 'maxed', 'locked']) labelTexture(scene, t(k), S_TOAST);
   for (const o of [S_NUM, S_PRICE, S_STAT, S_SCORE, S_NODE]) glyphAtlas(scene, o);
@@ -140,7 +163,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   labelTexture(scene, t('implantNote'), P_NAME);
   // the Moves screen
   labelTexture(scene, t('moves'), S_TITLE);
-  bakePara(scene, t('movesSub'), S_SUB, 900);
+  bakePara(scene, t('movesSub'), S_SUB, port() ? 620 : 900);
   labelTexture(scene, t('movesKeys'), S_KEYS);
   labelTexture(scene, t('mvOpen'), M_OPEN);
   for (const m of MOVES) {
@@ -153,7 +176,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   }
   // beside the pause
   for (const k of ['yourChips', 'combos', 'moves']) labelTexture(scene, t(k), P_HEAD);
-  bakePara(scene, t('noChips'), P_NAME, PSIDE_W - 50);
+  bakePara(scene, t('noChips'), P_NAME, (port() ? PSIDE_PORT_W : PSIDE_W) - 50);
   for (const k of ['comboA', 'comboB', 'comboC', 'comboD']) bakePara(scene, t(k), P_NAME, PSIDE_W - 90);
   bakePara(scene, t('comboNote'), S_SMALL, PSIDE_W - 50);
   labelTexture(scene, t('lockedAbility'), S_SMALL);
@@ -185,7 +208,7 @@ function paintCard(c: CanvasRenderingContext2D, w: number, h: number, r: Rarity)
   c.lineWidth = 1.2; c.strokeStyle = hex(col.frame, 0.5);
   c.beginPath(); c.moveTo(k + 8, 10); c.lineTo(w - 10, 10); c.lineTo(w - 10, h - k - 8); c.stroke();
   // the hexagon
-  const cx = w / 2, cy = 116, R = 56;
+  const cx = w > h ? 104 : w / 2, cy = w > h ? h / 2 + 10 : 116, R = 56;
   c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); } c.closePath();
   const d = c.createRadialGradient(cx, cy, 6, cx, cy, R);
   d.addColorStop(0, hex(col.glow, 0.8)); d.addColorStop(1, hex(col.glow, 0.1));
@@ -196,13 +219,14 @@ function paintCard(c: CanvasRenderingContext2D, w: number, h: number, r: Rarity)
 }
 
 function prebakeCards(scene: Phaser.Scene): void {
+  const CARD_W = cardW(), CARD_H = cardH();
   for (const r of RARITIES) bake(scene, CARD_KEY(r), CARD_W + 28, CARD_H + 28, (c) => paintCard(c, CARD_W, CARD_H, r));
   bake(scene, CARD_GLOW, CARD_W + 48, CARD_H + 48, (c) => { c.shadowColor = 'rgba(63,240,255,1)'; c.shadowBlur = 18; c.strokeStyle = 'rgba(160,250,255,1)'; c.lineWidth = 5; c.strokeRect(24, 24, CARD_W, CARD_H); });
   for (const r of RARITIES) labelTexture(scene, t('r_' + r), S_RAR(r));
   for (const card of CARDS) {
     labelTexture(scene, t('k_' + card.id), S_CARD);
     labelTexture(scene, t('k_' + card.id), P_NAME);
-    bakePara(scene, t('kd_' + card.id), S_DESC_L, CARD_W - 44);
+    bakePara(scene, t('kd_' + card.id), S_DESC_L, cardDescW());
   }
 }
 
@@ -348,32 +372,39 @@ export class MapScreen extends Panel {
   private nodes: KitButton[] = [];
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, private onLevel: (i: number) => void, private onShop: () => void) {
-    super(scene, host, { board: [BOARD_W, BOARD_H, 640, 372], title: t('mapTitle'), titleY: 46, sub: t('mapSub'), dim: 0.5 });
+    const P = port(), [BW, BH] = mapBoard(), cx = scene.scale.width / 2, by = P ? 248 + BH / 2 : 372;
+    super(scene, host, { board: [BW, BH, cx, by], title: t('mapTitle'), titleY: P ? 56 : 46, sub: t('mapSub'), dim: 0.5 });
     const s = scene, m = meta;
-    // the purse and the stars, top-left
-    this.root.add(iconImg(s, 46, 48, 'gear', 40));
-    this.root.add(new GlyphText(s, 72, 50, String(m.gears), S_NUM, 0));
-    this.root.add(iconImg(s, 46, 92, 'star', 36));
-    this.root.add(new GlyphText(s, 72, 94, t('starsN', { n: totalStars(m) }), S_NUM, 0));
+    // the purse and the stars: top-left (landscape), in a row over the board (portrait)
+    const [gx, gy, sx, sy] = P ? [cx - 190, 196, cx + 40, 196] : [46, 48, 46, 92];
+    this.root.add(iconImg(s, gx, gy, 'gear', 40));
+    this.root.add(new GlyphText(s, gx + 26, gy + 2, String(m.gears), S_NUM, 0));
+    this.root.add(iconImg(s, sx, sy, 'star', 36));
+    this.root.add(new GlyphText(s, sx + 26, sy + 2, t('starsN', { n: totalStars(m) }), S_NUM, 0));
     const g = s.add.graphics();
     this.root.add(g);
+    // a district: its name, stars and strip on the left of its row (landscape) or above it (portrait)
+    const left = P ? cx - BW / 2 + 34 : 70, step = P ? 162 : 190;
     for (let d = 0; d < 4; d++) {
-      const y = 158 + d * 122;
+      const y = P ? 380 + d * 212 : 158 + d * 122;
       const col = DISTRICT_HEX[d];
-      this.root.add(fitWidth(labelAt(s, 70, y - 14, t('d' + d), S_DISTRICT(d), 0), 290));
+      const ny = P ? y - 78 : y - 14;
+      this.root.add(fitWidth(labelAt(s, left, ny, t('d' + d), S_DISTRICT(d), 0), P ? 420 : 290));
       let got = 0;
       for (let k = 0; k < DISTRICT_LEVELS; k++) got += starCount(m.stars[d * 4 + k]);
-      const sr = iconImg(s, 82, y + 22, 'star', 24);
+      const [stx, sty] = P ? [cx + BW / 2 - 120, ny] : [82, y + 22];
+      const sr = iconImg(s, stx, sty, 'star', 24);
       this.root.add(sr);
-      this.root.add(new GlyphText(s, 98, y + 23, `${got}/12`, S_PRICE, 0).setScale(0.8));
-      hazardLine(g, 70, y + 44, 260, col);
+      this.root.add(new GlyphText(s, stx + 16, sty + 1, `${got}/12`, S_PRICE, 0).setScale(0.8));
+      if (P) hazardLine(g, left, ny + 24, BW - 68, col);
+      else hazardLine(g, 70, y + 44, 260, col);
       for (let k = 0; k < DISTRICT_LEVELS; k++) {
         const i = d * 4 + k;
         const L = LEVELS[i];
-        const x = 470 + k * 190 + (L.boss ? 10 : 0);
+        const x = P ? cx + (k - 1.5) * step - 6 + (L.boss ? 16 : 0) : 470 + k * 190 + (L.boss ? 10 : 0);
         const locked = i > m.unlocked;
         if (k > 0) {
-          g.lineStyle(3, col, locked ? 0.25 : 0.8).lineBetween(x - 190 + NODE_W / 2 + 4, y, x - NODE_W / 2 - (L.boss ? 14 : 4), y);
+          g.lineStyle(3, col, locked ? 0.25 : 0.8).lineBetween(x - step + NODE_W / 2 + 4 - (L.boss && P ? 16 : 0), y, x - NODE_W / 2 - (L.boss ? 14 : 4), y);
         }
         const w = L.boss ? NODE_W + 20 : NODE_W;
         const b = new KitButton(s, x, y, { w, h: NODE_H, kind: 'plate', color: col, tapWhenOff: true, sfx: null }, () => {
@@ -391,13 +422,14 @@ export class MapScreen extends Panel {
         this.addFocus(b, x, y);
       }
     }
-    const shop = new KitButton(s, 470, 676, { w: 250, h: 64, color: CYAN, label: t('cyberware'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.5); this.onShop(); });
+    const [shx, gox, bty] = P ? [cx - 140, cx + 140, by + BH / 2 + 50] : [470, 810, 676];
+    const shop = new KitButton(s, shx, bty, { w: 250, h: 64, color: CYAN, label: t('cyberware'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.5); this.onShop(); });
     this.root.add(shop);
-    this.addFocus(shop, 470, 676);
-    const go = new KitButton(s, 810, 676, { w: 260, h: 72, color: MAGENTA, label: t('play'), style: S_BTN, sfx: null }, () => { this.host.sfx('pick', 0.5); this.onLevel(Math.min(this.meta.unlocked, this.sel)); });
+    this.addFocus(shop, shx, bty);
+    const go = new KitButton(s, gox, bty, { w: 260, h: 72, color: MAGENTA, label: t('play'), style: S_BTN, sfx: null }, () => { this.host.sfx('pick', 0.5); this.onLevel(Math.min(this.meta.unlocked, this.sel)); });
     this.root.add(go);
-    this.addFocus(go, 810, 676);
-    if (!host.touch) this.root.add(fitWidth(labelAt(s, 1236, 630, t('mapKeys'), S_KEYS, 1), 520));
+    this.addFocus(go, gox, bty);
+    if (!host.touch) this.root.add(P ? fitWidth(labelAt(s, cx, bty + 52, t('mapKeys'), S_KEYS), 640) : fitWidth(labelAt(s, 1236, 630, t('mapKeys'), S_KEYS, 1), 520));
     // focus the newest level
     this.sel = Math.min(m.unlocked, LEVELS.length - 1);
     this.fi = host.touch ? -1 : this.sel;
@@ -424,7 +456,8 @@ function hazardLine(g: Phaser.GameObjects.Graphics, x: number, y: number, w: num
 export class BriefScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, meta: Meta, i: number, mode: Mode, private go: () => void, private shop: () => void, private map: () => void) {
     super(scene, host, { dim: 0.5 });
-    const s = scene, cx = 640, cy = 380, top = cy - BRIEF_H / 2;
+    const P = port(), BRIEF_W = briefW(), BRIEF_H = briefH();
+    const s = scene, cx = scene.scale.width / 2, cy = P ? scene.scale.height / 2 : 380, top = cy - BRIEF_H / 2;
     const L = LEVELS[i];
     const card = themeCard(s, cx, cy, BRIEF_W, BRIEF_H);
     this.root.add(card);
@@ -448,14 +481,16 @@ export class BriefScreen extends Panel {
     });
     if (meta.times[i] > 0) this.root.add(new FmtLine(s, cx, top + 370, S_STAT_L, 0.5).set('bestTime', { t: clock(meta.times[i]) }));
     else this.root.add(labelAt(s, cx, top + 370, t('noBest'), S_NAME).setScale(0.8).setAlpha(0.7));
+    // MAP, CYBERWARE and START in a row (landscape); START over the other two (portrait)
     const by = top + BRIEF_H - 56;
-    const mapB = new KitButton(s, cx - 245, by, { w: 180, h: 64, color: CYAN, label: t('map'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.close(); this.map(); });
-    const shopB = new KitButton(s, cx - 25, by, { w: 240, h: 64, color: CYAN, label: t('cyberware'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.shop(); });
-    const goB = new KitButton(s, cx + 225, by, { w: 240, h: 70, color: MAGENTA, label: t('start'), style: S_BTN, sfx: null }, () => this.start());
+    const at: [number, number][] = P ? [[cx - 130, by], [cx + 110, by], [cx, by - 80]] : [[cx - 245, by], [cx - 25, by], [cx + 225, by]];
+    const mapB = new KitButton(s, at[0][0], at[0][1], { w: 180, h: 64, color: CYAN, label: t('map'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.close(); this.map(); });
+    const shopB = new KitButton(s, at[1][0], at[1][1], { w: 240, h: 64, color: CYAN, label: t('cyberware'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.shop(); });
+    const goB = new KitButton(s, at[2][0], at[2][1], { w: 240, h: 70, color: MAGENTA, label: t('start'), style: S_BTN, sfx: null }, () => this.start());
     this.root.add([mapB, shopB, goB]);
-    this.addFocus(mapB, cx - 245, by);
-    this.addFocus(shopB, cx - 25, by);
-    this.addFocus(goB, cx + 225, by);
+    this.addFocus(mapB, at[0][0], at[0][1]);
+    this.addFocus(shopB, at[1][0], at[1][1]);
+    this.addFocus(goB, at[2][0], at[2][1]);
     this.fi = 2;
     this.showFocus();
     card.setScale(0.92);
@@ -480,18 +515,32 @@ export class BriefScreen extends Panel {
 /** Six cyberware tiles (3 × 2) right of a column with the title, the purse and DONE. */
 export class ShopScreen extends Panel {
   private purse!: GlyphText;
+  /** The first tile's centre, the columns, and where "bought" shows. */
+  private bx = 520;
+  private by = 252;
+  private cols = 3;
+  private toastAt: [number, number] = [830, 700];
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, private onBuy: (u: UpgradeId) => void, private onDone: () => void) {
-    super(scene, host, { board: [SHOP_W, SHOP_H, 640, 400], title: t('shopTitle'), titleX: SIDE_X, titleY: 160, titleW: 320, sub: t('shopSub'), subW: SIDE_PARA, dim: 0.6 });
+    // landscape: the title, the purse and DONE in a column left of the tiles; portrait: the title
+    // and the purse over the board, DONE under it
+    const P = port(), [BW, BH] = shopBoard(), cx = scene.scale.width / 2, by = P ? 252 + BH / 2 : 400;
+    super(scene, host, { board: [BW, BH, cx, by], title: t('shopTitle'), titleX: P ? cx : SIDE_X, titleY: P ? 60 : 160, titleW: P ? 520 : 320, sub: t('shopSub'), subW: P ? 620 : SIDE_PARA, dim: 0.6 });
     const s = scene;
-    this.root.add(iconImg(s, SIDE_X - 70, 182 + 140, 'ripper', 86).setAlpha(0.9));
-    this.root.add(iconImg(s, SIDE_X - 40, 440, 'gear', 52));
-    this.purse = new GlyphText(s, SIDE_X - 8, 442, String(meta.gears), S_NUM, 0);
+    this.bx = P ? cx - (UP_W + 10) / 2 : 520;
+    this.by = P ? by - BH / 2 + 16 + UP_H / 2 : 252;
+    this.cols = P ? 2 : 3;
+    this.toastAt = P ? [cx, by + BH / 2 + 150] : [830, 700];
+    this.root.add(iconImg(s, P ? cx - 150 : SIDE_X - 70, P ? 196 : 182 + 140, 'ripper', P ? 70 : 86).setAlpha(0.9));
+    const [px, py] = P ? [cx - 50, 196] : [SIDE_X - 40, 440];
+    this.root.add(iconImg(s, px, py, 'gear', 52));
+    this.purse = new GlyphText(s, px + 32, py + 2, String(meta.gears), S_NUM, 0);
     this.root.add(this.purse);
     this.build();
-    const go = new KitButton(s, SIDE_X, 630, { w: 260, h: 72, color: MAGENTA, label: t('done'), style: S_BTN, sfx: null }, () => this.finish());
+    const [gx, gy] = P ? [cx, by + BH / 2 + 74] : [SIDE_X, 630];
+    const go = new KitButton(s, gx, gy, { w: 260, h: 72, color: MAGENTA, label: t('done'), style: S_BTN, sfx: null }, () => this.finish());
     this.root.add(go);
-    this.addFocus(go, SIDE_X, 630);
+    this.addFocus(go, gx, gy);
     this.fi = this.host.touch ? -1 : this.focus.length - 1;
     this.showFocus();
   }
@@ -503,8 +552,8 @@ export class ShopScreen extends Panel {
     this.content.removeAll(true);
     this.focus = [];
     UPGRADE_IDS.forEach((u, i) => {
-      const col = i % 3, row = Math.floor(i / 3);
-      const x = 520 + col * (UP_W + 10), y = 252 + row * (UP_H + 12);
+      const col = i % this.cols, row = Math.floor(i / this.cols);
+      const x = this.bx + col * (UP_W + 10), y = this.by + row * (UP_H + 12);
       const c = s.add.container(x, y);
       c.add(themeCard(s, 0, 0, UP_W, UP_H));
       const L = -UP_W / 2 + 22, T = -UP_H / 2;
@@ -531,7 +580,7 @@ export class ShopScreen extends Panel {
             this.host.sfx('buy', 0.6);
             this.onBuy(u);
             this.sparkle(x, y, [UPGRADE[u].color, 0xffffff, 0xffe040], 34);
-            this.toast('bought', 700, 830);
+            this.toast('bought', this.toastAt[1], this.toastAt[0]);
             this.purse.setText(String(m.gears));
             this.fi = this.focus.findIndex((f) => f.btn === b);
             this.build();
@@ -566,6 +615,19 @@ export function cardFace(s: Phaser.Scene, x: number, y: number, id: CardId): Pha
   const def = CARD[id];
   const c = s.add.container(x, y);
   c.add(s.add.image(0, 0, CARD_KEY(def.rarity)));
+  const CARD_W = cardW(), CARD_H = cardH();
+  if (port()) {
+    // a wide card: the rarity and the hexagon on the left, the name and what it does on the right
+    const L = -CARD_W / 2;
+    c.add(labelAt(s, L + 104, -CARD_H / 2 + 28, t('r_' + def.rarity), S_RAR(def.rarity)));
+    c.add(iconImg(s, L + 104, 10, def.icon, 76));
+    const name = fitWidth(labelAt(s, L + 206, 0, t('k_' + id), S_CARD, 0), cardDescW());
+    const desc = new Para(s, L + 206, 0, t('kd_' + id), S_DESC_L, cardDescW(), 0, 22);
+    name.y = -(32 + desc.textHeight) / 2 + 12;
+    desc.y = name.y + 22;
+    c.add([name, desc]);
+    return c;
+  }
   c.add(labelAt(s, 0, -CARD_H / 2 + 30, t('r_' + def.rarity), S_RAR(def.rarity)));
   c.add(iconImg(s, 0, -CARD_H / 2 + 116, def.icon, 76));
   c.add(fitWidth(labelAt(s, 0, 30, t('k_' + id), S_CARD), CARD_W - 40));
@@ -583,24 +645,36 @@ export class DraftScreen extends Panel {
   private rerolled = false;
   private picked = false;
   private reroll!: KitButton;
-  private y = 372;
+  private cx: number;
+  private y: number;
 
   private laterBtn: KitButton | null = null;
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private offer: CardId[], private dealAgain: () => CardId[], private onPick: (id: CardId) => void, boss = false, private onLater?: () => void) {
-    super(scene, host, { board: [1000, 640, 640, 372], title: t('draftTitle'), titleY: 92, sub: t(boss ? 'bossDraft' : 'draftSub'), dim: 0.55 });
+    const [BW, BH] = draftBoard(), cx = scene.scale.width / 2, cy = port() ? scene.scale.height / 2 : 372;
+    super(scene, host, { board: [BW, BH, cx, cy], title: t('draftTitle'), titleY: port() ? cy - BH / 2 + 72 : 92, sub: t(boss ? 'bossDraft' : 'draftSub'), dim: 0.55 });
+    this.cx = cx;
+    this.y = cy;
     this.glow = scene.add.image(0, 0, CARD_GLOW).setVisible(false);
     this.root.add(this.glow);
     this.deal(false);
   }
 
+  /** Card i's centre: side by side (landscape) or one under another (portrait). */
+  private slot(i: number): { x: number; y: number } {
+    const k = i - (this.offer.length - 1) / 2;
+    return port() ? { x: this.cx, y: this.y - 10 + k * (cardH() + 16) } : { x: this.cx + k * (cardW() + 30), y: this.y + 20 };
+  }
+
   private deal(again: boolean): void {
-    const s = this.scene, x0 = 640, y = this.y + 20;
+    const s = this.scene, x0 = this.cx, CARD_W = cardW(), CARD_H = cardH();
+    // REROLL (and LATER) under the cards
+    const by = port() ? this.y - 10 + (cardH() + 16) + CARD_H / 2 + 60 : this.y + 20 + CARD_H / 2 + 44;
     for (const f of this.faces) f.c.destroy();
     this.faces = [];
     this.focus = [];
     this.offer.forEach((id, i) => {
-      const x = x0 + (i - (this.offer.length - 1) / 2) * (CARD_W + 30);
+      const { x, y } = this.slot(i);
       const c = cardFace(s, x, y, id);
       const hit = new KitButton(s, 0, 0, { w: CARD_W, h: CARD_H, kind: 'plate', color: CYAN, sfx: null }, () => this.take(i));
       hit.face.setAlpha(0.001);
@@ -615,7 +689,7 @@ export class DraftScreen extends Panel {
     });
     const rx = this.onLater ? x0 - 130 : x0;
     if (!this.reroll) {
-      this.reroll = new KitButton(s, rx, y + CARD_H / 2 + 44, { w: 240, h: 70, color: CYAN, label: t('reroll'), style: S_BTN_S, tapWhenOff: true, sfx: null }, () => {
+      this.reroll = new KitButton(s, rx, by, { w: 240, h: 70, color: CYAN, label: t('reroll'), style: S_BTN_S, tapWhenOff: true, sfx: null }, () => {
         if (this.rerolled || this.picked) { this.deny(this.reroll, 'maxed'); return; }
         this.rerolled = true;
         this.offer = this.dealAgain();
@@ -625,13 +699,13 @@ export class DraftScreen extends Panel {
       });
       this.root.add(this.reroll);
       if (this.onLater) {
-        this.laterBtn = new KitButton(s, x0 + 110, y + CARD_H / 2 + 44, { w: 180, h: 70, color: STEEL, label: t('later'), style: S_LATER, sfx: null }, () => this.later());
+        this.laterBtn = new KitButton(s, x0 + 110, by, { w: 180, h: 70, color: STEEL, label: t('later'), style: S_LATER, sfx: null }, () => this.later());
         this.root.add(this.laterBtn);
       }
-      if (!this.host.touch) this.root.add(fitWidth(labelAt(s, x0 + 400, y + CARD_H / 2 + 44, t('draftKeys'), S_KEYS), 200));
+      if (!this.host.touch) this.root.add(port() ? fitWidth(labelAt(s, x0, by + 52, t('draftKeys'), S_KEYS), 600) : fitWidth(labelAt(s, x0 + 400, by, t('draftKeys'), S_KEYS), 200));
     }
-    this.addFocus(this.reroll, rx, y + CARD_H / 2 + 44);
-    if (this.laterBtn) this.addFocus(this.laterBtn, x0 + 110, y + CARD_H / 2 + 44);
+    this.addFocus(this.reroll, rx, by);
+    if (this.laterBtn) this.addFocus(this.laterBtn, x0 + 110, by);
     this.fi = this.host.touch ? -1 : 1;
     this.showGlow();
     this.host.sfx(again ? 'card' : 'deal', 0.45);
@@ -672,8 +746,9 @@ export class DraftScreen extends Panel {
     const s = this.scene;
     this.faces.forEach((o, k) => { if (k !== i) s.tweens.add({ targets: o.c, y: o.c.y + 60, alpha: 0, duration: 240 }); });
     this.glow.setVisible(true).setPosition(f.c.x, f.c.y);
-    s.tweens.add({ targets: [f.c, this.glow], x: 640, y: this.y + 20, scale: 1.1, duration: 300, ease: 'Back.easeOut' });
-    s.time.delayedCall(310, () => { if (!this.closed) this.sparkle(640, this.y, [RARITY_COLOR[rar].frame, 0xffffff, 0xff3fa8], 44); });
+    const mid = port() ? { x: this.cx, y: this.y - 10 } : { x: this.cx, y: this.y + 20 };
+    s.tweens.add({ targets: [f.c, this.glow], x: mid.x, y: mid.y, scale: port() ? 1.04 : 1.1, duration: 300, ease: 'Back.easeOut' });
+    s.time.delayedCall(310, () => { if (!this.closed) this.sparkle(mid.x, mid.y - 20, [RARITY_COLOR[rar].frame, 0xffffff, 0xff3fa8], 44); });
     s.time.delayedCall(820, () => { this.close(); this.onPick(f.id); });
   }
 }
@@ -693,7 +768,11 @@ export class ResultScreen extends Panel {
 
   constructor(scene: Phaser.Scene, host: ScreenHost, r: LevelResult, private onNext: () => void, private onRetry: () => void, private onMap: () => void, private onPick?: () => void) {
     super(scene, host, { dim: 0.45 });
-    const s = scene, cx = 640, cy = 384, top = cy - RES_H / 2;
+    // landscape: the numbers on the left, a new ability and the implant on the right, the buttons
+    // in a row; portrait: one column (the numbers, the ability or implant under them, NEXT over
+    // RETRY and MAP)
+    const P = port(), RES_W = resW(), RES_H = resH();
+    const s = scene, cx = scene.scale.width / 2, cy = P ? scene.scale.height / 2 : 384, top = cy - RES_H / 2;
     const card = themeCard(s, cx, cy, RES_W, RES_H);
     this.root.add(card);
     this.root.add(fitWidth(labelAt(s, cx, top + 50, t(r.boss ? 'resBoss' : 'resTitle'), S_TITLE_C), RES_W - 80));
@@ -716,8 +795,8 @@ export class ResultScreen extends Panel {
       [r.boss ? 'resCombo' : 'resChips', r.boss ? '×' + r.combo : `${r.chips}/3`],
     ];
     if (!r.boss) rows.push(['resCombo', '×' + r.combo]);
-    const two = !!r.ability || r.picks > 0;
-    const left = two ? cx - 330 : cx - 220, right = two ? cx + 20 : cx + 220;
+    const two = !P && (!!r.ability || r.picks > 0);
+    const left = two ? cx - 330 : P ? cx - 250 : cx - 220, right = two ? cx + 20 : P ? cx + 250 : cx + 220;
     rows.forEach(([k, v], i) => {
       const y = top + 228 + i * 40;
       this.root.add(labelAt(s, left, y, t(k), S_STAT_L, 0));
@@ -730,10 +809,10 @@ export class ResultScreen extends Panel {
     this.root.add(score);
     const n = { v: 0 };
     s.tweens.add({ targets: n, v: r.score, duration: 900, delay: 400, ease: 'Cubic.easeOut', onUpdate: () => score.setText(String(Math.round(n.v))), onComplete: () => { score.setText(String(r.score)); if (r.record) { const tag = this.tag(left + 130, sy, 'newRecord', 0xffe040); this.root.add(tag); } } });
-    // a new ability
-    const ax = cx + 205;
+    // a new ability (portrait: under the score)
+    const ax = P ? cx : cx + 205, low = P ? 318 : 0;
     if (r.ability) {
-      const ay = top + (r.picks > 0 ? 284 : 300);
+      const ay = top + (r.picks > 0 ? 284 : 300) + low;
       const g = s.add.graphics();
       g.fillStyle(0x1a0a30, 0.9).fillRoundedRect(ax - 140, ay - 104, 280, 228, 10).lineStyle(2, MAGENTA, 1).strokeRoundedRect(ax - 140, ay - 104, 280, 228, 10);
       this.root.add(g);
@@ -746,17 +825,17 @@ export class ResultScreen extends Panel {
     }
     // the implant earned in the level: picked here, never mid-level
     if (r.picks > 0 && this.onPick) {
-      let by0 = top + 470;
+      let by0 = top + 470 + low;
       if (!r.ability) {
         const g = s.add.graphics();
-        g.fillStyle(0x1a0a30, 0.9).fillRoundedRect(ax - 140, top + 196, 280, 228, 10).lineStyle(2, VIOLET, 1).strokeRoundedRect(ax - 140, top + 196, 280, 228, 10);
+        g.fillStyle(0x1a0a30, 0.9).fillRoundedRect(ax - 140, top + 196 + low, 280, 228, 10).lineStyle(2, VIOLET, 1).strokeRoundedRect(ax - 140, top + 196 + low, 280, 228, 10);
         this.root.add(g);
-        const ic = iconImg(s, ax, top + 280, 'chip', 84);
+        const ic = iconImg(s, ax, top + 280 + low, 'chip', 84);
         this.root.add(ic);
         s.tweens.add({ targets: ic, scale: ic.scale * 1.12, duration: 560, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        this.root.add(fitWidth(labelAt(s, ax, top + 222, t('implantNote'), S_NAME), 250));
-        by0 = top + 378;
-      } else this.root.add(fitWidth(labelAt(s, ax, top + 428, t('implantNote'), P_NAME), 250));
+        this.root.add(fitWidth(labelAt(s, ax, top + 222 + low, t('implantNote'), S_NAME), 250));
+        by0 = top + 378 + low;
+      } else this.root.add(fitWidth(labelAt(s, ax, top + 428 + low, t('implantNote'), P_NAME), 250));
       this.pickSpot = { x: ax, y: by0 };
       const pick = new KitButton(s, ax, by0, { w: 260, h: 54, color: MAGENTA, label: t('pickImplant'), style: S_LATER, sfx: null }, () => { if (this.closed || !this.pickBtn) return; this.host.sfx('pick', 0.4); this.onPick?.(); });
       this.pickBtn = pick;
@@ -765,13 +844,14 @@ export class ResultScreen extends Panel {
       s.tweens.add({ targets: pick, scale: 1.05, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     const by = top + RES_H - 52;
-    const retry = new KitButton(s, cx - 260, by, { w: 200, h: 64, color: CYAN, label: t('retry'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.close(); this.onRetry(); });
-    const map = new KitButton(s, cx - 40, by, { w: 200, h: 64, color: CYAN, label: t('toMap'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.close(); this.onMap(); });
-    const next = new KitButton(s, cx + 220, by, { w: 260, h: 72, color: MAGENTA, label: t('next'), style: S_BTN, sfx: null }, () => { this.host.sfx('start', 0.5); this.close(); this.onNext(); });
+    const at: [number, number][] = P ? [[cx - 115, by], [cx + 115, by], [cx, by - 82]] : [[cx - 260, by], [cx - 40, by], [cx + 220, by]];
+    const retry = new KitButton(s, at[0][0], at[0][1], { w: 200, h: 64, color: CYAN, label: t('retry'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.close(); this.onRetry(); });
+    const map = new KitButton(s, at[1][0], at[1][1], { w: 200, h: 64, color: CYAN, label: t('toMap'), style: S_BTN_S, sfx: null }, () => { this.host.sfx('pick', 0.4); this.close(); this.onMap(); });
+    const next = new KitButton(s, at[2][0], at[2][1], { w: 260, h: 72, color: MAGENTA, label: t('next'), style: S_BTN, sfx: null }, () => { this.host.sfx('start', 0.5); this.close(); this.onNext(); });
     this.root.add([retry, map, next]);
-    this.addFocus(retry, cx - 260, by);
-    this.addFocus(map, cx - 40, by);
-    this.addFocus(next, cx + 220, by);
+    this.addFocus(retry, at[0][0], at[0][1]);
+    this.addFocus(map, at[1][0], at[1][1]);
+    this.addFocus(next, at[2][0], at[2][1]);
     this.fi = this.focus.findIndex((f) => f.btn === next);
     this.showFocus();
     card.setScale(0.9);
@@ -828,7 +908,7 @@ export class ResultScreen extends Panel {
 export class EndCard extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, campaign: boolean, score: number, private onGo: () => void) {
     super(scene, host, { dim: 0.45 });
-    const s = scene, cx = 640, cy = 360, top = cy - END_H / 2;
+    const END_W = endW(), s = scene, cx = scene.scale.width / 2, cy = scene.scale.height / 2, top = cy - END_H / 2;
     const card = themeCard(s, cx, cy, END_W, END_H);
     this.root.add(card);
     this.root.add(iconImg(s, cx, top + 70, campaign ? 'star' : 'boss', 80));
@@ -854,28 +934,32 @@ export class EndCard extends Panel {
  */
 export class MovesScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, abilities: AbilityId[], ranks: Ranks, private onDone: () => void) {
-    super(scene, host, { board: [MOVES_W, MOVES_H, 640, 366], title: t('moves'), titleY: 64, titleW: 520, dim: 0.72 });
+    // landscape: two columns, BACK top right; portrait: one list, BACK under it
+    const P = port(), [BW, BH] = movesBoard(), cx = scene.scale.width / 2, by = P ? scene.scale.height / 2 : 366;
+    super(scene, host, { board: [BW, BH, cx, by], title: t('moves'), titleY: P ? by - BH / 2 + 46 : 64, titleW: 520, dim: 0.72 });
     const s = scene;
-    const sub = new Para(s, 640, 98, t('movesSub'), S_SUB, 900, 0.5, 23);
+    const sub = new Para(s, cx, P ? by - BH / 2 + 78 : 98, t('movesSub'), S_SUB, P ? 620 : 900, 0.5, 23);
     this.root.add(sub);
     const g = s.add.graphics();
     this.root.add(g);
-    const per = Math.ceil(MOVES.length / 2);
+    const per = P ? MOVES.length : Math.ceil(MOVES.length / 2);
+    const rowStep = P ? 76 + 6 : MROW_H + 8, y0 = P ? sub.y + sub.textHeight + 54 : 172;
     MOVES.forEach((m, i) => {
       const col = i < per ? 0 : 1, row = col ? i - per : i;
-      const x = 340 + col * 600, y = 172 + row * (MROW_H + 8);
+      const x = P ? cx : 340 + col * 600, y = y0 + row * rowStep;
       this.row(g, m, x, y, moveOpen(m.id, abilities, ranks));
     });
-    const back = new KitButton(s, 1110, 64, { w: 200, h: 60, color: CYAN, label: t('back'), style: S_BTN_S, sfx: null }, () => this.done());
+    const [bx, bby] = P ? [cx, by + BH / 2 - 50] : [1110, 64];
+    const back = new KitButton(s, bx, bby, { w: 200, h: 60, color: CYAN, label: t('back'), style: S_BTN_S, sfx: null }, () => this.done());
     this.root.add(back);
-    this.addFocus(back, 1110, 64);
+    this.addFocus(back, bx, bby);
     this.fi = host.touch ? -1 : 0;
     this.showFocus();
-    if (!host.touch) this.root.add(labelAt(s, 1222, 666, t('movesKeys'), S_KEYS, 1));
+    if (!host.touch) this.root.add(P ? labelAt(s, cx, by + BH / 2 + 18, t('movesKeys'), S_KEYS) : labelAt(s, 1222, 666, t('movesKeys'), S_KEYS, 1));
   }
 
   private row(g: Phaser.GameObjects.Graphics, m: MoveDef, x: number, y: number, open: boolean): void {
-    const s = this.scene, L = x - MROW_W / 2;
+    const s = this.scene, MROW_W = mrowW(), MROW_H = port() ? 76 : 80, L = x - MROW_W / 2;
     g.fillStyle(open ? 0x140a2a : 0x0c0818, 0.92).fillRect(L, y - MROW_H / 2, MROW_W, MROW_H);
     g.lineStyle(1.5, open ? CYAN : STEEL, open ? 0.7 : 0.35).strokeRect(L, y - MROW_H / 2, MROW_W, MROW_H);
     g.fillStyle(open ? MAGENTA : STEEL, open ? 1 : 0.5).fillRect(L, y - MROW_H / 2, 4, MROW_H);
@@ -934,6 +1018,7 @@ export function pauseSides(scene: Phaser.Scene, o: PauseInfo): Phaser.GameObject
   // desktop: the core's key strip runs along the bottom of the pause (two lines, from y 590), so
   // the cards are shorter and their rows closer
   const keys = keyHelpShown(scene);
+  if (port()) return pauseBelow(scene, o, keys);
   const H = keys ? PSIDE_H_KEYS : PSIDE_H, y = keys ? 104 + H / 2 : 400, moveStep = keys ? 26 : 30;
   const root = scene.add.container(0, 0).setDepth(5);
   const lx = 180, rx = 1100, top = y - H / 2;
@@ -976,6 +1061,53 @@ export function pauseSides(scene: Phaser.Scene, o: PauseInfo): Phaser.GameObject
   root.add(new FmtLine(scene, rx - 102, yy, P_NAME, 0).set('objChips', { n: o.chips }));
   root.add(iconImg(scene, rx + 18, yy, 'clock', 28));
   root.add(new FmtLine(scene, rx + 36, yy, P_NAME, 0).set('objTime', { t: clock(o.time) }));
+  root.setAlpha(0);
+  scene.tweens.add({ targets: root, alpha: 1, duration: 160 });
+  return root;
+}
+
+/**
+ * Portrait: two short cards side by side under the pause card: the implants (PICK IMPLANT while one
+ * is banked) and the level's chips and time with MOVES. A desktop forced into portrait has the key
+ * strip there instead: then only the keys (M, I) open them.
+ */
+function pauseBelow(scene: Phaser.Scene, o: PauseInfo, keys: boolean): Phaser.GameObjects.Container {
+  const root = scene.add.container(0, 0).setDepth(5);
+  if (o.picks > 0) keyOn(scene, 'keydown-I', o.pick);
+  keyOn(scene, 'keydown-M', o.moves);
+  if (keys) return root;
+  const { width, height } = scene.scale, W = PSIDE_PORT_W, H = PSIDE_PORT_H;
+  const y = height - H / 2 - 14, top = y - H / 2;
+  const lx = width / 2 - W / 2 - 8, rx = width / 2 + W / 2 + 8;
+  root.add(themeCard(scene, lx, y, W, H));
+  root.add(labelAt(scene, lx, top + 30, t('yourChips'), P_HEAD));
+  const cards = o.cards;
+  if (!cards.length) root.add(new Para(scene, lx, top + 60, t('noChips'), P_NAME, W - 50, 0.5, 21));
+  const room = o.picks > 0 ? 2 : 4;
+  cards.slice(0, room).forEach((id, i) => {
+    const x = lx - W / 2 + 36, yy = top + 68 + i * 34;
+    const def = CARD[id];
+    const g = scene.add.graphics();
+    g.fillStyle(RARITY_COLOR[def.rarity].glow, 0.5).fillCircle(x, yy, 14).lineStyle(2, RARITY_COLOR[def.rarity].frame, 1).strokeCircle(x, yy, 14);
+    root.add(g);
+    root.add(iconImg(scene, x, yy, def.icon, 22));
+    root.add(fitWidth(labelAt(scene, x + 24, yy, t('k_' + id), P_NAME, 0), W - 80));
+  });
+  if (cards.length > room) root.add(new GlyphText(scene, lx, top + 68 + room * 34, '+' + (cards.length - room), S_PRICE, 0.5).setScale(0.8));
+  if (o.picks > 0) {
+    const pick = new KitButton(scene, lx, top + H - 40, { w: 260, h: 54, color: MAGENTA, label: t('pickImplant'), style: S_LATER, sfx: null }, () => o.pick());
+    root.add(pick);
+    scene.tweens.add({ targets: pick, scale: 1.05, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+  root.add(themeCard(scene, rx, y, W, H));
+  root.add(labelAt(scene, rx, top + 30, t('moves'), P_HEAD));
+  const open = MOVES.filter((m) => moveOpen(m.id, o.abilities, o.ranks)).length;
+  root.add(new GlyphText(scene, rx, top + 70, `${open}/${MOVES.length}`, S_PRICE, 0.5));
+  root.add(iconImg(scene, rx - 120, top + 112, 'chip', 26));
+  root.add(new FmtLine(scene, rx - 102, top + 112, P_NAME, 0).set('objChips', { n: o.chips }));
+  root.add(iconImg(scene, rx + 18, top + 112, 'clock', 26));
+  root.add(new FmtLine(scene, rx + 36, top + 112, P_NAME, 0).set('objTime', { t: clock(o.time) }));
+  root.add(new KitButton(scene, rx, top + H - 40, { w: 240, h: 52, color: CYAN, label: t('moves'), style: S_LATER, sfx: null }, () => o.moves()));
   root.setAlpha(0);
   scene.tweens.add({ targets: root, alpha: 1, duration: 160 });
   return root;

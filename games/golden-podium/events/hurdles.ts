@@ -9,6 +9,7 @@ import { box, mesh } from '../look';
 import { LANE_W } from '../stadium';
 import type { EventId } from '../scoring';
 import type { PadButton } from '../pad';
+import { L } from '../layout';
 
 export const HURDLES_TUNE = {
   // window: the part of the flight in which the hurdle may pass under the athlete
@@ -45,8 +46,8 @@ export class Hurdles extends Sprint {
 
   buttons(): PadButton[] {
     return [
-      { id: 'RUN', label: t('b_run'), x: 150, y: 590, color: 0x22c3b5, keys: ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'] },
-      { id: 'J', label: t('b_jump'), x: 1130, y: 590, color: 0xff6b4a, keys: ['Space', 'ArrowUp', 'KeyW', 'Enter'] },
+      { id: 'RUN', label: t('b_run'), x: L().padL, y: L().padY, color: 0x22c3b5, keys: ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'] },
+      { id: 'J', label: t('b_jump'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['Space', 'ArrowUp', 'KeyW', 'Enter'] },
     ];
   }
 

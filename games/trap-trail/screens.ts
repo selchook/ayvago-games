@@ -26,6 +26,14 @@ export const OVERLAY_DEPTH = 9400;
 
 const MAP_W = 620, MAP_H = 610, MAP_X = 340, MAP_Y = 395;
 const SHOP_W = 1060, SHOP_H = 600, SHOP_Y = 404, TILE_W = 498, TILE_H = 122;
+// The game is adaptive (landscape 1280 × 720 on desktops and tablets, portrait 720 × 1280 on
+// phones). Portrait: the map board stands at the bottom under the turning stage, the shop is one
+// tall board with its six tiles in a column.
+const port = (s: Phaser.Scene): boolean => s.scale.height > s.scale.width;
+/** The map board's centre in this orientation. */
+const mapAt = (s: Phaser.Scene): { x: number; y: number } => (port(s) ? { x: s.scale.width / 2, y: s.scale.height - 24 - MAP_H / 2 } : { x: MAP_X, y: MAP_Y });
+/** Portrait shop: the board under the pause button's corner, the tiles in one column. */
+const PSHOP_W = 680, PSHOP_H = 1090, PSHOP_Y = 124 + PSHOP_H / 2, PSUB_W = 600;
 export const SUM_W = 640, SUM_H = 560;
 export const SCREEN_CARDS = [{ w: SUM_W, h: SUM_H }];
 
@@ -54,10 +62,10 @@ const BTN_SIZES: [number, number, number, boolean][] = [[210, 66, ORANGE, true],
 
 export function prebakeScreens(scene: Phaser.Scene): void {
   makeArt(scene);
-  for (const [w, h] of [[MAP_W, MAP_H], [SHOP_W, SHOP_H]]) skinTexture(scene, 'board', w, h);
+  for (const [w, h] of [[MAP_W, MAP_H], port(scene) ? [PSHOP_W, PSHOP_H] : [SHOP_W, SHOP_H]]) skinTexture(scene, 'board', w, h);
   for (const c of SCREEN_CARDS) themeCard(scene, 0, 0, c.w, c.h).destroy();
   for (const k of ['mapTitle', 'shopTitle', 'sumTitle']) labelTexture(scene, t(k), S_TITLE);
-  bakePara(scene, t('shopSub'), S_SUB, 760);
+  bakePara(scene, t('shopSub'), S_SUB, port(scene) ? PSUB_W : 760);
   for (const [w, h, c, off] of BTN_SIZES) bakeButton(scene, 'button', w, h, c, off, true);
   bakeButton(scene, 'round', 76, 76, ORANGE, true, true);
   bakeButton(scene, 'round', 76, 76, BLUE, true, true);
@@ -239,10 +247,16 @@ export class MapScreen extends Panel {
   private stageLayer: Phaser.GameObjects.Container;
   private info: Phaser.GameObjects.Container;
   private playBtn: KitButton;
+  /** The board's centre (mapAt). */
+  private mx = MAP_X;
+  private my = MAP_Y;
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, sel: number, private runScore: number, private act: MapActions) {
-    super(scene, host, { board: [MAP_W, MAP_H, MAP_X, MAP_Y], title: t('mapTitle'), titleX: MAP_X, titleY: MAP_Y - MAP_H / 2 + 68, dim: 0 });
+    const at = mapAt(scene);
+    super(scene, host, { board: [MAP_W, MAP_H, at.x, at.y], title: t('mapTitle'), titleX: at.x, titleY: at.y - MAP_H / 2 + 68, dim: 0 });
     const s = scene;
+    this.mx = at.x; this.my = at.y;
+    const MAP_X = this.mx, MAP_Y = this.my;
     this.sel = sel;
     const top = MAP_Y - MAP_H / 2;
     // purse and run score
@@ -294,6 +308,7 @@ export class MapScreen extends Panel {
 
   private drawStages(): void {
     const s = this.scene, L = this.stageLayer;
+    const MAP_X = this.mx, MAP_Y = this.my;
     L.removeAll(true);
     this.pins = [];
     const top = MAP_Y - MAP_H / 2;
@@ -323,6 +338,7 @@ export class MapScreen extends Panel {
 
   private drawInfo(): void {
     const s = this.scene, I = this.info, n = this.sel;
+    const MAP_X = this.mx, MAP_Y = this.my;
     I.removeAll(true);
     const top = MAP_Y - MAP_H / 2;
     const y = top + 452;
@@ -409,16 +425,18 @@ export class ShopScreen extends Panel {
   private tiles = new Map<UpgradeId, Phaser.GameObjects.Container>();
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, private onBuy: (u: UpgradeId) => void, private onBack: () => void) {
-    super(scene, host, { board: [SHOP_W, SHOP_H, scene.scale.width / 2, SHOP_Y], title: t('shopTitle'), titleY: SHOP_Y - SHOP_H / 2 + 72, dim: 0.5 });
+    const P = port(scene), BW = P ? PSHOP_W : SHOP_W, BH = P ? PSHOP_H : SHOP_H, BY = P ? PSHOP_Y : SHOP_Y;
+    super(scene, host, { board: [BW, BH, scene.scale.width / 2, BY], title: t('shopTitle'), titleY: BY - BH / 2 + 72, dim: 0.5 });
     const s = scene, W = s.scale.width;
-    const top = SHOP_Y - SHOP_H / 2;
-    this.content.add(new Para(s, W / 2, top + 106, t('shopSub'), S_SUB, 760, 0.5, 21));
-    const px = W / 2 + SHOP_W / 2 - 190, py = top + 72;
+    const top = BY - BH / 2;
+    // portrait: the purse under the title (the title takes the board's width)
+    this.content.add(new Para(s, W / 2, top + 106, t('shopSub'), S_SUB, P ? PSUB_W : 760, 0.5, 21));
+    const px = P ? W / 2 - 40 : W / 2 + SHOP_W / 2 - 190, py = P ? top + 170 : top + 72;
     this.content.add(iconAt(s, px, py, 'coin', 44));
     this.purse = new GlyphText(s, px + 26, py, String(meta.coins), S_PURSE, 0);
     this.content.add(this.purse);
     UPGRADE_IDS.forEach((u, i) => this.tile(u, i));
-    this.button(W / 2, SHOP_Y + SHOP_H / 2 - 50, 200, 58, BLUE, t('cont'), () => { this.close(); onBack(); }, { size: 'S' });
+    this.button(W / 2, BY + BH / 2 - 50, 200, 58, BLUE, t('cont'), () => { this.close(); onBack(); }, { size: 'S' });
     this.fi = this.focus.length - 1;
     this.showFocus();
   }
@@ -427,7 +445,9 @@ export class ShopScreen extends Panel {
 
   private tile(u: UpgradeId, i: number): void {
     const s = this.scene, W = s.scale.width;
-    const x = W / 2 + (i % 2 ? 1 : -1) * (TILE_W / 2 + 8), y = SHOP_Y - SHOP_H / 2 + 196 + Math.floor(i / 2) * (TILE_H + 12);
+    const P = port(s);
+    const x = P ? W / 2 : W / 2 + (i % 2 ? 1 : -1) * (TILE_W / 2 + 8);
+    const y = P ? PSHOP_Y - PSHOP_H / 2 + 250 + i * (TILE_H + 12) : SHOP_Y - SHOP_H / 2 + 196 + Math.floor(i / 2) * (TILE_H + 12);
     this.tiles.get(u)?.destroy();
     const c = s.add.container(x, y);
     const r = this.meta.ranks[u], def = UPGRADE[u], max = def.prices.length;

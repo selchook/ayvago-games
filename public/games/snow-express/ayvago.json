@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/snow-express/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/snow-express/ayvago/card-1280x720.webp",
       "tr": "/games/snow-express/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/snow-express/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/snow-express/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/snow-express/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/snow-express/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/snow-express/ayvago/logo-en.png",
       "tr": "/games/snow-express/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.3"
+  "version": "1.0.4"
 }

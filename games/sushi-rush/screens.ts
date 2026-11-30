@@ -13,7 +13,7 @@
 import Phaser from 'phaser';
 import {
   t, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
-  labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, keyHelpShown, type LabelStyle,
+  labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, keyHelpShown, isLandscape, type LabelStyle,
 } from '@core';
 import {
   DISHES, DISH, STATION_IDS, CHEF_IDS, menuOn, type DishId, type ChefId, type StationId, type DishDef,
@@ -52,10 +52,28 @@ const SIDE_X = 186, SIDE_PARA = 300;
 /** The chef board's centre x. */
 const CHEF_X = 990;
 
-/** Every card size the screens use (declared in the theme, painted ahead). */
-export const SCREEN_CARDS = [
-  { w: UP_W, h: UP_H }, { w: REC_W, h: REC_H }, { w: CT_W, h: CT_H }, { w: CHEF_ROW_W, h: CHEF_ROW_H }, { w: DAY_W, h: DAY_H }, { w: PSIDE_W, h: PSIDE_H }, { w: PSIDE_W, h: PSIDE_KEYS_H },
-];
+// The game is adaptive: landscape 1280 × 720 on desktops and tablets, portrait 720 × 1280 on
+// phones. The screens above were drawn for landscape; portrait stacks them: one tall board under
+// the pause button's corner, the tiles in two columns, the draft's cards two over one, the chef
+// board under the live chef, and today's menu on a card over the dining floor during the day.
+const port = (s: Phaser.Scene): boolean => s.scale.height > s.scale.width;
+/** Portrait: the tall board (shop, recipes, cards, draft), its top edge, the title's line. */
+const PBOARD_W = 660, PBOARD_H = 1110, PBOARD_TOP = 120;
+const PTITLE_Y = PBOARD_TOP + 56;
+/** Portrait: the shop's and the recipes' tiles are a little smaller (two columns). */
+const P_UP_K = 0.88, P_REC_K = 0.92;
+/** Portrait: power cards per page in the card list (two columns of five). */
+const P_PER_PAGE = 10;
+/** Portrait: today's menu over the dining floor (Play), short (up to three rows) or tall. */
+export const FLOOR_W = 680, FLOOR_H = [250, 440] as const;
+
+/** Every card size the screens use (declared in the theme, painted ahead): the run's orientation's. */
+export function screenCards(): { w: number; h: number }[] {
+  const all = [{ w: UP_W, h: UP_H }, { w: REC_W, h: REC_H }, { w: CT_W, h: CT_H }, { w: CHEF_ROW_W, h: CHEF_ROW_H }, { w: DAY_W, h: DAY_H }];
+  return isLandscape()
+    ? [...all, { w: PSIDE_W, h: PSIDE_H }, { w: PSIDE_W, h: PSIDE_KEYS_H }]
+    : [...all, ...FLOOR_H.map((h) => ({ w: FLOOR_W, h }))];
+}
 /** The menu row's buttons (RECIPES, CARDS): painted ahead. */
 export const MENU_ROW_W = 196, MENU_ROW_H = 84;
 export const MENU_ROW_PIECES = [{ kind: 'button' as const, w: MENU_ROW_W, h: MENU_ROW_H }];
@@ -102,10 +120,11 @@ export const dishIcon = (d: DishId): string => DISH[d].model;
 /** Paints, in the current language, everything the inner screens show (Boot, under the intro). */
 export function prebakeScreens(scene: Phaser.Scene): void {
   makeArt(scene);
-  for (const [w, h] of [[BOARD_W, BOARD_H], [SHOP_W, SHOP_H], [CHEF_BOARD_W, CHEF_BOARD_H], [1000, 640]]) skinTexture(scene, 'board', w, h);
-  for (const c of SCREEN_CARDS) themeCard(scene, 0, 0, c.w, c.h).destroy();
+  const boards = port(scene) ? [[PBOARD_W, PBOARD_H], [CHEF_BOARD_W, CHEF_BOARD_H]] : [[BOARD_W, BOARD_H], [SHOP_W, SHOP_H], [CHEF_BOARD_W, CHEF_BOARD_H], [1000, 640]];
+  for (const [w, h] of boards) skinTexture(scene, 'board', w, h);
+  for (const c of screenCards()) themeCard(scene, 0, 0, c.w, c.h).destroy();
   for (const k of ['chefTitle', 'draftTitle', 'shopTitle', 'recipesTitle', 'cardsTitle']) labelTexture(scene, t(k), S_TITLE);
-  for (const k of ['chefSub', 'draftSub', 'shopSub', 'recipesSub', 'cardsSub']) { bakePara(scene, t(k), S_SUB, 620); bakePara(scene, t(k), S_SUB, SIDE_PARA); }
+  for (const k of ['chefSub', 'draftSub', 'shopSub', 'recipesSub', 'cardsSub']) { bakePara(scene, t(k), S_SUB, 620); bakePara(scene, t(k), S_SUB, SIDE_PARA); bakePara(scene, t(k), S_SUB, PBOARD_W - 80); }
   for (const [w, h, col, off] of [[300, 76, RED, false], [240, 70, WOOD, true], [200, 64, RED, false], [124, 50, GREEN, true], [80, 64, WOOD, false], [MENU_ROW_W, MENU_ROW_H, WOOD, false]] as [number, number, number, boolean][]) bakeButton(scene, 'button', w, h, col, off);
   bakeButton(scene, 'plate', CHEF_ROW_W, CHEF_ROW_H, WOOD, false, true);
   bakeButton(scene, 'plate', CARD_W, CARD_H, WOOD);
@@ -317,10 +336,12 @@ export class ChefScreen extends Panel {
   private rows: KitButton[] = [];
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private chef: ChefId, private onPick: (c: ChefId) => void, private onDone: (c: ChefId) => void) {
-    super(scene, host, { board: [CHEF_BOARD_W, CHEF_BOARD_H, CHEF_X, 400], title: t('chefTitle'), titleX: CHEF_X, titleY: 140, titleW: CHEF_BOARD_W - 50, sub: t('chefSub'), subW: CHEF_BOARD_W - 60, dim: 0.12 });
-    const x = CHEF_X;
+    // landscape: right of the live chef; portrait: under him, over the dining floor
+    const P = port(scene), X = P ? scene.scale.width / 2 : CHEF_X, dy = P ? scene.scale.height - 420 - 400 : 0;
+    super(scene, host, { board: [CHEF_BOARD_W, CHEF_BOARD_H, X, 400 + dy], title: t('chefTitle'), titleX: X, titleY: 140 + dy, titleW: CHEF_BOARD_W - 50, sub: t('chefSub'), subW: CHEF_BOARD_W - 60, dim: 0.12 });
+    const x = X;
     CHEF_IDS.forEach((c, i) => {
-      const y = 232 + i * (CHEF_ROW_H + 8);
+      const y = 232 + dy + i * (CHEF_ROW_H + 8);
       const b = new KitButton(scene, x, y, { w: CHEF_ROW_W, h: CHEF_ROW_H, kind: 'plate', color: WOOD, on: c === this.chef, sfx: null }, () => this.select(c));
       b.addContent(iconImg(scene, -CHEF_ROW_W / 2 + 46, 0, 'chef-' + c, 68));
       b.addContent(labelAt(scene, -CHEF_ROW_W / 2 + 92, -12, t('c_' + c), V_NAME, 0));
@@ -329,9 +350,9 @@ export class ChefScreen extends Panel {
       this.rows.push(b);
       this.addFocus(b, x, y);
     });
-    const go = new KitButton(scene, x, 652, { w: 300, h: 76, color: RED, label: t('start'), style: S_BTN, sfx: null }, () => this.finish());
+    const go = new KitButton(scene, x, 652 + dy, { w: 300, h: 76, color: RED, label: t('start'), style: S_BTN, sfx: null }, () => this.finish());
     this.root.add(go);
-    this.addFocus(go, x, 652);
+    this.addFocus(go, x, 652 + dy);
     this.fi = this.host.touch ? -1 : CHEF_IDS.length;
     this.showFocus();
   }
@@ -366,7 +387,7 @@ export class ChefScreen extends Panel {
 export class DayScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, day: number, goal: number, vip: boolean, coach: boolean, private onGo: () => void) {
     super(scene, host, { dim: 0.42 });
-    const s = scene, cx = 640, cy = 360, top = cy - DAY_H / 2;
+    const s = scene, cx = s.scale.width / 2, cy = s.scale.height / 2, top = cy - DAY_H / 2;
     const card = themeCard(s, cx, cy, DAY_W, DAY_H);
     this.root.add(card);
     this.root.add(new FmtLine(s, cx, top + 58, V_HEAD).set('dayN', { n: day }));
@@ -450,21 +471,35 @@ export class DraftScreen extends Panel {
   private picked = false;
   private reroll!: KitButton;
   private y = 370;
+  /** Where each card sits: side by side (landscape) or two over one (portrait). */
+  private spot(i: number): { x: number; y: number } {
+    const W = this.scene.scale.width;
+    if (!port(this.scene)) return { x: 640 + (i - 1) * (CARD_W + 36), y: this.y };
+    return i < 2 ? { x: W / 2 + (i - 0.5) * (CARD_W + 24), y: 470 } : { x: W / 2, y: 470 + CARD_H + 16 };
+  }
+  /** The middle the picked card flies to. */
+  private get mid(): { x: number; y: number } {
+    return port(this.scene) ? { x: this.scene.scale.width / 2, y: 640 } : { x: 640, y: this.y };
+  }
+  /** The reroll button's line (under the cards). */
+  private get rerollY(): number { return port(this.scene) ? 470 + CARD_H * 1.5 + 16 + 52 : this.y + CARD_H / 2 + 52; }
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private offer: CardId[], private dealAgain: () => CardId[], private onPick: (id: CardId) => void) {
-    super(scene, host, { board: [1000, 640], title: t('draftTitle'), titleY: 82, sub: t('draftSub'), dim: 0.55 });
+    super(scene, host, port(scene)
+      ? { board: [PBOARD_W, PBOARD_H, undefined, PBOARD_TOP + PBOARD_H / 2], title: t('draftTitle'), titleY: PTITLE_Y, sub: t('draftSub'), subW: PBOARD_W - 80, dim: 0.55 }
+      : { board: [1000, 640], title: t('draftTitle'), titleY: 82, sub: t('draftSub'), dim: 0.55 });
     this.glow = scene.add.image(0, 0, CARD_GLOW).setVisible(false);
     this.root.add(this.glow);
     this.deal(false);
   }
 
   private deal(again: boolean): void {
-    const s = this.scene, x0 = 640, y = this.y;
+    const s = this.scene, x0 = this.scene.scale.width / 2, ry = this.rerollY;
     for (const f of this.faces) f.c.destroy();
     this.faces = [];
     this.focus = [];
     this.offer.forEach((id, i) => {
-      const x = x0 + (i - 1) * (CARD_W + 36);
+      const { x, y } = this.spot(i);
       const c = cardFace(s, x, y, id);
       const hit = new KitButton(s, 0, 0, { w: CARD_W, h: CARD_H, kind: 'plate', color: WOOD, sfx: null }, () => this.take(i));
       hit.face.setAlpha(0.001);
@@ -478,7 +513,7 @@ export class DraftScreen extends Panel {
       if (CARD[id].rarity === 'legendary') s.time.delayedCall(300 + i * 110, () => { if (!this.closed) this.host.sfx('fanfare', 0.35); });
     });
     if (!this.reroll) {
-      this.reroll = new KitButton(s, x0, y + CARD_H / 2 + 52, { w: 240, h: 70, color: WOOD, label: t('reroll'), style: S_BTN_S, tapWhenOff: true, sfx: null }, () => {
+      this.reroll = new KitButton(s, x0, ry, { w: 240, h: 70, color: WOOD, label: t('reroll'), style: S_BTN_S, tapWhenOff: true, sfx: null }, () => {
         if (this.rerolled || this.picked) { this.deny(this.reroll, 'maxed'); return; }
         this.rerolled = true;
         this.offer = this.dealAgain();
@@ -487,9 +522,9 @@ export class DraftScreen extends Panel {
         this.deal(true);
       });
       this.root.add(this.reroll);
-      if (!this.host.touch) this.root.add(labelAt(s, x0, y + CARD_H / 2 + 104, t('draftKeys'), S_KEYS));
+      if (!this.host.touch) this.root.add(labelAt(s, x0, ry + 52, t('draftKeys'), S_KEYS));
     }
-    this.addFocus(this.reroll, x0, y + CARD_H / 2 + 52);
+    this.addFocus(this.reroll, x0, ry);
     this.fi = this.host.touch ? -1 : 1;
     this.showGlow();
     this.host.sfx(again ? 'card' : 'deal', 0.45);
@@ -522,8 +557,9 @@ export class DraftScreen extends Panel {
     const s = this.scene;
     this.faces.forEach((o, k) => { if (k !== i) s.tweens.add({ targets: o.c, y: o.c.y + 60, alpha: 0, duration: 260 }); });
     this.glow.setVisible(true).setPosition(f.c.x, f.c.y);
-    s.tweens.add({ targets: [f.c, this.glow], x: 640, y: this.y, scale: 1.12, duration: 320, ease: 'Back.easeOut' });
-    s.time.delayedCall(330, () => { if (!this.closed) this.sparkle(640, this.y, [RARITY_COLOR[rar].glow, 0xffffff, 0xffd23f], 40); });
+    const m = this.mid;
+    s.tweens.add({ targets: [f.c, this.glow], x: m.x, y: m.y, scale: 1.12, duration: 320, ease: 'Back.easeOut' });
+    s.time.delayedCall(330, () => { if (!this.closed) this.sparkle(m.x, m.y, [RARITY_COLOR[rar].glow, 0xffffff, 0xffd23f], 40); });
     s.time.delayedCall(900, () => { this.close(); this.onPick(f.id); });
   }
 }
@@ -536,7 +572,7 @@ export interface DaySummary { day: number; coins: number; goal: number; tips: nu
 export class SummaryScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, sum: DaySummary, private onGo: () => void) {
     super(scene, host, { dim: 0.5 });
-    const s = scene, cx = 640, cy = 360, top = cy - DAY_H / 2;
+    const s = scene, cx = s.scale.width / 2, cy = s.scale.height / 2, top = cy - DAY_H / 2;
     const card = themeCard(s, cx, cy, DAY_W, DAY_H);
     this.root.add(card);
     this.root.add(new FmtLine(s, cx, top + 60, V_HEAD).set('sumTitle', { n: sum.day }));
@@ -582,15 +618,21 @@ export class ShopScreen extends Panel {
   private purse!: GlyphText;
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, private day: number, private onBuy: (u: UpgradeId) => void, private onDone: () => void) {
-    super(scene, host, { board: [SHOP_W, SHOP_H, 640, 404], title: t('shopTitle'), titleX: SIDE_X, titleY: 150, titleW: 320, sub: t('shopSub'), subW: SIDE_PARA, dim: 0.5 });
+    // landscape: a column (title, purse, NEXT DAY) left of the tiles; portrait: all in one column
+    const P = port(scene), W = scene.scale.width;
+    super(scene, host, P
+      ? { board: [PBOARD_W, PBOARD_H, undefined, PBOARD_TOP + PBOARD_H / 2], title: t('shopTitle'), titleY: PTITLE_Y, sub: t('shopSub'), subW: PBOARD_W - 80, dim: 0.5 }
+      : { board: [SHOP_W, SHOP_H, 640, 404], title: t('shopTitle'), titleX: SIDE_X, titleY: 150, titleW: 320, sub: t('shopSub'), subW: SIDE_PARA, dim: 0.5 });
     const s = scene;
-    this.root.add(iconImg(s, SIDE_X - 56, 330, 'p-coin', 52));
-    this.purse = new GlyphText(s, SIDE_X - 22, 332, String(meta.coins), S_PURSE, 0);
+    const px = P ? W / 2 - 30 : SIDE_X, py = P ? PTITLE_Y + 104 : 332;
+    this.root.add(iconImg(s, px - 56, py - 2, 'p-coin', 52));
+    this.purse = new GlyphText(s, px - 22, py, String(meta.coins), S_PURSE, 0);
     this.root.add(this.purse);
     this.build();
-    const go = new KitButton(s, SIDE_X, 620, { w: 300, h: 76, color: RED, label: t('nextDay'), style: S_BTN, sfx: null }, () => this.finish());
+    const gx = P ? W / 2 : SIDE_X, gy = P ? PBOARD_TOP + PBOARD_H - 66 : 620;
+    const go = new KitButton(s, gx, gy, { w: 300, h: 76, color: RED, label: t('nextDay'), style: S_BTN, sfx: null }, () => this.finish());
     this.root.add(go);
-    this.addFocus(go, SIDE_X, 620);
+    this.addFocus(go, gx, gy);
     this.fi = this.host.touch ? -1 : this.focus.length - 1;
     this.showFocus();
   }
@@ -601,10 +643,12 @@ export class ShopScreen extends Panel {
     const go = this.focus.find((f) => f.btn.o.label === t('nextDay'));
     this.content.removeAll(true);
     this.focus = [];
+    const P = port(s), k = P ? P_UP_K : 1;
     UPGRADE_IDS.forEach((u, i) => {
-      const col = i % 3, row = Math.floor(i / 3);
-      const x = 520 + col * (UP_W + 12), y = 210 + row * (UP_H + 8);
-      const c = s.add.container(x, y);
+      const col = i % (P ? 2 : 3), row = Math.floor(i / (P ? 2 : 3));
+      const x = P ? s.scale.width / 2 + (col - 0.5) * (UP_W * k + 10) : 520 + col * (UP_W + 12);
+      const y = P ? PTITLE_Y + 196 + row * (UP_H * k + 6) : 210 + row * (UP_H + 8);
+      const c = s.add.container(x, y).setScale(k);
       c.add(themeCard(s, 0, 0, UP_W, UP_H));
       const L = -UP_W / 2 + 20, T = -UP_H / 2;
       c.add(iconImg(s, L + 30, T + 42, UPGRADE[u].icon, 58));
@@ -635,7 +679,7 @@ export class ShopScreen extends Panel {
               this.host.sfx('buy', 0.6);
               this.onBuy(u);
               this.sparkle(x, y, [0xf4c430, 0xe8742a, 0xff8fb4], 30, true);
-              this.toast('bought', 700, 830);
+              if (P) this.toast('bought'); else this.toast('bought', 700, 830);
               this.purse.setText(String(m.coins));
               const at = this.focus.findIndex((f) => f.btn === b);
               this.fi = at;
@@ -647,7 +691,7 @@ export class ShopScreen extends Panel {
           b.setEnabled(afford);
           if (!afford) { coin.setAlpha(0.55); num.setAlpha(0.55); }
           c.add(b);
-          this.addFocus(b, x, y + UP_H / 2 - 34);
+          this.addFocus(b, x, y + (UP_H / 2 - 34) * k);
         }
       }
       this.content.add(c);
@@ -684,12 +728,16 @@ function stepsRow(s: Phaser.Scene, x: number, y: number, d: DishDef, size: numbe
 /** Every dish: picture, name, the day it joins the menu, its steps. */
 export class RecipeScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, day = 99) {
-    super(scene, host, { board: [BOARD_W, BOARD_H], title: t('recipesTitle'), titleY: 66, sub: t('recipesSub'), dim: 0.62 });
-    const s = scene;
+    const P = port(scene), W = scene.scale.width;
+    super(scene, host, P
+      ? { board: [PBOARD_W, PBOARD_H, undefined, PBOARD_TOP + PBOARD_H / 2], title: t('recipesTitle'), titleY: PTITLE_Y, sub: t('recipesSub'), subW: PBOARD_W - 80, dim: 0.62 }
+      : { board: [BOARD_W, BOARD_H], title: t('recipesTitle'), titleY: 66, sub: t('recipesSub'), dim: 0.62 });
+    const s = scene, k = P ? P_REC_K : 1;
     DISHES.forEach((d, i) => {
-      const col = i % 4, row = Math.floor(i / 4);
-      const x = 640 + (col - 1.5) * (REC_W + 8), y = 196 + row * (REC_H + 8);
-      const c = s.add.container(x, y);
+      const col = i % (P ? 2 : 4), row = Math.floor(i / (P ? 2 : 4));
+      const x = P ? W / 2 + (col - 0.5) * (REC_W * k + 8) : 640 + (col - 1.5) * (REC_W + 8);
+      const y = P ? PTITLE_Y + 120 + row * (REC_H * k + 7) : 196 + row * (REC_H + 8);
+      const c = s.add.container(x, y).setScale(k);
       c.add(themeCard(s, 0, 0, REC_W, REC_H));
       const L = -REC_W / 2 + 14, T = -REC_H / 2;
       const img = iconImg(s, L + 40, 0, dishIcon(d.id), 76);
@@ -701,10 +749,10 @@ export class RecipeScreen extends Panel {
       if (d.day > day) { img.setAlpha(0.45); }
       this.content.add(c);
     });
-    const close = new KitButton(s, 640, 690 - 14, { w: 240, h: 70, color: WOOD, label: t('close'), style: S_BTN_S }, () => this.close());
-    void close;
+    const cx = W / 2, cy = P ? PBOARD_TOP + PBOARD_H - 62 : 676;
+    const close = new KitButton(s, cx, cy, { w: 240, h: 70, color: WOOD, label: t('close'), style: S_BTN_S }, () => this.close());
     this.root.add(close);
-    this.addFocus(close, 640, 676);
+    this.addFocus(close, cx, cy);
     this.fi = 0;
     this.showFocus();
   }
@@ -715,17 +763,24 @@ export class CardListScreen extends Panel {
   private page = 0;
 
   constructor(scene: Phaser.Scene, host: ScreenHost) {
-    super(scene, host, { board: [BOARD_W, BOARD_H], title: t('cardsTitle'), titleY: 66, sub: t('cardsSub'), dim: 0.62 });
+    super(scene, host, port(scene)
+      ? { board: [PBOARD_W, PBOARD_H, undefined, PBOARD_TOP + PBOARD_H / 2], title: t('cardsTitle'), titleY: PTITLE_Y, sub: t('cardsSub'), subW: PBOARD_W - 80, dim: 0.62 }
+      : { board: [BOARD_W, BOARD_H], title: t('cardsTitle'), titleY: 66, sub: t('cardsSub'), dim: 0.62 });
     this.show();
   }
+
+  /** Cards per page: four columns of three (landscape), two of five (portrait). */
+  private get per(): number { return port(this.scene) ? P_PER_PAGE : 12; }
 
   private show(): void {
     const s = this.scene;
     this.content.removeAll(true);
     this.focus = [];
-    CARDS.slice(this.page * 12, this.page * 12 + 12).forEach((card, i) => {
-      const col = i % 4, row = Math.floor(i / 4);
-      const x = 640 + (col - 1.5) * (CT_W + 8), y = 210 + row * (CT_H + 8);
+    const P = port(s), W = s.scale.width, per = this.per;
+    CARDS.slice(this.page * per, this.page * per + per).forEach((card, i) => {
+      const col = i % (P ? 2 : 4), row = Math.floor(i / (P ? 2 : 4));
+      const x = P ? W / 2 + (col - 0.5) * (CT_W + 8) : 640 + (col - 1.5) * (CT_W + 8);
+      const y = P ? PTITLE_Y + 140 + row * (CT_H + 8) : 210 + row * (CT_H + 8);
       const c = s.add.container(x, y);
       c.add(themeCard(s, 0, 0, CT_W, CT_H));
       const L = -CT_W / 2 + 14, T = -CT_H / 2;
@@ -739,22 +794,23 @@ export class CardListScreen extends Panel {
       c.add(new Para(s, L, T + 80, t('kd_' + card.id), V_DESC, CT_W - 30, 0, 18));
       this.content.add(c);
     });
-    const pages = Math.ceil(CARDS.length / 12);
-    const prev = new KitButton(s, 450, 676, { w: 80, h: 64, color: WOOD, label: '‹', style: S_BTN }, () => this.flip(-1));
-    const close = new KitButton(s, 640, 676, { w: 240, h: 70, color: WOOD, label: t('close'), style: S_BTN_S }, () => this.close());
-    const next = new KitButton(s, 830, 676, { w: 80, h: 64, color: WOOD, label: '›', style: S_BTN }, () => this.flip(1));
+    const pages = Math.ceil(CARDS.length / per);
+    const cx = W / 2, by = P ? PBOARD_TOP + PBOARD_H - 62 : 676, dx = P ? 175 : 190;
+    const prev = new KitButton(s, cx - dx, by, { w: 80, h: 64, color: WOOD, label: '‹', style: S_BTN }, () => this.flip(-1));
+    const close = new KitButton(s, cx, by, { w: 240, h: 70, color: WOOD, label: t('close'), style: S_BTN_S }, () => this.close());
+    const next = new KitButton(s, cx + dx, by, { w: 80, h: 64, color: WOOD, label: '›', style: S_BTN }, () => this.flip(1));
     prev.setVisible(this.page > 0);
     next.setVisible(this.page < pages - 1);
     this.content.add([prev, close, next]);
-    if (this.page > 0) this.addFocus(prev, 450, 676);
-    this.addFocus(close, 640, 676);
-    if (this.page < pages - 1) this.addFocus(next, 830, 676);
+    if (this.page > 0) this.addFocus(prev, cx - dx, by);
+    this.addFocus(close, cx, by);
+    if (this.page < pages - 1) this.addFocus(next, cx + dx, by);
     this.fi = this.focus.findIndex((f) => f.btn === close);
     this.showFocus();
   }
 
   private flip(d: number): void {
-    const pages = Math.ceil(CARDS.length / 12);
+    const pages = Math.ceil(CARDS.length / this.per);
     const p = Math.max(0, Math.min(pages - 1, this.page + d));
     if (p === this.page) return;
     this.page = p;
@@ -773,6 +829,8 @@ export class CardListScreen extends Panel {
 
 /** Added to the Pause scene as it opens: the run's cards on the left, today's recipes on the right. */
 export function pauseSides(scene: Phaser.Scene, cards: CardId[], day: number): void {
+  // portrait: no room beside the pause card (today's menu shows on the floor card under it)
+  if (port(scene)) return;
   // on a desktop the pause draws the keys in a strip along the bottom: the sides end above it
   const keys = keyHelpShown(scene);
   const PH = keys ? PSIDE_KEYS_H : PSIDE_H;
@@ -805,6 +863,34 @@ export function pauseSides(scene: Phaser.Scene, cards: CardId[], day: number): v
   });
   root.setAlpha(0);
   scene.tweens.add({ targets: root, alpha: 1, duration: 160 });
+}
+
+/**
+ * Portrait (Play): today's menu on a card over the dining floor, between the stools and the tray:
+ * each dish = its steps, in one column (up to seven dishes) or two. `top`/`bottom` is the free
+ * band; the card sits in its middle. Painted pieces only (the card, the heading, the icons).
+ */
+export function floorMenu(scene: Phaser.Scene, top: number, bottom: number, day: number): Phaser.GameObjects.Container {
+  const W = scene.scale.width, cx = W / 2;
+  const menu = menuOn(day);
+  const cols = menu.length > 6 ? 2 : 1;
+  const rows = Math.ceil(menu.length / cols);
+  const h = rows <= 3 ? FLOOR_H[0] : FLOOR_H[1];
+  const y0 = Math.round(Math.max(top, (top + bottom - h) / 2));
+  const root = scene.add.container(0, 0);
+  root.add(themeCard(scene, cx, y0 + h / 2, FLOOR_W, h));
+  root.add(labelAt(scene, cx, y0 + 34, t('todayMenu'), P_HEAD));
+  const step = Math.min(58, (h - 84) / rows);
+  const colW = cols === 2 ? (FLOOR_W - 60) / 2 : 360;
+  menu.forEach((d, i) => {
+    const col = Math.floor(i / rows), row = i % rows;
+    const x = cols === 2 ? cx - FLOOR_W / 2 + 54 + col * (colW + 10) : cx - colW / 2 + 24;
+    const yy = y0 + 84 + row * step;
+    root.add(iconImg(scene, x, yy, dishIcon(d.id), Math.min(56, step + 2)));
+    const room = colW - 70;
+    root.add(stepsRow(scene, x + 40, yy, d, Math.min(42, step - 8, Math.floor(room / d.steps.length) - 8), 8));
+  });
+  return root;
 }
 
 export { STATION_IDS, INDIGO, GOLDC };

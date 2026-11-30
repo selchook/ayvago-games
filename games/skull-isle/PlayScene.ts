@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, txt, t, isEasy, hudChip, HudChip, flash, shake,
-  HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, hudRightEdge, themeCard, themeLabel, themeText, overlayHeadingStyle,
+  isLandscape, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, hudRightEdge, themeCard, themeLabel, themeText, overlayHeadingStyle,
   labelAt, labelTexture, fitWidth, GlyphText, showKeyHelp, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import { SUMMARY_W, SUMMARY_H } from './menu';
@@ -28,26 +28,62 @@ import { ShopOverlay, DraftOverlay, RouteOverlay, type OverlayHost } from './sho
 import type { ShopId, BoonId, ShipId } from './upgrades';
 
 const STEP = DT;
-/** The training card's width. */
-const TUT_W = 560;
-// 1.3: landscape (1280 × 720). The HUD runs in rows along the top (the core's score, level and
-// pause; health or hull and gold, the wave or the sails and the combo; the power-ups), the
-// keyboard's special and keg chips sit in the bottom-right corner; on touch the stick floats on the
-// left half and ATTACK, DODGE, SPECIAL and KEG make an arc round the right thumb, sized for 720 × 405
-// and 844 × 390 phones.
-const BOTTOM_Y = 672;
 /** The second and third HUD rows (a little lower than the core's row 2: the HP chip is taller). */
 const ROW2_Y = HUD_ROW2_Y + 6;
 const ROW3_Y = ROW2_Y + 68;
-/** Where the core's A and B buttons (ATTACK, DODGE) sit on touch screens. */
-const BTN_A: [number, number] = [1150, 594];
-const BTN_B: [number, number] = [982, 642];
-const BTN_SPECIAL: [number, number] = [1004, 484];
-const BTN_KEG: [number, number] = [1148, 414];
-/** The touch sail lever at sea: up the right edge, above FIRE (SPECIAL and KEG are away at sea). */
-const SAIL_LEVER: [number, number] = [1192, 330];
-/** Banners: between the HUD rows and the hero (who stands a little above the screen's middle). */
-const BANNER_Y = 236;
+/**
+ * The play screen per orientation (the game is adaptive: landscape 1280 × 720 on desktops and
+ * tablets, portrait 720 × 1280 on phones).
+ * - Landscape (1.3): the HUD in rows along the top (the core's score, level and pause; health or
+ *   hull and gold, the wave or the sails and the combo; the power-ups); the keyboard's special and
+ *   keg chips in the bottom-right corner; on touch the stick floats on the left half and ATTACK,
+ *   DODGE, SPECIAL and KEG make an arc round the right thumb, sized for 720 × 405 and 844 × 390
+ *   phones. Banners between the HUD rows and the hero; training cards and hints low between the
+ *   thumbs.
+ * - Portrait: health and gold, then the power-ups and the wave on the left and right of row three
+ *   (the boss bar and the voyage under them); the buttons stacked in the bottom-right corner, the
+ *   sail lever up the right edge; banners above the hero, training cards and hints under them.
+ */
+interface Layout {
+  /** The keyboard's special and keg chips' row (and the first-time keys above it). */
+  bottomY: number;
+  /** Where the core's A and B buttons (ATTACK, DODGE) sit on touch screens, then SPECIAL and KEG, with their radii. */
+  btnA: [number, number]; btnB: [number, number]; btnSpecial: [number, number]; btnKeg: [number, number];
+  r: { a: number; b: number; special: number; keg: number; scale: number };
+  /** The touch sail lever at sea. */
+  sailLever: [number, number];
+  /** The banners' row. */
+  bannerY: number;
+  /** The boss bar and the voyage's progress: on the top row (in the level badge's place) or under the HUD rows. */
+  bossY: number;
+  /** The training card's width, its text's wrap and its bottom; the hints' middle. */
+  tutW: number; tutWrap: number; tutBottom: number; hintY: number; hintWrap: number;
+  /** The SKIP pill's row, the sea card's and the run summary's centre. */
+  skipY: number; seaCardY: number; summaryY: number;
+}
+const LANDSCAPE: Layout = {
+  bottomY: 672,
+  btnA: [1150, 594], btnB: [982, 642], btnSpecial: [1004, 484], btnKeg: [1148, 414],
+  r: { a: 84, b: 62, special: 56, keg: 48, scale: 1.15 },
+  sailLever: [1192, 330],
+  bannerY: 236,
+  bossY: HUD_ROW_Y,
+  tutW: 560, tutWrap: 520, tutBottom: 676, hintY: 660, hintWrap: 520,
+  skipY: ROW3_Y + 4, seaCardY: 380, summaryY: 380,
+};
+const PORTRAIT: Layout = {
+  bottomY: 1214,
+  btnA: [598, 1110], btnB: [448, 1188], btnSpecial: [612, 930], btnKeg: [468, 1030],
+  r: { a: 78, b: 60, special: 56, keg: 46, scale: 1.06 },
+  sailLever: [656, 636],
+  bannerY: 420,
+  bossY: ROW3_Y + 68,
+  tutW: 620, tutWrap: 560, tutBottom: 860, hintY: 800, hintWrap: 600,
+  skipY: 912, seaCardY: 770, summaryY: 560,
+};
+let layoutNow: Layout | undefined;
+/** The play screen's layout for the orientation this run was given. */
+const LAY = (): Layout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
 
 interface DmgText { t: GlyphText; color: string; base: number; life: number; x: number; y: number }
 
@@ -96,6 +132,8 @@ export class PlayScene extends ArcadeScene {
   private controls!: Controls;
   private keys: Record<string, Phaser.Input.Keyboard.Key> = {};
   private touch = false;
+  /** A landscape frame (the orientation this run was given). */
+  private land = isLandscape();
   private hp!: HpBar;
   private hullBar!: HpBar;
   private progress!: ProgressChip;
@@ -234,7 +272,7 @@ export class PlayScene extends ArcadeScene {
    */
   private openKeyHint(): void {
     if (this.isOver || this.bot || this.tut) return;
-    this.keyHint = showKeyHelp(this, { bottom: this.scale.height - BOTTOM_Y + 40 });
+    this.keyHint = showKeyHelp(this, { bottom: this.scale.height - LAY().bottomY + 40 });
   }
 
   /** The first-time keys never stay over the shop, the route, the draft, the sea card or the summary. */
@@ -244,21 +282,23 @@ export class PlayScene extends ArcadeScene {
 
   private setupInput(): void {
     this.touch = this.sys.game.device.input.touch;
-    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'], buttonPos: { A: BTN_A, B: BTN_B }, buttonScale: 1.15 });
+    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'], buttonPos: { A: LAY().btnA, B: LAY().btnB }, buttonScale: LAY().r.scale });
     if (this.controls.touchUi) {
       // the core's A/B circles keep doing the hit testing; this game draws its own buttons over them
       for (const o of this.children.list) {
         const d = o as unknown as { depth: number; x: number; y: number };
         if (d.depth < 9500 || d.depth > 9501) continue;
-        const atA = Math.hypot(d.x - BTN_A[0], d.y - BTN_A[1]) < 2, atB = Math.hypot(d.x - BTN_B[0], d.y - BTN_B[1]) < 2;
+        const { btnA, btnB } = LAY();
+        const atA = Math.hypot(d.x - btnA[0], d.y - btnA[1]) < 2, atB = Math.hypot(d.x - btnB[0], d.y - btnB[1]) < 2;
         if (!atA && !atB) continue;
         if (o instanceof Phaser.GameObjects.Arc) o.setFillStyle(0xffffff, 0.001).setStrokeStyle(0, 0, 0);
         else if (o instanceof Phaser.GameObjects.Text) o.setVisible(false);
       }
-      this.btnAttack = actionButton(this, BTN_A[0], BTN_A[1], 84, t('btnAttack'), false, { size: 23 });
-      this.btnDodge = actionButton(this, BTN_B[0], BTN_B[1], 62, t('btnDodge'), false, { size: 19 });
-      this.btnSpecial = actionButton(this, BTN_SPECIAL[0], BTN_SPECIAL[1], 56, t('btnSpecial'), true, { size: 19 });
-      this.btnKeg = actionButton(this, BTN_KEG[0], BTN_KEG[1], 48, t('btnKeg'), true, { badge: true, size: 17 });
+      const L = LAY(), land = L === LANDSCAPE;
+      this.btnAttack = actionButton(this, L.btnA[0], L.btnA[1], L.r.a, t('btnAttack'), false, { size: land ? 23 : 22 });
+      this.btnDodge = actionButton(this, L.btnB[0], L.btnB[1], L.r.b, t('btnDodge'), false, { size: land ? 19 : 18 });
+      this.btnSpecial = actionButton(this, L.btnSpecial[0], L.btnSpecial[1], L.r.special, t('btnSpecial'), true, { size: 19 });
+      this.btnKeg = actionButton(this, L.btnKeg[0], L.btnKeg[1], L.r.keg, t('btnKeg'), true, { badge: true, size: 17 });
     }
     const kb = this.input.keyboard;
     if (kb) {
@@ -309,28 +349,31 @@ export class PlayScene extends ArcadeScene {
   private setupHud(): void {
     const { width } = this.scale;
     this.hud.setLevel(1);
-    // row 2: health (the hull at sea) and gold on the left, the wave in the middle, the combo (the
-    // sails at sea) on the right; row 3: the power-ups. The boss bar and, at sea, the way to the
-    // island take the level badge's place on the top row.
+    // row 2: health (the hull at sea) and gold on the left, the wave in the middle (portrait: on the
+    // right of row 3), the combo (the sails at sea) on the right; row 3: the power-ups. The boss bar
+    // and, at sea, the way to the island take the level badge's place on the top row (portrait:
+    // under the rows).
     this.hp = new HpBar(this, HUD_MARGIN, ROW2_Y);
     this.hullBar = new HpBar(this, HUD_MARGIN, ROW2_Y, 'hull');
     this.hullBar.chip.setVisible(false);
     this.goldChip = hudChip(this, this.hp.chip.right + HUD_GAP, ROW2_Y, { icon: GOLD, iconSize: 30, text: '0', color: '#ffe68a', minWidth: 96 });
-    this.waveChip = hudChip(this, width / 2, ROW2_Y, { align: 'center', text: '', size: 22, minWidth: 120 });
+    this.waveChip = this.land
+      ? hudChip(this, width / 2, ROW2_Y, { align: 'center', text: '', size: 22, minWidth: 120 })
+      : hudChip(this, width - HUD_MARGIN, ROW3_Y, { align: 'right', text: '', size: 22, minWidth: 120 });
     this.comboChip = hudChip(this, width - HUD_MARGIN, ROW2_Y, { align: 'right', text: '', size: 24, color: '#ffd25a' });
     this.comboChip.setVisible(false);
     this.powerChips = new PowerChips<TimedPower>(this, HUD_MARGIN, ROW3_Y, TIMED_POWERS, (id) => powerArt(id), (id) => POWER_COLOR[id]);
     this.seaChips = new PowerChips<SeaPower>(this, HUD_MARGIN, ROW3_Y, SEA_POWERS, (id) => seaPowerArt(id), (id) => SEA_POWER_COLOR[id]);
-    this.bossBar = new BossBar(this, width / 2, HUD_ROW_Y);
-    this.progress = new ProgressChip(this, width / 2, HUD_ROW_Y);
+    this.bossBar = new BossBar(this, width / 2, LAY().bossY);
+    this.progress = new ProgressChip(this, width / 2, LAY().bossY);
     this.sailChip = new SailChip(this, width - HUD_MARGIN, ROW2_Y);
-    if (this.touch) this.sailLever = new SailLever(this, SAIL_LEVER[0], SAIL_LEVER[1], (d) => { this.sailStep += d; });
+    if (this.touch) this.sailLever = new SailLever(this, LAY().sailLever[0], LAY().sailLever[1], (d) => { this.sailStep += d; });
     if (!this.touch) {
       // keyboard players read the special meter and the kegs in chips by the corner
       this.specialPips = this.add.graphics();
       this.specialPips.setData('chipWidth', 96);
-      this.specialChip = hudChip(this, width - HUD_MARGIN, BOTTOM_Y, { align: 'right', text: 'L', size: 22, color: '#ffd23f', items: [this.specialPips], height: 56 });
-      this.kegChip = hudChip(this, this.specialChip.left - HUD_GAP, BOTTOM_Y, { align: 'right', icon: powerArt('keg'), iconSize: 40, text: 'E ×0', size: 22, height: 56 });
+      this.specialChip = hudChip(this, width - HUD_MARGIN, LAY().bottomY, { align: 'right', text: 'L', size: 22, color: '#ffd23f', items: [this.specialPips], height: 56 });
+      this.kegChip = hudChip(this, this.specialChip.left - HUD_GAP, LAY().bottomY, { align: 'right', icon: powerArt('keg'), iconSize: 40, text: 'E ×0', size: 22, height: 56 });
     }
     void hudRightEdge;
   }
@@ -343,7 +386,7 @@ export class PlayScene extends ArcadeScene {
     this.waveChip.setVisible(!sea);
     if (sea) { this.comboChip.setVisible(false); this.shown.combo = -1; this.progress.show(t('i_' + islandOf(this.sim.voyage?.dest ?? this.sim.k + 1).id)); }
     else this.progress.hide();
-    this.hud.levelChip.setVisible(!sea);
+    this.hud.levelChip.setVisible(!sea || !this.land);
     this.powerChips.clear();
     this.seaChips.clear();
     this.bossBar.hide();
@@ -395,7 +438,7 @@ export class PlayScene extends ArcadeScene {
       const shielded = boss.kind === 'head' ? boss.state !== 'open' : boss.state === 'ship';
       this.bossBar.update(Math.max(0, boss.hp / boss.maxHp), shielded, boss.kind === 'captain' && sim.bossPhase === 3, dt, this.elapsed);
     } else this.bossBar.hide();
-    this.hud.levelChip.setVisible(!this.bossBar.chip.visible);
+    this.hud.levelChip.setVisible(!this.land || !this.bossBar.chip.visible);
     // special meter and kegs (dimmed while swimming: no attacks in deep water)
     const pip = PLAYER.pip, pips = sim.st.pips;
     const seg = Array.from({ length: pips }, (_, i) => Math.max(0, Math.min(1, (p.special - i * pip) / pip)));
@@ -412,7 +455,7 @@ export class PlayScene extends ArcadeScene {
     if (this.kegChip && this.shown.kegs !== p.kegs) {
       this.kegChip.setText(`E ×${p.kegs}`);
       this.kegChip.setAlpha(p.kegs > 0 ? 1 : 0.55);
-      if (this.specialChip) this.kegChip.setAnchor(this.specialChip.left - HUD_GAP, BOTTOM_Y, 'right');
+      if (this.specialChip) this.kegChip.setAnchor(this.specialChip.left - HUD_GAP, LAY().bottomY, 'right');
     }
     if (this.shown.kegs >= 0 && p.kegs > this.shown.kegs && (this.btnKeg || this.kegChip)) this.tweens.add({ targets: this.btnKeg?.root ?? this.kegChip, scale: 1.2, duration: 90, yoyo: true });
     this.shown.kegs = p.kegs;
@@ -442,7 +485,8 @@ export class PlayScene extends ArcadeScene {
     const sim = this.sim, p = sim.p;
     if (sim.p.state === 'dead' || sim.phase === 'tutorial') return;
     const { width: W, height: H } = this.scale;
-    const x0 = 34, x1 = W - 34, y0 = ROW2_Y + 50, y1 = H - 30;
+    // (portrait: above the buttons in the bottom corner on touch, under the boss bar's row)
+    const x0 = 34, x1 = W - 34, y0 = this.land ? ROW2_Y + 50 : ROW3_Y + 50, y1 = H - 30 - (this.touch && !this.land ? 400 : 0);
     const cx = W / 2, cy = (y0 + y1) / 2;
     let n = 0;
     const winding = new Set<number>();
@@ -508,7 +552,7 @@ export class PlayScene extends ArcadeScene {
     } else this.bossBar.hide();
     // the ghost ship's bar takes the way to the island's place while it fights
     if (this.bossBar.chip.visible === this.progress.chip.visible) this.progress.chip.setVisible(!this.bossBar.chip.visible);
-    this.hud.levelChip.setVisible(false);
+    this.hud.levelChip.setVisible(!this.land);
     const max = sim.shipSt.reload;
     const seg = [0, 1].map((i) => Math.max(0, Math.min(1, 1 - s.reload[i] / max)));
     const ready = !!v.aim && s.reload[v.aim.side] <= 0;
@@ -618,7 +662,7 @@ export class PlayScene extends ArcadeScene {
       case 'block': this.sfx('clang', { volume: 0.55 }); this.floatAt(ev.x, ev.z, t('blocked'), '#7fe8ff', 26); break;
       case 'dodge': this.s('roll', 0.45, 0.05); break;
       case 'special':
-        if (ev.which === 'barrage') { this.sfx('horn', { volume: 0.6 }); this.say(BANNER_Y, t('barrage'), '', { color: '#ffc23a', size: 44, hold: 0.8 }); }
+        if (ev.which === 'barrage') { this.sfx('horn', { volume: 0.6 }); this.say(LAY().bannerY, t('barrage'), '', { color: '#ffc23a', size: 44, hold: 0.8 }); }
         break;
       case 'fire':
         if (ev.kind === 'bullet') this.sfx('pistol', { volume: 0.6 });
@@ -653,7 +697,7 @@ export class PlayScene extends ArcadeScene {
         break;
       case 'wave':
         if (!sim.bossActive || ev.n < ev.of) {
-          this.say(BANNER_Y, t('waveN', { n: ev.n }), '', { color: '#ffe6c0', size: 44, hold: 0.8 });
+          this.say(LAY().bannerY, t('waveN', { n: ev.n }), '', { color: '#ffe6c0', size: 44, hold: 0.8 });
           this.sfx('wave', { volume: 0.45, exact: true });
         }
         break;
@@ -663,7 +707,7 @@ export class PlayScene extends ArcadeScene {
         break;
       case 'cleared':
         this.sfx('fanfare', { volume: 0.7, exact: true });
-        this.say(BANNER_Y + 20, t('islandClear'), t('bonus', { n: ev.bonus }), { color: '#ffd23f', size: 50, hold: 1.8 });
+        this.say(LAY().bannerY + 20, t('islandClear'), t('bonus', { n: ev.bonus }), { color: '#ffd23f', size: 50, hold: 1.8 });
         flash(this, 0xfff0c0, 200, 0.3);
         break;
       case 'shop': this.openShop(); break;
@@ -694,9 +738,9 @@ export class PlayScene extends ArcadeScene {
         break;
       }
       case 'bossPhase':
-        if (ev.kind === 'kraken' && ev.phase === 2) { this.say(BANNER_Y + 10, t('krakenHead'), '', { color: '#ff9ad0', size: 42, hold: 1.4 }); this.sfx('roar', { volume: 0.6, rate: 1.2 }); }
-        if (ev.kind === 'captain' && ev.phase === 2) { this.say(BANNER_Y + 10, t('captainLands'), '', { color: '#ffb04a', size: 42, hold: 1.2 }); this.sfx('roar', { volume: 0.6 }); }
-        if (ev.kind === 'captain' && ev.phase === 3) { this.say(BANNER_Y + 10, t('captainRage'), '', { color: '#ff5a7a', size: 42, hold: 1.2 }); this.sfx('roar', { volume: 0.7, rate: 0.8 }); }
+        if (ev.kind === 'kraken' && ev.phase === 2) { this.say(LAY().bannerY + 10, t('krakenHead'), '', { color: '#ff9ad0', size: 42, hold: 1.4 }); this.sfx('roar', { volume: 0.6, rate: 1.2 }); }
+        if (ev.kind === 'captain' && ev.phase === 2) { this.say(LAY().bannerY + 10, t('captainLands'), '', { color: '#ffb04a', size: 42, hold: 1.2 }); this.sfx('roar', { volume: 0.6 }); }
+        if (ev.kind === 'captain' && ev.phase === 3) { this.say(LAY().bannerY + 10, t('captainRage'), '', { color: '#ff5a7a', size: 42, hold: 1.2 }); this.sfx('roar', { volume: 0.7, rate: 0.8 }); }
         break;
       case 'bossDown':
         this.slowT = 1.2;
@@ -705,13 +749,13 @@ export class PlayScene extends ArcadeScene {
         this.view.zoomTarget = 1;
         this.time.delayedCall(800, () => {
           this.sfx('fanfare2', { volume: 0.7, exact: true });
-          this.say(BANNER_Y, t('bossDown', { name: t('b_' + ev.kind) }), '', { color: '#ffd23f', hold: 1.6, size: 46 });
+          this.say(LAY().bannerY, t('bossDown', { name: t('b_' + ev.kind) }), '', { color: '#ffd23f', hold: 1.6, size: 46 });
         });
         break;
       case 'secondWind':
         this.sfx('revive', { volume: 0.8 });
         flash(this, 0xfff0b0, 400, 0.6);
-        this.say(BANNER_Y, t('secondWindOn'), '', { color: '#ffd27a', hold: 1.2 });
+        this.say(LAY().bannerY, t('secondWindOn'), '', { color: '#ffd27a', hold: 1.2 });
         break;
       case 'death':
         this.sfx('death', { volume: 0.9 });
@@ -742,7 +786,7 @@ export class PlayScene extends ArcadeScene {
         this.tweens.killTweensOf(this.fade);
         this.tweens.add({ targets: this.fade, alpha: 0, duration: 600 });
         const name = t('i_' + islandOf(ev.dest).id);
-        this.say(BANNER_Y, t('r_' + ev.route), t('sailing', { name }), { color: ev.route === 'storm' ? '#c8d4e8' : '#9fe8ff', size: 46, hold: 1.6 });
+        this.say(LAY().bannerY, t('r_' + ev.route), t('sailing', { name }), { color: ev.route === 'storm' ? '#c8d4e8' : '#9fe8ff', size: 46, hold: 1.6 });
         this.sfx(ev.route === 'storm' ? 'thunder' : 'horn', { volume: 0.45, exact: true });
         this.lowWarned = false;
         if (!this.bot && !this.quiet && !this.meta.hints.includes('seaTut')) this.time.delayedCall(700, () => this.openSeaCard());
@@ -787,7 +831,7 @@ export class PlayScene extends ArcadeScene {
           shake(this, 0.007, 220);
           if (ev.kind === 'ghost') {
             this.slowT = 1;
-            this.time.delayedCall(500, () => { this.sfx('fanfare2', { volume: 0.7, exact: true }); this.say(BANNER_Y, t('bossDown', { name: t('b_ghost') }), '', { color: '#7affc0', hold: 1.4, size: 46 }); });
+            this.time.delayedCall(500, () => { this.sfx('fanfare2', { volume: 0.7, exact: true }); this.say(LAY().bannerY, t('bossDown', { name: t('b_ghost') }), '', { color: '#7affc0', hold: 1.4, size: 46 }); });
           }
         } else this.s(ev.kind === 'tentacle' ? 'squish' : 'splash', 0.55, 0.08, sxv(ev.x, ev.z));
         break;
@@ -822,7 +866,7 @@ export class PlayScene extends ArcadeScene {
         break;
       case 'dock':
         this.sfx('horn', { volume: 0.55, exact: true });
-        if (v) this.say(BANNER_Y, t('landHo'), v.salvaged || v.sunkFoes ? t('seaHaul', { g: v.salvaged, n: v.sunkFoes }) : '', { color: '#ffe6a0', size: 48, hold: 1.4 });
+        if (v) this.say(LAY().bannerY, t('landHo'), v.salvaged || v.sunkFoes ? t('seaHaul', { g: v.salvaged, n: v.sunkFoes }) : '', { color: '#ffe6a0', size: 48, hold: 1.4 });
         break;
       case 'jumpAshore': this.sfx('toss', { volume: 0.5 }); break;
       case 'sink':
@@ -830,14 +874,14 @@ export class PlayScene extends ArcadeScene {
         this.time.delayedCall(300, () => this.sfx('splash', { volume: 0.8 }));
         flash(this, 0x2060a0, 400, 0.4);
         this.slowT = 1;
-        this.say(BANNER_Y, t('sunk'), '', { color: '#ff8a6a', size: 52, hold: 1.6 });
+        this.say(LAY().bannerY, t('sunk'), '', { color: '#ff8a6a', size: 52, hold: 1.6 });
         this.time.delayedCall(1300, () => this.tweens.add({ targets: this.fade, alpha: 1, duration: 600 }));
         break;
       case 'wreck':
         this.tweens.killTweensOf(this.fade);
         this.fade.setAlpha(1);
         this.tweens.add({ targets: this.fade, alpha: 0, duration: 600 });
-        this.say(BANNER_Y, t('sunkSub', { n: ev.lost }), '', { color: '#bfe8ff', size: 38, hold: 1.6 });
+        this.say(LAY().bannerY, t('sunkSub', { n: ev.lost }), '', { color: '#bfe8ff', size: 38, hold: 1.6 });
         this.sfx('splash', { volume: 0.7 });
         break;
       case 'washed':
@@ -858,7 +902,7 @@ export class PlayScene extends ArcadeScene {
         break;
       case 'islet':
         this.sfx('treasure', { volume: 0.7, exact: true });
-        this.say(BANNER_Y, t('isletFound'), t('doubloonsEarned', { n: ev.n }), { color: '#ffd23f', size: 46, hold: 1.4 });
+        this.say(LAY().bannerY, t('isletFound'), t('doubloonsEarned', { n: ev.n }), { color: '#ffd23f', size: 46, hold: 1.4 });
         break;
       default: break;
     }
@@ -889,14 +933,14 @@ export class PlayScene extends ArcadeScene {
   private islandBanner(k: number): void {
     const isle = islandOf(k);
     const lap = Math.floor(k / 5);
-    this.say(BANNER_Y, t('islandN', { n: k + 1 }), t('i_' + isle.id) + (lap > 0 ? '  ·  ' + t('lapN', { n: lap + 1 }) : ''), { color: '#ffe6a0', size: 52, hold: 1.25 });
+    this.say(LAY().bannerY, t('islandN', { n: k + 1 }), t('i_' + isle.id) + (lap > 0 ? '  ·  ' + t('lapN', { n: lap + 1 }) : ''), { color: '#ffe6a0', size: 52, hold: 1.25 });
     this.sfx('horn', { volume: 0.45, exact: true });
   }
 
   /** The pickup's icon flies from the hero to its HUD chip. */
   private flyIcon(id: PowerId): void {
     const p = this.sx(this.sim.p.x, this.sim.p.z, 1.4);
-    const to = id === 'keg' ? (this.btnKeg ? { x: this.btnKeg.x, y: this.btnKeg.y } : this.kegChip ? { x: this.kegChip.x - this.kegChip.chipWidth / 2, y: BOTTOM_Y } : p)
+    const to = id === 'keg' ? (this.btnKeg ? { x: this.btnKeg.x, y: this.btnKeg.y } : this.kegChip ? { x: this.kegChip.x - this.kegChip.chipWidth / 2, y: LAY().bottomY } : p)
       : id === 'fish' ? { x: HUD_MARGIN + 40, y: ROW2_Y } : this.powerChips.slot(id);
     const img = this.add.image(p.x, p.y, powerArt(id)).setDisplaySize(60, 60).setScrollFactor(0).setDepth(9350);
     this.tweens.add({ targets: img, x: to.x, y: to.y, displayWidth: 36, displayHeight: 36, duration: 520, ease: 'Cubic.easeIn', onComplete: () => img.destroy() });
@@ -940,19 +984,22 @@ export class PlayScene extends ArcadeScene {
     const m = loadMeta();
     if (!m.hints.includes('seaTut')) { m.hints.push('seaTut'); saveMeta(m); }
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 380).setScrollFactor(0).setDepth(9450);
+    // (portrait on touch: narrower and left of the sail lever up the right edge)
+    const narrow = !this.land && this.touch;
+    const W = narrow ? 580 : 640, dx = narrow ? 30 : 0;
+    const c = this.add.container(narrow ? HUD_MARGIN + W / 2 : width / 2, LAY().seaCardY).setScrollFactor(0).setDepth(9450);
     const lines = [
       [SHIP, t(this.touch ? 'seaTut_steer_touch' : 'seaTut_steer_keys')],
       [seaPowerArt('fire'), t(this.touch ? 'seaTut_fire_touch' : 'seaTut_fire_keys')],
       [GOLD, t('seaTut_loot')],
     ];
     const h = 470;
-    c.add(glass(this, 640, h, { r: 26, color: 0x0e1a24, alpha: 0.92, rim: 0x7ad8ff }));
-    c.add(fitWidth(labelAt(this, 0, -h / 2 + 36, t('seaTutTitle'), SEA_HEAD), 580));
+    c.add(glass(this, W, h, { r: 26, color: 0x0e1a24, alpha: 0.92, rim: 0x7ad8ff }));
+    c.add(fitWidth(labelAt(this, 0, -h / 2 + 36, t('seaTutTitle'), SEA_HEAD), W - 60));
     lines.forEach(([icon, text], i) => {
       const y = -h / 2 + 116 + i * 104;
-      c.add(this.add.image(-262, y, icon).setDisplaySize(62, 62));
-      const tx = txt(this, -218, y, text, { size: 22, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: 500, align: 'left' }).setOrigin(0, 0.5);
+      c.add(this.add.image(-262 + dx, y, icon).setDisplaySize(62, 62));
+      const tx = txt(this, -218 + dx, y, text, { size: 22, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: W - 140, align: 'left' }).setOrigin(0, 0.5);
       if (tx.height > 96) tx.setScale(96 / tx.height);
       c.add(tx);
     });
@@ -994,13 +1041,13 @@ export class PlayScene extends ArcadeScene {
     this.tutT = 0;
     const { width } = this.scale;
     // under the HUD rows in the middle (the card sits low, between the thumbs)
-    this.tutSkip = new Pill(this, width / 2, ROW3_Y + 4, 170, 56, 0x5a4a6a, () => this.endTutorial(true), 24);
+    this.tutSkip = new Pill(this, width / 2, LAY().skipY, 170, 56, 0x5a4a6a, () => this.endTutorial(true), 24);
     this.tutSkip.setLabels(t('skip') + (this.touch ? '' : ' (Q)')).setScrollFactor(0).setDepth(9450);
     this.tutPrompt();
   }
 
   /** The middle of the room between the thumbs: a little left of centre on touch (the buttons' arc). */
-  private get midX(): number { return this.touch ? 596 : this.scale.width / 2; }
+  private get midX(): number { return this.touch && this.land ? 596 : this.scale.width / 2; }
 
   private tutPrompt(): void {
     const step = this.tut;
@@ -1009,9 +1056,10 @@ export class PlayScene extends ArcadeScene {
     const n = { move: 1, combo: 2, dodge: 3, power: 4, done: 4 }[step];
     const key = step === 'done' ? 'tut_done' : step === 'power' ? 'tut_power' : `tut_${step}_${this.touch ? 'touch' : 'keys'}`;
     // low in the middle, under the hero and clear of the right thumb's buttons
-    const tx = txt(this, 0, 8, t(key), { size: 25, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: 520 });
+    const tx = txt(this, 0, 8, t(key), { size: 25, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: LAY().tutWrap });
     const h = Math.max(104, tx.height + 62);
-    const c = this.add.container(this.midX, 676 - h / 2).setScrollFactor(0).setDepth(9420);
+    const c = this.add.container(this.midX, LAY().tutBottom - h / 2).setScrollFactor(0).setDepth(9420);
+    const TUT_W = LAY().tutW;
     c.add(glass(this, TUT_W, h, { r: 24, color: 0x0e1a24, alpha: 0.86, rim: step === 'done' ? 0x7affa0 : 0xffd23f }));
     c.add(fitWidth(labelAt(this, 0, -h / 2 + 24, t('tutTitle') + '  ' + t('tutStep', { n }), TUT_HEAD), TUT_W - 40));
     c.add(tx);
@@ -1102,8 +1150,8 @@ export class PlayScene extends ArcadeScene {
     const m = loadMeta();
     if (!m.hints.includes(key)) { m.hints.push(key); saveMeta(m); }
     this.hintBox?.destroy();
-    const tx = txt(this, 0, 0, t(key), { size: 24, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: 520 });
-    const c = this.add.container(this.midX, 660 - tx.height / 2).setScrollFactor(0).setDepth(9400).setAlpha(0);
+    const tx = txt(this, 0, 0, t(key), { size: 24, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: LAY().hintWrap });
+    const c = this.add.container(this.midX, LAY().hintY - tx.height / 2).setScrollFactor(0).setDepth(9400).setAlpha(0);
     const bg = this.add.graphics().fillStyle(0x0b1620, 0.78).fillRoundedRect(-tx.width / 2 - 24, -tx.height / 2 - 16, tx.width + 48, tx.height + 32, 22)
       .lineStyle(2, 0xffd27a, 0.6).strokeRoundedRect(-tx.width / 2 - 24, -tx.height / 2 - 16, tx.width + 48, tx.height + 32, 22);
     c.add([bg, tx]);
@@ -1153,7 +1201,7 @@ export class PlayScene extends ArcadeScene {
   private callout(name: string, sub: string, color: string): void {
     this.calloutBox?.destroy();
     // just under the HUD rows (lower in the training, where SKIP sits there), above the hero's own floating text
-    const y = this.tut ? BANNER_Y + 30 : ROW3_Y - 6;
+    const y = this.tut ? LAY().bannerY + 30 : this.land ? ROW3_Y - 6 : LAY().bossY + 84;
     this.calloutBox = banner(this, y, name, sub, { color, size: 36, subSize: 22, hold: 0.9, x: this.midX, wrap: 480 });
   }
 
@@ -1167,7 +1215,7 @@ export class PlayScene extends ArcadeScene {
     const small = sub ? fitWidth(labelAt(this, 0, size * 0.85, sub, SUB_STYLE), 520, (size * 0.62) / (SUB_STYLE.size ?? 26)) : null;
     const half = Math.max(main.displayWidth, small?.displayWidth ?? 0) / 2 + 10;
     const { width: W, height: H } = this.scale;
-    const right = this.touch ? BTN_B[0] - 70 : W - 12;
+    const right = this.touch && this.land ? LAY().btnB[0] - 70 : W - 12;
     const y = Phaser.Math.Clamp(p.y - 20, ROW3_Y + 112, H - 40 - (small ? size : 0));
     const cx = Phaser.Math.Clamp(p.x, 12 + half, Math.max(12 + half, right - half));
     const c = this.add.container(cx, y).setScrollFactor(0).setDepth(9300).setScale(0.5);
@@ -1204,7 +1252,7 @@ export class PlayScene extends ArcadeScene {
     this.hintBox?.destroy(); this.hintBox = null;
     const sim = this.sim;
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 380).setScrollFactor(0).setDepth(9500);
+    const c = this.add.container(width / 2, LAY().summaryY).setScrollFactor(0).setDepth(9500);
     this.summaryBox = c;
     const ink = { strokeThickness: 0, shadow: false } as const;
     c.add(themeCard(this, 0, 0, SUMMARY_W, SUMMARY_H));

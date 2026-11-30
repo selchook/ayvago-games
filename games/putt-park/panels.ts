@@ -5,7 +5,7 @@
 // is painted in Boot under the Ayvago intro (`prebakeCourse`, the theme's `prebake`) and the
 // numbers are set from painted glyphs, so opening a screen only places images.
 import Phaser from 'phaser';
-import { t, upper, loc, playSfx, themeCard, labelTexture, labelAt, fitWidth, GlyphText, Para, KitButton, bakeButton, bakePara, glyphAtlas, type LabelStyle } from '@core';
+import { t, isLandscape, upper, loc, playSfx, themeCard, labelTexture, labelAt, fitWidth, GlyphText, Para, KitButton, bakeButton, bakePara, glyphAtlas, type LabelStyle } from '@core';
 import { callOf, TUNING, type Call } from './scoring';
 import { HOLES, MEADOW, CASTLE } from './holes';
 
@@ -26,12 +26,24 @@ export interface CardRow {
 const RED = 0xe0392b, FELT = 0x2e8b45, ORANGE = 0xec7a1a, PURPLE = 0x7a5cd6, INK = '#173016';
 
 /** The cards (`menuTheme.cards`): the picker, the hole card (with and without a tip), the scorecard (9 and 18 holes). */
-export const PICK_CARD = { w: 640, h: 730 };
+// Portrait: the picker's three courses down a tall card, the scorecard's 18 holes in two blocks of
+// nine. Landscape: the courses side by side on a wide card, all 18 holes in one row of columns.
+const pickCard = (): { w: number; h: number } => (isLandscape() ? { w: 1160, h: 360 } : { w: 640, h: 730 });
 const HOLE_W = 560;
-const CARD_W = 680, BLOCK_H = 230;
+const CARD_W = 680, BLOCK_H = 230, LABEL_W = 112, COL_W = 54;
 const cardH = (blocks: number): number => 250 + blocks * BLOCK_H + 40;
-export const COURSE_CARDS = [PICK_CARD, { w: HOLE_W, h: 200 }, { w: HOLE_W, h: 250 }, { w: CARD_W, h: cardH(1) }, { w: CARD_W, h: cardH(2) }];
-const PICK_BTN = { w: 520, h: 100 }, GO_BTN = { w: 400, h: 92 };
+/** Holes per block of the scorecard and the card's width for a round of `holes`. */
+const perBlock = (): number => (isLandscape() ? 18 : 9);
+const cardW = (holes: number): number => (holes > 9 && isLandscape() ? LABEL_W + COL_W * 18 + 52 : CARD_W);
+/** Every card this run paints ahead (`menuTheme.cards`, a getter: the shapes follow the orientation). */
+export const courseCards = (): Array<{ w: number; h: number }> => [
+  pickCard(), { w: HOLE_W, h: 200 }, { w: HOLE_W, h: 250 }, { w: CARD_W, h: cardH(1) },
+  isLandscape() ? { w: cardW(18), h: cardH(1) } : { w: CARD_W, h: cardH(2) },
+];
+const pickBtn = (): { w: number; h: number } => (isLandscape() ? { w: 340, h: 100 } : { w: 520, h: 100 });
+/** The courses' lines under their buttons. */
+const pickSubW = (): number => (isLandscape() ? 330 : 600);
+const GO_BTN = { w: 400, h: 92 };
 const DIGITS = '0123456789';
 
 const S = {
@@ -82,9 +94,9 @@ export function prebakeCourse(scene: Phaser.Scene): void {
   const pars = parsOf();
   labelTexture(scene, t('pickCourse'), S.title);
   COURSES().forEach(([title, sub, color], i) => {
-    bakeButton(scene, 'button', PICK_BTN.w, PICK_BTN.h, color, false, true);
+    bakeButton(scene, 'button', pickBtn().w, pickBtn().h, color, false, true);
     labelTexture(scene, title, S.btn);
-    bakePara(scene, `${sub}  ·  ${t('par')} ${pars[i]}`, S.sub, 600);
+    bakePara(scene, `${sub}  ·  ${t('par')} ${pars[i]}`, S.sub, pickSubW());
   });
   for (let n = 1; n <= HOLES.length; n++) labelTexture(scene, t('holeN', { n }), S.holeN);
   for (const h of HOLES) {
@@ -156,17 +168,19 @@ export class CoursePicker extends Panel {
 
   constructor(scene: Phaser.Scene, pars: [number, number, number], private onPick: (i: number) => void, start = 0) {
     super(scene, 0.35);
-    const cx = scene.scale.width / 2;
+    const cx = scene.scale.width / 2, land = isLandscape(), card = pickCard();
+    const cy = land ? 376 : 615;
     const r = this.root;
-    r.add(themeCard(scene, cx, 615, PICK_CARD.w, PICK_CARD.h));
-    r.add(fitWidth(labelAt(scene, cx, 318, t('pickCourse'), S.title), PICK_CARD.w - 80));
+    r.add(themeCard(scene, cx, cy, card.w, card.h));
+    r.add(fitWidth(labelAt(scene, cx, cy - card.h / 2 + (land ? 64 : 68), t('pickCourse'), S.title), card.w - 80));
     COURSES().forEach(([title, sub, color], i) => {
-      const y = 450 + i * 200;
-      const b = new KitButton(scene, cx, y - 8, { ...PICK_BTN, color, label: title, style: S.btn, sfx: null }, () => this.pick(i));
+      // portrait: one under another; landscape: side by side
+      const x = land ? cx + (i - 1) * 370 : cx, y = land ? cy - 10 : 450 + i * 200;
+      const b = new KitButton(scene, x, y - 8, { ...pickBtn(), color, label: title, style: S.btn, sfx: null }, () => this.pick(i));
       b.on('pointerover', () => { this.focus = i; this.showFocus(); });
       this.buttons.push(b);
       r.add(b);
-      const line = new Para(scene, cx, y + 58, `${sub}  ·  ${t('par')} ${pars[i]}`, S.sub, 600, 0.5, 26);
+      const line = new Para(scene, x, y + 58, `${sub}  ·  ${t('par')} ${pars[i]}`, S.sub, pickSubW(), 0.5, 26);
       r.add(line);
     });
     this.focus = start;
@@ -178,8 +192,10 @@ export class CoursePicker extends Panel {
   }
 
   protected key(code: string): void {
-    if (code === 'ArrowUp' || code === 'KeyW') { this.focus = (this.focus + 2) % 3; this.showFocus(); playSfx(this.scene, 'tick'); }
-    else if (code === 'ArrowDown' || code === 'KeyS') { this.focus = (this.focus + 1) % 3; this.showFocus(); playSfx(this.scene, 'tick'); }
+    const prev = isLandscape() ? ['ArrowLeft', 'KeyA', 'ArrowUp', 'KeyW'] : ['ArrowUp', 'KeyW'];
+    const next = isLandscape() ? ['ArrowRight', 'KeyD', 'ArrowDown', 'KeyS'] : ['ArrowDown', 'KeyS'];
+    if (prev.includes(code)) { this.focus = (this.focus + 2) % 3; this.showFocus(); playSfx(this.scene, 'tick'); }
+    else if (next.includes(code)) { this.focus = (this.focus + 1) % 3; this.showFocus(); playSfx(this.scene, 'tick'); }
     else if (code === 'Digit1' || code === 'Digit2' || code === 'Digit3') this.pick(Number(code.slice(5)) - 1);
     else if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') this.pick(this.focus);
   }
@@ -194,7 +210,7 @@ export class CoursePicker extends Panel {
 
 /** The card at the start of a hole: number, name, par and a tip. Goes away by itself. */
 export function holeCard(scene: Phaser.Scene, o: { n: number; name: string; par: number; tip?: string; limit: number }): Phaser.GameObjects.Container {
-  const cx = scene.scale.width / 2, cy = 300;
+  const cx = scene.scale.width / 2, cy = isLandscape() ? 210 : 300;
   const c = scene.add.container(0, 0).setDepth(PANEL_DEPTH - 10).setScrollFactor(0);
   const h = o.tip ? 250 : 200;
   c.add(themeCard(scene, cx, cy, HOLE_W, h));
@@ -241,7 +257,7 @@ export const calloutStyle = (color: string, size: number): LabelStyle =>
   ({ size, fill: CALL_FILL[color] ?? [color, color], stroke: INK, strokeWidth: Math.max(5, Math.round(size * 0.16)) });
 
 /** A big call-out in the middle of the screen (painted ahead in `prebakeCourse`). */
-export function callout(scene: Phaser.Scene, text: string, color = '#ffd23f', size = 64, y = 470): void {
+export function callout(scene: Phaser.Scene, text: string, color = '#ffd23f', size = 64, y = isLandscape() ? 270 : 470): void {
   const cx = scene.scale.width / 2;
   const tx = fitWidth(labelAt(scene, cx, y, text, calloutStyle(color, size)), 660).setDepth(PANEL_DEPTH - 5).setScrollFactor(0);
   const sc = tx.scale;
@@ -277,22 +293,23 @@ export class Scorecard extends Panel {
     this.root.name = 'scorecard';
     const cx = scene.scale.width / 2;
     const r = this.root;
-    const blocks = o.rows.length > 9 ? 2 : 1;
-    const h = cardH(blocks);
-    const cy = 640;
+    // portrait: blocks of nine holes; landscape: all of them in one wide block
+    const per = perBlock(), blocks = Math.ceil(o.rows.length / per);
+    const h = cardH(blocks), W = cardW(o.rows.length);
+    const cy = scene.scale.height / 2;
     const top = cy - h / 2;
-    r.add(themeCard(scene, cx, cy, CARD_W, h));
+    r.add(themeCard(scene, cx, cy, W, h));
     r.add(labelAt(scene, cx, top + 56, o.title ?? t('scorecard'), S.card));
 
-    const labelW = 112, colW = 54, x0 = cx - 330 + 8;
+    const labelW = LABEL_W, colW = COL_W, x0 = cx - (W - 20) / 2 + 8, bw = W - 36;
     for (let b = 0; b < blocks; b++) {
-      const rows = o.rows.slice(b * 9, b * 9 + 9);
+      const rows = o.rows.slice(b * per, b * per + per);
       const y0 = top + 100 + b * BLOCK_H;
       const g = scene.add.graphics();
-      g.fillStyle(0x2e8b45, 0.07).fillRoundedRect(x0, y0, 660 - 16, BLOCK_H - 20, 12);
-      g.fillStyle(0x2e8b45, 0.2).fillRoundedRect(x0, y0, 660 - 16, 44, { tl: 12, tr: 12, bl: 0, br: 0 });
-      g.lineStyle(1.5, 0x2e8b45, 0.35).strokeRoundedRect(x0, y0, 660 - 16, BLOCK_H - 20, 12);
-      for (const dy of [96, 148]) g.lineStyle(1, 0x2e8b45, 0.18).lineBetween(x0 + 8, y0 + dy, x0 + 636, y0 + dy);
+      g.fillStyle(0x2e8b45, 0.07).fillRoundedRect(x0, y0, bw, BLOCK_H - 20, 12);
+      g.fillStyle(0x2e8b45, 0.2).fillRoundedRect(x0, y0, bw, 44, { tl: 12, tr: 12, bl: 0, br: 0 });
+      g.lineStyle(1.5, 0x2e8b45, 0.35).strokeRoundedRect(x0, y0, bw, BLOCK_H - 20, 12);
+      for (const dy of [96, 148]) g.lineStyle(1, 0x2e8b45, 0.18).lineBetween(x0 + 8, y0 + dy, x0 + bw - 8, y0 + dy);
       r.add(g);
       const lines: [string, number][] = [[t('hole'), 22], [t('par'), 72], [t('strokes'), 124], [t('points'), 176]];
       for (const [label, dy] of lines) r.add(fitWidth(labelAt(scene, x0 + 12, y0 + dy, label, S.row, 0), labelW - 14));
@@ -333,7 +350,7 @@ export class Scorecard extends Panel {
     const rel = diff === 0 ? t('evenPar') : diff < 0 ? t('underPar', { n: -diff }) : t('overPar', { n: diff });
     const yT = top + 100 + blocks * BLOCK_H + 10;
     const sum = new GlyphText(scene, cx, yT, sumLine(strokes, par, rel), S.sum, 0.5, sumChars());
-    if (sum.textWidth > CARD_W - 60) sum.setScale((CARD_W - 60) / sum.textWidth);
+    if (sum.textWidth > W - 60) sum.setScale((W - 60) / sum.textWidth);
     r.add(sum);
     r.add(new GlyphText(scene, cx, yT + 44, `${t('points')}: ${o.total}`, S.total, 0.5, sumChars()));
     const btn = new KitButton(scene, cx, top + h - 6, { ...GO_BTN, color: o.last ? ORANGE : FELT, label: o.last ? t('finish') : t('next'), style: S.go }, () => this.go());

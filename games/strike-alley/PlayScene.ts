@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, showKeyHelp, type KeyHelpHint, t, txt, flash, burst, isEasy, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, labelAt, fitWidth } from '@core';
+import { ArcadeScene, showKeyHelp, type KeyHelpHint, t, txt, flash, burst, isEasy, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, labelAt, fitWidth, isLandscape } from '@core';
 import { World3D, THREE, playerCharacter3d, miniKey } from '@core/three';
 import {
   LaneSim, SIM_DT, LANE_HALF, HEAD_Z, PIT_Z, BALL_R, PIN_COM, PIN_H, SPOTS, OIL_LEN, isSplit, newEvents, ballPath, POCKET_X, SPIN_MAX,
@@ -260,7 +260,8 @@ export class PlayScene extends ArcadeScene {
     this.lastThrow = null;
     this.pendingTip = null;
 
-    this.world = new World3D(this, { fov: 50, near: 0.05, far: 80, background: 0x0d0820, fog: { color: 0x0d0820, near: 26, far: 60 } });
+    // landscape keeps the view's framing a little tighter (the same shots, the lane and the bowler larger)
+    this.world = new World3D(this, { fov: isLandscape() ? 44 : 50, near: 0.05, far: 80, background: 0x0d0820, fog: { color: 0x0d0820, near: 26, far: 60 } });
     const sun = this.world.addLights({ sky: 0xe6dcff, ground: 0x3a2a48, ambient: 1.35, intensity: 1.7, dir: [0.15, 1, 0.5], extent: 3.2 });
     sun.shadow.mapSize.set(1024, 1024);
     this.alley = buildAlley(this.world);
@@ -307,14 +308,18 @@ export class PlayScene extends ArcadeScene {
     this.card.update(this.sheet, 0);
     this.hud.setCenter(t('frameShort', { n: 1 }));
     this.rack = new RackView(this);
+    // portrait: the rack, the oil and the lane view under the scorecard, the tip under them, the
+    // aim above the spin and speed at the foot; landscape: the same at the sides of the lane, the
+    // tip right under the scorecard and the aim between the spin and the speed
+    const land = isLandscape();
     const row3 = HUD_ROW2_Y + 24 + this.card.h / 2 + 72;
     this.rackChip = hudChip(this, width - HUD_MARGIN, row3, { align: 'right', items: [this.rack.g], height: 96 });
     this.rack.update(this.sim.standing());
     this.oilChip = new OilChip(this, HUD_MARGIN, row3 - 22);
     this.laneBtn = new LaneViewButton(this, HUD_MARGIN, row3 + 44, () => this.toggleLaneView());
-    this.tipChip = new TipChip(this, width / 2, row3 + 104);
-    this.hint = txt(this, width / 2, height - 300, '', { size: 25, color: '#ffffff', strokeThickness: 6, stroke: '#140a2a', wrap: 660 }).setDepth(9000).setScrollFactor(0);
-    this.aimChip = new AimChip(this, width / 2, height - 190);
+    this.tipChip = new TipChip(this, width / 2, land ? row3 - 36 : row3 + 104);
+    this.hint = txt(this, width / 2, land ? height - 215 : height - 300, '', { size: 25, color: '#ffffff', strokeThickness: 6, stroke: '#140a2a', wrap: land ? 920 : 660 }).setDepth(9000).setScrollFactor(0);
+    this.aimChip = new AimChip(this, width / 2, land ? height - 90 : height - 190);
     this.spinCtl = new SpinControl(this, HUD_MARGIN, height - 90, (d) => this.stepSpin(d));
     this.speedChip = new SpeedChip(this, width - HUD_MARGIN, height - 90);
     this.trail = this.add.graphics().setDepth(8900).setScrollFactor(0);
@@ -418,8 +423,11 @@ export class PlayScene extends ArcadeScene {
       this.goalPos.set(x, 1.3, 0.55);
       this.goalLook.set(x * 0.3, 0.0, -8.5);
     } else {
-      // behind and above the bowler's right shoulder: the bowler low left, the lane and arrows up the middle
-      this.goalPos.set(bx + 0.85, 1.55, bz + 1.85);
+      // behind and above the bowler's right shoulder: the bowler low left, the lane and arrows up the
+      // middle (landscape: a step further back, so the bowler shows whole at the frame's left
+      // instead of a head filling it)
+      if (isLandscape()) this.goalPos.set(bx + 1.0, 1.75, bz + 2.7);
+      else this.goalPos.set(bx + 0.85, 1.55, bz + 1.85);
       this.goalLook.set(bx * 0.2 + 0.05, 0.0, -6);
     }
   }
@@ -857,7 +865,7 @@ export class PlayScene extends ArcadeScene {
 
   /** A word that pops up over the aim (in the theme's script) and floats away. */
   private nudge(s: string): void {
-    const y = this.scale.height - 360;
+    const y = this.scale.height - (isLandscape() ? 250 : 360);
     const img = fitWidth(labelAt(this, this.scale.width / 2, y, s, NUDGE), this.scale.width - 60).setDepth(9000).setScrollFactor(0);
     const k = img.scale;
     img.setScale(k * 0.5);
@@ -867,7 +875,7 @@ export class PlayScene extends ArcadeScene {
 
   /** A line of advice that fades in under the HUD and away again. */
   private tip(s: string): void {
-    const tx = txt(this, this.scale.width / 2, 440, s, { size: 28, color: '#9ff3ff', strokeThickness: 6, stroke: '#140a2a', wrap: 640 }).setDepth(9000).setScrollFactor(0).setAlpha(0);
+    const tx = txt(this, this.scale.width / 2, isLandscape() ? 300 : 440, s, { size: 28, color: '#9ff3ff', strokeThickness: 6, stroke: '#140a2a', wrap: 640 }).setDepth(9000).setScrollFactor(0).setAlpha(0);
     this.tweens.add({ targets: tx, alpha: 1, delay: 700, duration: 300, hold: 2600, yoyo: true, onComplete: () => tx.destroy() });
   }
 
@@ -1547,14 +1555,14 @@ export class PlayScene extends ArcadeScene {
       if (streak >= 3) this.time.delayedCall(350, () => this.sfx('bonus', { exact: true, volume: 0.6 }));
       this.neonCycle = 2.6;
       this.laneLightT = 0;
-      burst(this, this.scale.width / 2, 420, [0xffd23f, 0xff3fa4, 0x34e7ff], 40, 520);
+      burst(this, this.scale.width / 2, isLandscape() ? 290 : 420, [0xffd23f, 0xff3fa4, 0x34e7ff], 40, 520);
     } else if (call === 'spare' || call === 'splitConverted') {
       callout(this, t(call), t('spareSub'), CALL_COLORS.spare, 82);
       this.fx.confetti(deck, 50);
       this.sfx('spare', { exact: true, volume: 0.7 });
       this.sfx('cheer', { exact: true, volume: 0.55 });
       this.neonPulse = 1;
-      burst(this, this.scale.width / 2, 420, [0x34e7ff, 0xffffff], 26, 420);
+      burst(this, this.scale.width / 2, isLandscape() ? 290 : 420, [0x34e7ff, 0xffffff], 26, 420);
     } else if (call === 'gutter') {
       callout(this, t('gutter'), t('gutterSub'), CALL_COLORS.gutter, 76);
       this.sfx('aww', { volume: 0.8 });
@@ -1597,7 +1605,7 @@ export class PlayScene extends ArcadeScene {
     this.phaseT = 0;
     this.replayT = 0;
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 300).setDepth(9000).setScrollFactor(0);
+    const c = this.add.container(width / 2, isLandscape() ? 250 : 300).setDepth(9000).setScrollFactor(0);
     const g = this.add.graphics();
     g.fillStyle(0xe0182d, 0.92).fillRoundedRect(-120, -28, 240, 56, 28);
     g.fillStyle(0xffffff, 1).fillCircle(-88, 0, 9);
@@ -1868,6 +1876,8 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  private bowlerBox = new THREE.Box3();
+
   private updateCamera(dt: number): void {
     if (this.camLock) { this.goalPos.copy(this.camLock[0]); this.goalLook.copy(this.camLock[1]); this.camPos.copy(this.camLock[0]); this.camLook.copy(this.camLock[1]); }
     const k = this.camRate >= 99 ? 1 : 1 - Math.exp(-dt * this.camRate);
@@ -1882,6 +1892,10 @@ export class PlayScene extends ArcadeScene {
       cam.position.y += (Math.random() - 0.5) * this.shakeAmp * 2;
     }
     cam.lookAt(this.camLook);
+    // never film from inside the bowler or brush past him (the fly-in swings by his shoulder on its
+    // way to the stance): while the lens is that close he steps out of the picture
+    this.bowlerBox.setFromObject(this.bowler.root).expandByScalar(0.6);
+    this.bowler.root.visible = !this.bowlerBox.containsPoint(cam.position);
     if (this.phase === 'aim' || this.phase === 'return' || this.phase === 'approach') {
       const p = this.bowler.root.position;
       this.world.followSun(new THREE.Vector3(p.x * 0.6, 0, Math.min(p.z, this.stanceZ) - 1.2));

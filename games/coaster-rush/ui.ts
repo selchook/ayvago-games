@@ -8,7 +8,7 @@
 //     tutorial card, the first-time hint card, banners and floating words. Every always-visible
 //     readout sits in a core hudChip.
 import Phaser from 'phaser';
-import { txt, hudChip, HudChip, HUD_GAP, labelAt, fitWidth, type LabelStyle } from '@core';
+import { txt, hudChip, HudChip, HUD_GAP, labelAt, fitWidth, isLandscape, type LabelStyle } from '@core';
 import { INK } from './menu';
 
 // ------------------------------------------------------------------ the callouts' looks
@@ -42,13 +42,34 @@ export const UI_DEPTH = 9300;
 const PAUSE_ZONE = 120;
 
 interface Btn { x: number; y: number; r: number }
+interface PadLayout { go: Btn; brake: Btn; left: Btn; right: Btn; cam: Btn; /** The pedals' wide zones: below this y, outside this share of the width. */ zoneY: number; zoneX: number }
+
+/**
+ * Where the pad sits, from the screen's corners. Portrait: the pedals in the bottom corners, the
+ * junction arrows half way down the sides, the camera button between the pedals. Landscape (a
+ * tablet): the pedals in the bottom corners, the arrows at mid-height on the sides, the camera
+ * button right of the speed panel at the bottom centre.
+ */
+export function padLayout(W: number, H: number): PadLayout {
+  if (isLandscape()) {
+    return {
+      go: { x: W - 130, y: H - 128, r: 98 }, brake: { x: 130, y: H - 128, r: 98 },
+      left: { x: 96, y: H * 0.46, r: 74 }, right: { x: W - 96, y: H * 0.46, r: 74 },
+      cam: { x: W / 2 + 282, y: H - 66, r: 40 },
+      zoneY: H - 236, zoneX: 0.3,
+    };
+  }
+  return {
+    go: { x: W - 122, y: H - 152, r: 98 }, brake: { x: 122, y: H - 152, r: 98 },
+    left: { x: 92, y: H * 0.5625, r: 74 }, right: { x: W - 92, y: H * 0.5625, r: 74 },
+    cam: { x: W / 2, y: H - 84, r: 40 },
+    zoneY: H - 380, zoneX: 0.38,
+  };
+}
 
 export class TouchPad {
-  static readonly GO: Btn = { x: 598, y: 1128, r: 98 };
-  static readonly BRAKE: Btn = { x: 122, y: 1128, r: 98 };
-  static readonly LEFT: Btn = { x: 92, y: 720, r: 74 };
-  static readonly RIGHT: Btn = { x: 628, y: 720, r: 74 };
-  static readonly CAM: Btn = { x: 360, y: 1196, r: 40 };
+  /** Where the buttons sit in this orientation. */
+  readonly L: PadLayout;
   private down = new Map<number, string>();
   private go: Phaser.GameObjects.Container;
   private brake: Phaser.GameObjects.Container;
@@ -63,11 +84,12 @@ export class TouchPad {
   constructor(private scene: Phaser.Scene, labels: { go: string; brake: string; left: string; right: string }) {
     const s = scene;
     s.input.addPointer(3);
-    this.go = this.pedal(TouchPad.GO, 0x2fae5a, labels.go, 'up');
-    this.brake = this.pedal(TouchPad.BRAKE, 0xe0523a, labels.brake, 'down');
-    this.left = this.arrow(TouchPad.LEFT, -1, labels.left);
-    this.right = this.arrow(TouchPad.RIGHT, 1, labels.right);
-    this.cam = this.camButton(TouchPad.CAM);
+    const L = this.L = padLayout(s.scale.width, s.scale.height);
+    this.go = this.pedal(L.go, 0x2fae5a, labels.go, 'up');
+    this.brake = this.pedal(L.brake, 0xe0523a, labels.brake, 'down');
+    this.left = this.arrow(L.left, -1, labels.left);
+    this.right = this.arrow(L.right, 1, labels.right);
+    this.cam = this.camButton(L.cam);
     this.left.setVisible(false); this.right.setVisible(false);
     s.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.press(p));
     s.input.on('pointermove', (p: Phaser.Input.Pointer) => this.move(p));
@@ -115,13 +137,13 @@ export class TouchPad {
   private hit(p: Phaser.Input.Pointer, b: Btn, extra = 18): boolean { return Math.hypot(p.x - b.x, p.y - b.y) < b.r + extra; }
 
   private zone(p: Phaser.Input.Pointer): string {
-    const { width } = this.scene.scale;
+    const { width } = this.scene.scale, L = this.L;
     if (p.x > width - PAUSE_ZONE && p.y < PAUSE_ZONE) return '';
-    if (this.forkShown && this.hit(p, TouchPad.LEFT, 30)) return 'left';
-    if (this.forkShown && this.hit(p, TouchPad.RIGHT, 30)) return 'right';
-    if (this.hit(p, TouchPad.CAM, 10)) return 'cam';
-    if (this.hit(p, TouchPad.GO, 40) || (p.y > 900 && p.x > width * 0.62)) return 'go';
-    if (this.hit(p, TouchPad.BRAKE, 40) || (p.y > 900 && p.x < width * 0.38)) return 'brake';
+    if (this.forkShown && this.hit(p, L.left, 30)) return 'left';
+    if (this.forkShown && this.hit(p, L.right, 30)) return 'right';
+    if (this.hit(p, L.cam, 10)) return 'cam';
+    if (this.hit(p, L.go, 40) || (p.y > L.zoneY && p.x > width * (1 - L.zoneX))) return 'go';
+    if (this.hit(p, L.brake, 40) || (p.y > L.zoneY && p.x < width * L.zoneX)) return 'brake';
     return '';
   }
 
@@ -382,7 +404,8 @@ export function popWord(scene: Phaser.Scene, x: number, y: number, s: string, co
     for (const w of words) if (Math.abs(w.t.y - y) < gap && Math.abs(w.t.x - x) < 300) { y = w.t.y + gap; moved = true; }
     if (!moved) break;
   }
-  y = Math.min(y, 900);
+  // never down into the speed panel and the pedals
+  y = Math.min(y, isLandscape() ? scene.scale.height - 200 : 900);
   const t = fitWidth(labelAt(scene, x, y, s, calloutStyle(color, WORD_PX)), scene.scale.width - 40, size / WORD_PX).setScrollFactor(0).setDepth(UI_DEPTH + 40);
   const k = t.scale;
   words.push({ t, at: now });

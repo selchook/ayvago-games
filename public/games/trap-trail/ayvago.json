@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/trap-trail/",
-  "orientation": "landscape",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -61,10 +61,18 @@
       "en": "/games/trap-trail/ayvago/card-1280x720.webp",
       "tr": "/games/trap-trail/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/trap-trail/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/trap-trail/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/trap-trail/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/trap-trail/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/trap-trail/ayvago/logo-en.png",
       "tr": "/games/trap-trail/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

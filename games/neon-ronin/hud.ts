@@ -5,18 +5,21 @@
 //     ROLL in an arc under the right thumb, neon discs painted once with their labels; every finger
 //     is read, so run + jump + slash work together. SLASH fills a ring while the cleave charges.
 import Phaser from 'phaser';
-import { t, upper, hudChip, labelAt, labelTexture, bake, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, type HudChip, type LabelStyle } from '@core';
+import { t, isLandscape, upper, hudChip, labelAt, labelTexture, bake, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, type HudChip, type LabelStyle } from '@core';
 import { icon } from './art';
 import { INK } from './palette';
 
 const BTN_LABEL: LabelStyle = { size: 22, color: '#ffffff', stroke: INK, strokeWidth: 5 };
 const BOSS_LABEL: LabelStyle = { size: 20, color: '#ff8aa0', stroke: INK, strokeWidth: 4 };
-/** The boss bar: a third row under the HUD's two (the level badge stays). */
-const BOSS_Y = HUD_ROW2_Y + 60;
+/** The boss bar: a third row under the HUD's two (the level badge stays); portrait: under its four rows. */
+const bossY = (): number => (isLandscape() ? HUD_ROW2_Y + 60 : HUD_ROW2_Y + 3 * 64 + 4);
 
 export type PadId = 'jump' | 'attack' | 'shoot' | 'roll';
 interface PadDef { id: PadId; x: number; y: number; r: number; color: number; label: string; icon: string }
-/** Sized for 1280 × 720 shown on 720 × 405 to 844 × 390 phones. */
+/**
+ * Sized for 1280 × 720 shown on 720 × 405 to 844 × 390 screens; placed from the bottom-right
+ * corner, so a portrait frame (720 × 1280) keeps the same arc under the right thumb.
+ */
 export const PAD: PadDef[] = [
   { id: 'jump', x: 1172, y: 604, r: 78, color: 0x7cff6a, label: 'btnJump', icon: 'jump' },
   { id: 'attack', x: 1010, y: 640, r: 70, color: 0x3ff0ff, label: 'btnAttack', icon: 'sword' },
@@ -52,7 +55,7 @@ export function prebakeHud(scene: Phaser.Scene): void {
   for (const k of ['lv_1-4', 'lv_2-4', 'lv_3-4', 'lv_4-4']) labelTexture(scene, upper(t(k)), BOSS_LABEL);
 }
 
-interface Btn { d: PadDef; disc: Phaser.GameObjects.Image; down: boolean; was: boolean; ptr: number }
+interface Btn { d: PadDef; disc: Phaser.GameObjects.Image; down: boolean; was: boolean; ptr: number; x: number; y: number }
 
 export class TouchPad {
   private btns: Btn[] = [];
@@ -61,13 +64,15 @@ export class TouchPad {
 
   constructor(private scene: Phaser.Scene) {
     scene.input.addPointer(3);
-    for (const d of PAD) {
+    const ox = scene.scale.width - 1280, oy = scene.scale.height - 720;
+    for (const d0 of PAD) {
+      const d = { ...d0, x: d0.x + ox, y: d0.y + oy };
       const disc = scene.add.image(d.x, d.y, discKey(d, false)).setScrollFactor(0).setDepth(9400).setAlpha(0.92);
       const ic = scene.add.image(d.x, d.y - d.r * 0.2, icon(d.icon)).setScrollFactor(0).setDepth(9401);
       ic.setScale((d.r * 0.82) / ic.height);
       const lb = labelAt(scene, d.x, d.y + d.r * 0.42, t(d.label), BTN_LABEL).setScrollFactor(0).setDepth(9401);
       if (lb.width > d.r * 1.7) lb.setScale((d.r * 1.7) / lb.width);
-      const b: Btn = { d, disc, down: false, was: false, ptr: -1 };
+      const b: Btn = { d, disc, down: false, was: false, ptr: -1, x: d.x, y: d.y };
       disc.setInteractive(new Phaser.Geom.Circle(disc.width / 2, disc.height / 2, d.r + 10), Phaser.Geom.Circle.Contains);
       disc.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.ptr = p.id; this.look(b); });
       const up = (p: Phaser.Input.Pointer) => { if (p.id === b.ptr || !p.isDown) { b.down = false; b.ptr = -1; this.look(b); } };
@@ -87,9 +92,9 @@ export class TouchPad {
   /** Call once per frame after reading the presses. */
   frame(): void {
     for (const b of this.btns) b.was = b.down;
-    const a = PAD[1];
+    const a = this.btns[1];
     this.ring.clear();
-    if (this.charge > 0) this.ring.lineStyle(7, this.charge >= 1 ? 0xff3fa8 : 0x3ff0ff, 1).beginPath().arc(a.x, a.y, a.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.charge)).strokePath();
+    if (this.charge > 0) this.ring.lineStyle(7, this.charge >= 1 ? 0xff3fa8 : 0x3ff0ff, 1).beginPath().arc(a.x, a.y, a.d.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, this.charge)).strokePath();
   }
 
   setVisible(v: boolean): void {
@@ -183,6 +188,7 @@ export class BossBar {
   constructor(private scene: Phaser.Scene) {
     this.g = scene.add.graphics();
     this.g.setData('chipWidth', 380);
+    const BOSS_Y = bossY();
     this.chip = hudChip(scene, scene.scale.width / 2, BOSS_Y, { align: 'center', icon: icon('boss'), iconSize: 30, items: [this.g], minWidth: 440 });
     this.name = labelAt(scene, scene.scale.width / 2, BOSS_Y + 36, '', BOSS_LABEL).setScrollFactor(0).setDepth(9001);
     this.root = scene.add.container(0, 0);

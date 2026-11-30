@@ -14,6 +14,7 @@ import { Particles3D, Confetti } from './fx3d';
 import { CrowdLoop } from './crowd-audio';
 import { EventCard, ResultsBoard, MedalTable, callout, type Panel, type ResultLine, type TableLine } from './panels';
 import { calloutStyle, S_HINT } from './callouts';
+import { L, ly, viewFov } from './layout';
 import {
   EVENTS, type EventId, basePoints, beatsRecord, ranking, markText, MEDAL_BONUS, RECORD_BONUS, RECORDS, RIVAL_FORM,
 } from './scoring';
@@ -39,12 +40,8 @@ export interface Entrant {
   total: number;
 }
 
-/** The hint line: one line, clear of the thumb buttons (x 58–242 and 1038–1222, y 498–682). */
-const HINT_Y = 686;
-const HINT_W_TOUCH = 760;
-const HINT_W_KEYS = 1180;
-/** The first-time keys sit above the meter chip and the hint line at the foot (px from the bottom edge). */
-const KEYS_BOTTOM = 116;
+// The hint line (one line, clear of the thumb buttons) and the first-time keys above the meter
+// chip and the hint: their places per orientation are in layout.ts.
 /** The events that start with ON YOUR MARKS, SET and the gun. */
 const GUN_EVENTS = new Set<string>(['sprint', 'hurdles', 'swim']);
 
@@ -106,7 +103,8 @@ export class PlayScene extends ArcadeScene {
     this.skipKey = null;
     this.keyHint = null;
 
-    this.world = new World3D(this, { fov: 50, background: 0x8fd0ff, fog: { color: 0xcfeaff, near: 90, far: 330 }, far: 800 });
+    this.fovT = 50;
+    this.world = new World3D(this, { fov: viewFov(50), background: 0x8fd0ff, fog: { color: 0xcfeaff, near: 90, far: 330 }, far: 800 });
     this.world.addLights({ sky: 0xeaf6ff, ground: 0x7a8a5a, ambient: 1.7, intensity: 2.5, dir: [-0.45, 1, 0.55], extent: 30 });
     this.venues = buildVenues(this.world.scene, t('cup'));
     this.fx = new Particles3D(this.world.scene);
@@ -132,7 +130,7 @@ export class PlayScene extends ArcadeScene {
     this.confetti = new Confetti(this.venues.track, this.venues.podium.position.clone(), 7);
 
     this.ui = this.add.container(0, 0).setDepth(9000);
-    this.hintText = this.add.image(640, HINT_Y, '__DEFAULT').setDepth(9000).setAlpha(0);
+    this.hintText = this.add.image(L().cx, L().hintY, '__DEFAULT').setDepth(9000).setAlpha(0);
     this.hud.setCenter('');
     this.world.onFrame = (dt) => this.frame(dt);
 
@@ -188,6 +186,9 @@ export class PlayScene extends ArcadeScene {
     const o = (venue ?? this.venueOf()).position;
     this.camPosT.copy(pos).add(o);
     this.camLookT.copy(look).add(o);
+    // portrait: the side-on shots look less far ahead down the track (the narrower frame would
+    // leave the athlete at its left edge, or past it)
+    if (!L().land && Math.abs(pos.z - look.z) > 2) this.camLookT.x += (this.camPosT.x - this.camLookT.x) * 0.65;
     this.camK = k;
   }
 
@@ -202,7 +203,7 @@ export class PlayScene extends ArcadeScene {
   fov(f: number, now = false): void {
     this.fovT = f;
     if (now) {
-      this.world.camera.fov = f;
+      this.world.camera.fov = viewFov(f);
       this.world.camera.updateProjectionMatrix();
     }
   }
@@ -318,7 +319,7 @@ export class PlayScene extends ArcadeScene {
    * hint line, when the event really starts (the gun, or at once without one). The event goes on.
    */
   showKeys(): void {
-    if (this.phase === 'event' && !this.keyHint && !this.isOver) this.keyHint = showKeyHelp(this, { bottom: KEYS_BOTTOM });
+    if (this.phase === 'event' && !this.keyHint && !this.isOver) this.keyHint = showKeyHelp(this, { bottom: L().keysBottom });
   }
 
   /** Called by an event when every mark is in. */
@@ -351,12 +352,12 @@ export class PlayScene extends ArcadeScene {
     if (valid && mine.place === 0) {
       this.sfx('gold', { volume: 0.8, exact: true });
       this.cheer(1);
-      burst(this, 640, 120, [0xffd23f, 0xffffff, 0xff6b4a], 40, 320);
+      burst(this, L().cx, ly(120), [0xffd23f, 0xffffff, 0xff6b4a], 40, 320);
     } else if (valid && mine.place < 3) {
       this.sfx('medal', { volume: 0.7, exact: true });
       this.cheer(0.6);
     } else this.sfx('lose', { volume: 0.5 });
-    if (mine.record) this.time.delayedCall(900, () => { this.sfx('record', { volume: 0.7 }); callout(this, t('record'), '#ffd23f', { y: 678, size: 34, hold: 1600 }); });
+    if (mine.record) this.time.delayedCall(900, () => { this.sfx('record', { volume: 0.7 }); callout(this, t('record'), '#ffd23f', { y: L().land ? 678 : L().H - 150, size: 34, hold: 1600 }); });
     this.panel = new ResultsBoard(this, t('ev_' + id), lines, this.player.total, last, () => {
       this.event?.cleanup();
       this.event = null;
@@ -385,7 +386,7 @@ export class PlayScene extends ArcadeScene {
    * to fit when a language runs long.
    */
   private showHint(s: string): void {
-    const maxW = this.pad.touch ? HINT_W_TOUCH : HINT_W_KEYS;
+    const maxW = this.pad.touch ? L().hintTouchW : L().hintKeysW;
     placeLabel(this.hintText, labelTexture(this, s, S_HINT)).setAlpha(0.95);
     fitWidth(this.hintText, maxW);
   }
@@ -428,8 +429,10 @@ export class PlayScene extends ArcadeScene {
       }
       a.play('idle', { fade: 0 });
     });
-    this.cut(new THREE.Vector3(pod.x + 0.4, 2.6, pod.z + 11), new THREE.Vector3(pod.x, 1.6, pod.z), this.venues.track);
-    this.camTo(new THREE.Vector3(pod.x, 2.3, pod.z + 7.2), new THREE.Vector3(pod.x, 1.9, pod.z), 0.6, this.venues.track);
+    // portrait: from further back, so all three steps fit the narrower frame
+    const back = L().land ? 1 : 1.5;
+    this.cut(new THREE.Vector3(pod.x + 0.4, 2.6, pod.z + 11 * back), new THREE.Vector3(pod.x, 1.6, pod.z), this.venues.track);
+    this.camTo(new THREE.Vector3(pod.x, 2.3, pod.z + 7.2 * back), new THREE.Vector3(pod.x, 1.9, pod.z), 0.6, this.venues.track);
     this.fov(46);
     this.confetti.start();
     this.cheer(1);
@@ -445,11 +448,11 @@ export class PlayScene extends ArcadeScene {
     const title = place === 0 ? t('champion') : t('placeTitle', { n: ordinal(place + 1) });
     this.time.delayedCall(2200, () => {
       if (this.isOver) return;
-      const big = fitWidth(labelAt(this, 640, 150, title, calloutStyle(place === 0 ? '#ffd23f' : '#ffffff', 66)), 1160).setDepth(9100);
+      const big = fitWidth(labelAt(this, L().cx, ly(150), title, calloutStyle(place === 0 ? '#ffd23f' : '#ffffff', 66)), L().callW).setDepth(9100);
       const sc = big.scale;
       big.setScale(sc * 0.3);
       this.tweens.add({ targets: big, scale: sc, duration: 400, ease: 'Back.easeOut' });
-      if (place === 0) burst(this, 640, 150, [0xffd23f, 0xffffff], 50, 380);
+      if (place === 0) burst(this, L().cx, ly(150), [0xffd23f, 0xffffff], 50, 380);
       this.podiumDone = true;
     });
     const end = () => {
@@ -501,8 +504,9 @@ export class PlayScene extends ArcadeScene {
     this.camPos.lerp(this.camPosT, k);
     this.camLook.lerp(this.camLookT, k);
     const cam = this.world.camera;
-    if (Math.abs(cam.fov - this.fovT) > 0.01) {
-      cam.fov += (this.fovT - cam.fov) * Math.min(1, dt * 3.5);
+    const fovT = viewFov(this.fovT);
+    if (Math.abs(cam.fov - fovT) > 0.01) {
+      cam.fov += (fovT - cam.fov) * Math.min(1, dt * 3.5);
       cam.updateProjectionMatrix();
     }
     this.applyCam();

@@ -6,7 +6,7 @@
 //   Touch: the stick anywhere on the left half (core Controls), JUMP (big) and DASH on the right.
 import Phaser from 'phaser';
 import {
-  t, labelTexture, labelAt, fitWidth, skinTexture, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge,
+  t, labelTexture, labelAt, fitWidth, skinTexture, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, HUD_CHIP_H, hudRightEdge,
   type Hud, type HudChip, type LabelStyle,
 } from '@core';
 import { ICON_SHEET, iconFrame } from './icons';
@@ -112,17 +112,26 @@ export class PlayHud {
   private powers = new Map<PowerId, HudChip>();
   private shown = { hp: -1, max: -1, coins: -1, stars: '', keys: -1, clock: '' };
   private visible = true;
+  /**
+   * The game is adaptive. Landscape: one row (score, hearts … the stage clock in the middle …
+   * stars, coins), the keys and powers under it. Portrait: score, hearts … coins; the stage clock
+   * and the stars on a second row; the keys and powers on a third.
+   */
+  private port: boolean;
+  private powerY: number;
 
   constructor(private scene: Phaser.Scene, private hud: Hud) {
     const W = scene.scale.width;
+    this.port = scene.scale.height > W;
+    this.powerY = this.port ? HUD_ROW2_Y + HUD_CHIP_H + 20 : HUD_ROW2_Y;
     for (let i = 0; i < 9; i++) this.heartImgs.push(iconImg(scene, 'heart', 36));
     this.hearts = hudChip(scene, 0, HUD_ROW_Y, { items: this.heartImgs, minWidth: 60 });
-    this.stage = hudChip(scene, W / 2, HUD_ROW_Y, { align: 'center', label: '1-1', icon: 'tt-clock', iconSize: 26, text: '0:00', minWidth: 150 });
+    this.stage = hudChip(scene, this.port ? HUD_MARGIN : W / 2, this.port ? HUD_ROW2_Y : HUD_ROW_Y, { align: this.port ? 'left' : 'center', label: '1-1', icon: 'tt-clock', iconSize: 26, text: '0:00', minWidth: 150 });
     this.coins = hudChip(scene, hudRightEdge(scene), HUD_ROW_Y, { align: 'right', icon: ICON_SHEET, iconFrame: iconFrame('coin'), iconSize: 34, text: '0', minWidth: 96 });
     for (let i = 0; i < 3; i++) this.starImgs.push(iconImg(scene, 'star-empty', 34));
     this.stars = hudChip(scene, 0, HUD_ROW_Y, { align: 'right', items: this.starImgs, minWidth: 60 });
-    this.keys = hudChip(scene, HUD_MARGIN, HUD_ROW2_Y, { icon: ICON_SHEET, iconFrame: iconFrame('key'), iconSize: 32, text: '×1' });
-    for (const p of POWER_IDS) this.powers.set(p, hudChip(scene, 0, HUD_ROW2_Y, { icon: ICON_SHEET, iconFrame: iconFrame(p === 'spring' ? 'spring' : p), iconSize: 34, text: '', minWidth: 60 }));
+    this.keys = hudChip(scene, HUD_MARGIN, this.powerY, { icon: ICON_SHEET, iconFrame: iconFrame('key'), iconSize: 32, text: '×1' });
+    for (const p of POWER_IDS) this.powers.set(p, hudChip(scene, 0, this.powerY, { icon: ICON_SHEET, iconFrame: iconFrame(p === 'spring' ? 'spring' : p), iconSize: 34, text: '', minWidth: 60 }));
   }
 
   setVisible(v: boolean): void {
@@ -171,12 +180,13 @@ export class PlayHud {
       this.stars.setItems(this.starImgs);
       if (got) this.scene.tweens.add({ targets: this.stars, scale: 1.25, duration: 120, yoyo: true, ease: 'Back.easeOut' });
     }
-    this.stars.setAnchor(this.coins.left - HUD_GAP, HUD_ROW_Y, 'right');
-    // second row: keys and powers
+    if (this.port) this.stars.setAnchor(this.scene.scale.width - HUD_MARGIN, HUD_ROW2_Y, 'right');
+    else this.stars.setAnchor(this.coins.left - HUD_GAP, HUD_ROW_Y, 'right');
+    // the next row: keys and powers
     let x = HUD_MARGIN;
     if (h.keys !== s.keys) { s.keys = h.keys; this.keys.setText('×' + h.keys); }
     this.keys.setVisible(h.keys > 0);
-    if (h.keys > 0) { this.keys.setAnchor(x, HUD_ROW2_Y, 'left'); x = this.keys.right + HUD_GAP; }
+    if (h.keys > 0) { this.keys.setAnchor(x, this.powerY, 'left'); x = this.keys.right + HUD_GAP; }
     for (const p of POWER_IDS) {
       const chip = this.powers.get(p)!;
       const on = p === 'shield' ? h.shield : h.powers[p] > 0;
@@ -185,7 +195,7 @@ export class PlayHud {
       chip.setText(p === 'shield' ? '' : Math.ceil(h.powers[p]) + 's');
       const low = p !== 'shield' && h.powers[p] < 2;
       chip.setAlpha(low ? 0.55 + 0.45 * Math.abs(Math.sin(this.scene.time.now / 110)) : 1);
-      chip.setAnchor(x, HUD_ROW2_Y, 'left');
+      chip.setAnchor(x, this.powerY, 'left');
       x = chip.right + HUD_GAP;
     }
   }

@@ -1,4 +1,4 @@
-import { launch, loadAudio, steeringOption, touchScreen, type GameMeta } from '@core';
+import { launch, loadAudio, steeringOption, touchScreen, isLandscape, type GameMeta } from '@core';
 import { World3D, THREE, loadKenney3d, loadMiniCharacter } from '@core/three';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
@@ -28,6 +28,9 @@ function mound(radius: number, seed: number): THREE.Mesh {
   m.castShadow = true;
   return m;
 }
+
+/** Portrait menu: the trucks' height, either side of PLAY. */
+const PORTRAIT_Y = 0.75;
 
 launch({
   meta: meta as GameMeta,
@@ -72,7 +75,9 @@ launch({
     loadAudio(l, 'skid', J + 'movement/vehicles/sfx-vehicle-breaks');
   },
   menuDecor(scene) {
-    // two trucks turning slowly on dirt mounds, either side of the menu
+    // two trucks turning slowly on dirt mounds, either side of the menu (landscape) or, smaller,
+    // either side of PLAY (portrait, where the logo fills the width)
+    const land = isLandscape();
     const world = new World3D(scene, { background: null, shadows: true, fov: 36 });
     world.addLights({ ambient: 1.7, intensity: 2.3, extent: 16, dir: [-0.4, 1, 0.6] });
     const stages: THREE.Group[] = [];
@@ -90,8 +95,9 @@ launch({
       stage.add(hill, truck.root);
       // the switches beside PLAY push the trucks wide (wider still on touch screens, where the
       // steering switch joins the difficulty switch)
-      const x = touchScreen(scene) ? 12.9 : 11.8;
-      stage.position.set(i ? x : -x, -0.5, 0);
+      const x = land ? (touchScreen(scene) ? 12.9 : 11.8) : 3.65;
+      if (!land) stage.scale.setScalar(0.3);
+      stage.position.set(i ? x : -x, land ? -0.5 : PORTRAIT_Y, 0);
       world.scene.add(stage);
       stages.push(stage);
     });
@@ -101,8 +107,9 @@ launch({
       stages[0].rotation.y += dt * 0.5;
       stages[1].rotation.y -= dt * 0.5;
       const t = performance.now() / 700;
-      stages[0].position.y = -0.5 + Math.sin(t) * 0.07;
-      stages[1].position.y = -0.5 + Math.sin(t + 1.5) * 0.07;
+      const y0 = land ? -0.5 : PORTRAIT_Y;
+      stages[0].position.y = y0 + Math.sin(t) * 0.07;
+      stages[1].position.y = y0 + Math.sin(t + 1.5) * 0.07;
       trucks.forEach((tr, i) => tr.idle(performance.now() / 1000 + i * 2.1));
     };
   },

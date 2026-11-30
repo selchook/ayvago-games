@@ -104,7 +104,8 @@ launch({
     entry.to = 'map';
     makeArt(scene);
     const view = new View(scene, { quality: 0.7 });
-    view.offsetX = -7;
+    // landscape: the hero runs right of the menu column; portrait: centred under it
+    view.offsetX = view.land ? -7 : 0;
     let seed = 3;
     const fresh = (): { sim: Sim; bot: Bot } => {
       const run = newRun('normal', { ...noRanks(), sword: 2, gun: 2, boots: 2 }, ['wall', 'cleave', 'slam']);

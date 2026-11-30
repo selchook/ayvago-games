@@ -10,7 +10,7 @@
 // after PLAY on the squad screen (one place per choice).
 import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle, type HudSkin } from '@core';
 import { BLACK_OPS_ONE } from '@core/fonts/black-ops-one';
-import { prebakeScreens, SCREEN_CARDS } from './screens';
+import { prebakeScreens, screenCards } from './screens';
 import { prebakePlay } from './hud';
 
 import { INK, YELLOW, STEEL, DARK, GREEN, SIGN, css, rng, grime, hazard } from './paint';
@@ -264,6 +264,7 @@ export const CONVOY_THEME: MenuTheme = {
   frame: { border: TAPE_BORDER, notes: paintSheet, vignette: 0.6, dim: 0.22 },
   overlays: { lose: '#ff7a5a', win: '#f2c84a', adColor: GREEN, titles: ['loseHero', 'loseSurv', 'loseTruck', 'loseDrive', 'winCampaign', 'standOver'] },
   hud: HUD_SKIN,
-  cards: SCREEN_CARDS,
+  // the sizes of this run's orientation (a getter: the theme is built before launch() decides it)
+  get cards() { return screenCards(); },
   prebake: (scene) => { prebakeScreens(scene); prebakePlay(scene); },
 };

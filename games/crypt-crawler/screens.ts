@@ -3,13 +3,18 @@
 // and `prebakeScreens` paints every piece and every fixed label of them in Boot under the Ayvago
 // intro (the theme's `prebake`), so opening a screen only places images: no text is rasterised.
 import Phaser from 'phaser';
-import { t, getLang, skinTexture, labelTexture, bakeFmt, bakePara, glyphAtlas, type LabelStyle, type SkinState } from '@core';
+import { t, getLang, isLandscape, skinTexture, labelTexture, bakeFmt, bakePara, glyphAtlas, type LabelStyle, type SkinState } from '@core';
 import { UPGRADES, META } from './sim';
 import { upKey, metaKey } from './strings';
 import { CRYPT, NIGHT, MOSSY, OAK, LABEL_STROKE, BONE } from './theme';
 
 const S = LABEL_STROKE;
 
+// The game is adaptive (landscape 1280 × 720 on desktops and tablets, portrait 720 × 1280 on
+// phones): the sizes below are portrait's; `fitScreens` swaps in landscape's before anything is
+// painted (the orientation is decided once at boot). Landscape: the shrine's blessings are wider,
+// lower plates; the camp a wide board (a little left of the middle, clear of the minimap) with the bank and ENTER on the left and the upgrades on the
+// right.
 export const BLESSING = { w: 620, h: 176 };
 export const CLEAR = { w: 580, h: 560 };
 export const CAMP = { w: 640, h: 845 };
@@ -37,14 +42,32 @@ export const ROW_NAME: LabelStyle = { size: 27, color: '#ffffff', stroke: S, str
 export const ROW_DESC: LabelStyle = { size: 21, color: '#d0c8e0', stroke: null, shadow: false, body: true };
 export const price = (k: 'can' | 'poor' | 'max'): LabelStyle => ({ size: 28, color: k === 'can' ? '#ffd23f' : k === 'poor' ? '#9a8a7a' : '#8aff9a', stroke: S, strokeWidth: 4, shadow: false });
 export const BTN = { next: 36, enter: 34 };
-export const DESC_W = BLESSING.w - 190;
-export const SUB_W = 580;
+export let DESC_W = BLESSING.w - 190;
+export let SUB_W = 580;
+/** A landscape frame (set by fitScreens). */
+export let LAND = false;
+let fitted = false;
+/** Swaps in the landscape sizes (once; the prebake calls it first, under the Ayvago intro). */
+export function fitScreens(): void {
+  if (fitted) return;
+  fitted = true;
+  if (!isLandscape()) return;
+  LAND = true;
+  BLESSING.w = 760; BLESSING.h = 140;
+  // the camp: clear of the minimap under the pause button (the board stops left of it)
+  CAMP.w = 1070; CAMP.h = 576;
+  CAMP_ROW.w = 560;
+  ENTER_BTN.w = 400;
+  DESC_W = BLESSING.w - 190;
+  SUB_W = 420;
+}
 
 /** The NEW tag of a blessing not taken yet (the game's own word). */
 export const newWord = (): string => (getLang() === 'tr' ? 'YENİ' : 'NEW');
 
 /** Every face, card and fixed line of the shrine, the cleared card and the camp (current language). */
 export function prebakeScreens(scene: Phaser.Scene): void {
+  fitScreens();
   const btn = (w: number, h: number, color: number) => { for (const st of ['up', 'over', 'down'] as SkinState[]) skinTexture(scene, 'button', w, h, st, color); };
   // the shrine
   for (const st of ['up', 'over'] as SkinState[]) skinTexture(scene, 'plate', BLESSING.w, BLESSING.h, st, BLESS_COLOR);

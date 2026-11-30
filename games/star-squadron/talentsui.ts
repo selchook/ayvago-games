@@ -8,9 +8,13 @@
 // metal chip and metal plate buttons. Every piece and every fixed label is painted in Boot under
 // the Ayvago intro (`prebakeTalents`, the theme's `prebake`), so opening the board only places
 // images: the info text and the price are its only live text.
+//
+// The game is adaptive: portrait (phones) is the column below; landscape (desktops and tablets)
+// puts the title, the Stardust, the info display and the buttons in a column on the left and the
+// talent tree (the same three columns, a little smaller) on the right.
 import Phaser from 'phaser';
 import {
-  txt, t, playSfx, SkinButton, skinImage, skinTexture, themeLabel, themeCard, labelTexture, placeLabel, ThemeNumber, bake, frameBorder,
+  txt, t, isLandscape, playSfx, SkinButton, skinImage, skinTexture, themeLabel, themeCard, labelTexture, placeLabel, ThemeNumber, bake, frameBorder,
   type LabelStyle, type SkinState,
 } from '@core';
 import { TALENTS, TALENT, type TalentId } from './talents';
@@ -25,11 +29,15 @@ const rowY = (r: number) => 400 + r * 170;
 // ------------------------------------------------------------------ the painted pieces
 
 const CYAN = 0x3ee6ff, VIOLET = 0xd27bff, GREEN = 0x7dffa0;
-/** The board behind everything (the theme's cockpit display, `themeCard`). */
-export const TALENT_PANEL = { w: 700, h: 1236 };
+/** The board behind everything (the theme's cockpit display, `themeCard`), for this run's orientation. */
+export const talentPanel = (): { w: number; h: number } => (isLandscape() ? { w: 1240, h: 690 } : { w: 700, h: 1236 });
+/** Landscape: the tree's scale and where its middle (portrait x 360, y 625) goes. */
+const TREE_L = { k: 0.8, x: 930, y: 384 };
+/** Landscape: the left column's centre. */
+const SIDE_L = 300;
 /** A talent's plate per state: owned green metal, affordable violet, too dear steel, locked dark. */
 const NODE_COLOR: Record<BuyState, number> = { owned: 0x2c7a52, ok: 0x5a3fa8, poor: 0x2a3a5c, locked: 0x141b30 };
-const INFO = { w: 660, h: 116 };
+const infoBox = (): { w: number; h: number } => (isLandscape() ? { w: 520, h: 236 } : { w: 660, h: 116 });
 const CHIP = { w: 240, h: 56 };
 const BUY = { w: 190, h: 84 };
 const ROW = { w: 230, h: 72 };
@@ -84,7 +92,7 @@ function lockTexture(scene: Phaser.Scene): string {
 export function prebakeTalents(scene: Phaser.Scene): void {
   for (const st of Object.keys(NODE_COLOR) as BuyState[]) for (const s of ['up', 'on'] as SkinState[]) skinTexture(scene, 'plate', NW, NH, s, NODE_COLOR[st]);
   skinTexture(scene, 'plate', CHIP.w, CHIP.h);
-  skinTexture(scene, 'board', INFO.w, INFO.h);
+  skinTexture(scene, 'board', infoBox().w, infoBox().h);
   const states: SkinState[] = ['up', 'over', 'down', 'off'];
   for (const s of states) {
     skinTexture(scene, 'button', BUY.w, BUY.h, s, 0xe8641c);
@@ -133,6 +141,8 @@ export class TalentScene extends Phaser.Scene {
   private closed = false;
   private from = 'Menu';
   private root!: Phaser.GameObjects.Container;
+  /** The talent tree (moved and scaled to the right half in landscape). */
+  private tree!: Phaser.GameObjects.Container;
   /** How long create() took (ms; a test hook for the open time). */
   openMs = 0;
 
@@ -152,26 +162,31 @@ export class TalentScene extends Phaser.Scene {
     this.root = this.add.container(0, 0);
     const dim = this.add.rectangle(0, 0, width, height, 0x02040e, 0.72).setOrigin(0).setInteractive();
     // the cockpit display (theme.ts hudPanel through the theme's card) and the HUD frame
-    const panel = this.add.container(width / 2, 652);
-    panel.add(themeCard(this, 0, 0, TALENT_PANEL.w, TALENT_PANEL.h));
+    const land = isLandscape(), P = talentPanel(), INFO = infoBox();
+    const panel = this.add.container(width / 2, land ? height / 2 : 652);
+    panel.add(themeCard(this, 0, 0, P.w, P.h));
     this.root.add([dim, panel, ...frameBorder(this).map((o) => (o as Phaser.GameObjects.Image).setDepth(0))]);
-    const title = themeLabel(this, width / 2, 92, t('talentsTitle'), TITLE_STYLE);
-    title.setScale(Math.min(1, 600 / title.width));
-    const sub = themeLabel(this, width / 2, 144, t('talentsSub'), NOTE_STYLE);
-    sub.setScale(Math.min(1, 640 / sub.width));
+    // portrait: the column; landscape: the left side (title, Stardust, info, buttons) and the tree on the right
+    const sx = land ? SIDE_L : width / 2;
+    const title = themeLabel(this, sx, land ? 86 : 92, t('talentsTitle'), TITLE_STYLE);
+    title.setScale(Math.min(1, (land ? 480 : 600) / title.width));
+    const sub = themeLabel(this, sx, land ? 138 : 144, t('talentsSub'), NOTE_STYLE);
+    sub.setScale(Math.min(1, (land ? 500 : 640) / sub.width));
     this.root.add([title, sub]);
+    this.tree = this.add.container(land ? TREE_L.x - 360 * TREE_L.k : 0, land ? TREE_L.y - 625 * TREE_L.k : 0).setScale(land ? TREE_L.k : 1);
     // the Stardust on a metal chip
-    this.dustChip = this.add.container(width / 2, 202);
+    this.dustChip = this.add.container(sx, land ? 206 : 202);
     this.dust = new ThemeNumber(this, 22, 0, this.meta.dust, DUST_STYLE);
     this.dustChip.add([skinImage(this, 0, 0, 'plate', CHIP.w, CHIP.h), this.add.image(-74, 0, DUST).setDisplaySize(48, 48), this.dust]);
     this.root.add(this.dustChip);
     COLS.forEach((k, c) => {
       const l = themeLabel(this, colX(c), 276, t(k), COL_STYLE);
       l.setScale(Math.min(1, 200 / l.width));
-      this.root.add(l);
+      this.tree.add(l);
     });
+    this.root.add(this.tree);
     this.lines = this.add.graphics();
-    this.root.add(this.lines);
+    this.tree.add(this.lines);
     const lockKey = lockTexture(this), haloKey = haloTexture(this);
     for (const tl of TALENTS) {
       const box = this.add.container(colX(tl.col), rowY(tl.row));
@@ -187,25 +202,28 @@ export class TalentScene extends Phaser.Scene {
       hit.on('pointerout', () => { if (tl.id !== this.focus) this.tweens.add({ targets: box, scale: 1, duration: 90 }); });
       hit.on('pointerup', () => { if (this.focus === tl.id) this.tryBuy(); else this.setFocus(tl.id); });
       box.add([halo, plate, art, name, gem, cost, lock, hit]);
-      this.root.add(box);
+      this.tree.add(box);
       this.nodes.push({ id: tl.id, box, plate, halo, name, cost, gem, art, lock });
     }
     // the info display: the talent's name and text, the unlock button
-    const info = this.add.container(width / 2, 1086);
+    // landscape: a taller display, the button under the text
+    const info = this.add.container(sx, land ? 400 : 1086);
     info.add(skinImage(this, 0, 0, 'board', INFO.w, INFO.h));
-    this.infoName = themeLabel(this, -306, -30, t('tl_' + this.focus), infoStyle(false)).setOrigin(0, 0.5);
-    this.infoDesc = txt(this, -306, -10, '', { size: 19, color: '#dfe7fb', strokeThickness: 0, shadow: false, wrap: 410, align: 'left' }).setOrigin(0, 0);
-    this.buyBtn = new SkinButton(this, 222, 0, t('unlock'), () => this.tryBuy(), { width: BUY.w, height: BUY.h, size: BTN.buy, color: 0xe8641c, baked: true, sfx: '' });
+    const ix = -INFO.w / 2 + 24, iy = land ? -86 : -30;
+    this.infoName = themeLabel(this, ix, iy, t('tl_' + this.focus), infoStyle(false)).setOrigin(0, 0.5);
+    this.infoDesc = txt(this, ix, iy + 20, '', { size: 19, color: '#dfe7fb', strokeThickness: 0, shadow: false, wrap: land ? INFO.w - 48 : 410, align: 'left' }).setOrigin(0, 0);
+    this.buyBtn = new SkinButton(this, land ? 0 : 222, land ? 62 : 0, t('unlock'), () => this.tryBuy(), { width: BUY.w, height: BUY.h, size: BTN.buy, color: 0xe8641c, baked: true, sfx: '' });
     this.buyBtn.onDenied = () => this.tryBuy();
     this.buyGem = this.add.image(0, 0, DUST).setDisplaySize(26, 26);
     this.buyBtn.add(this.buyGem);
     info.add([this.infoName, this.infoDesc, this.buyBtn]);
     this.root.add(info);
-    this.resetBtn = new SkinButton(this, width / 2 - 170, 1188, t('reset'), () => this.reset(), { width: ROW.w, height: ROW.h, size: BTN.row, color: RESET_COLOR, baked: true, sfx: '' });
-    const closeBtn = new SkinButton(this, width / 2 + 170, 1188, t('close'), () => this.close(), { width: ROW.w, height: ROW.h, size: BTN.row, baked: true, sfx: '' });
+    const by = land ? 600 : 1188, bdx = land ? 125 : 170;
+    this.resetBtn = new SkinButton(this, sx - bdx, by, t('reset'), () => this.reset(), { width: ROW.w, height: ROW.h, size: BTN.row, color: RESET_COLOR, baked: true, sfx: '' });
+    const closeBtn = new SkinButton(this, sx + bdx, by, t('close'), () => this.close(), { width: ROW.w, height: ROW.h, size: BTN.row, baked: true, sfx: '' });
     this.root.add([this.resetBtn, closeBtn]);
-    const hint = themeLabel(this, width / 2, 1250, touch ? t('talentsTouch') : t('talentsKeys'), HINT_STYLE);
-    hint.setScale(Math.min(1, 640 / hint.width));
+    const hint = themeLabel(this, sx, land ? 670 : 1250, touch ? t('talentsTouch') : t('talentsKeys'), HINT_STYLE);
+    hint.setScale(Math.min(1, (land ? 500 : 640) / hint.width));
     this.root.add(hint);
     this.root.setAlpha(0);
     this.tweens.add({ targets: this.root, alpha: 1, duration: 200 });
@@ -264,9 +282,10 @@ export class TalentScene extends Phaser.Scene {
     const st = buyState(m, this.focus);
     const tl = TALENT[this.focus];
     placeLabel(this.infoName, labelTexture(this, t('tl_' + this.focus), infoStyle(st === 'owned'))).setOrigin(0, this.infoName.originY);
-    this.infoName.setScale(Math.min(1, 400 / this.infoName.width));
+    const land = isLandscape();
+    this.infoName.setScale(Math.min(1, (land ? infoBox().w - 48 : 400) / this.infoName.width));
     this.infoDesc.setText(st === 'locked' && tl.req ? `${t('td_' + this.focus)}\n${t('needs', { name: t('tl_' + tl.req) })}` : t('td_' + this.focus));
-    this.infoDesc.setScale(Math.min(1, 62 / this.infoDesc.height));
+    this.infoDesc.setScale(Math.min(1, (land ? 96 : 62) / this.infoDesc.height));
     if (st === 'owned') {
       this.buyBtn.setText(t('owned')).setSub('').setColor(NODE_COLOR.owned).setEnabled(false);
       this.buyGem.setVisible(false);
@@ -296,14 +315,15 @@ export class TalentScene extends Phaser.Scene {
     for (let i = 0; i < 6; i++) {
       const s = this.add.image(this.dustChip.x - 74, this.dustChip.y, DUST).setDisplaySize(32, 32);
       this.root.add(s);
-      this.tweens.add({ targets: s, x: n.box.x + (Math.random() - 0.5) * 40, y: n.box.y + (Math.random() - 0.5) * 30, duration: 380 + i * 50, delay: i * 30, ease: 'Cubic.easeIn', onComplete: () => s.destroy() });
+      const k = this.tree.scale;
+      this.tweens.add({ targets: s, x: this.tree.x + n.box.x * k + (Math.random() - 0.5) * 40, y: this.tree.y + n.box.y * k + (Math.random() - 0.5) * 30, duration: 380 + i * 50, delay: i * 30, ease: 'Cubic.easeIn', onComplete: () => s.destroy() });
     }
     this.time.delayedCall(420, () => {
       if (this.closed) return;
       this.tweens.add({ targets: n.box, scale: 1.18, duration: 140, yoyo: true, ease: 'Quad.easeOut' });
       // a ring of the plate's glow flies off it
       const ring = this.add.image(n.box.x, n.box.y, haloTexture(this)).setTint(GREEN);
-      this.root.add(ring);
+      this.tree.add(ring);
       this.tweens.add({ targets: ring, scale: 1.35, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
       this.cameras.main.shake(120, 0.004);
       this.sfx('star', 0.5);
@@ -323,9 +343,10 @@ export class TalentScene extends Phaser.Scene {
   }
 
   private flash(s: string, color = '#ffb0a0'): void {
-    const p = txt(this, this.scale.width / 2, 1000, s, { size: 26, color, strokeThickness: 5 });
+    const land = isLandscape(), y = land ? 544 : 1000;
+    const p = txt(this, land ? SIDE_L : this.scale.width / 2, y, s, { size: 26, color, strokeThickness: 5 });
     this.root.add(p);
-    this.tweens.add({ targets: p, y: 960, alpha: 0, delay: 700, duration: 500, onComplete: () => p.destroy() });
+    this.tweens.add({ targets: p, y: y - 40, alpha: 0, delay: 700, duration: 500, onComplete: () => p.destroy() });
   }
 
   private key(code: string): void {

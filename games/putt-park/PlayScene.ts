@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, t, loc, upper, txt, shake, flash, playSfx, hudChip, showKeyHelp, HudChip, HUD_ROW2_Y, type KeyHelpHint } from '@core';
+import { ArcadeScene, t, loc, upper, txt, shake, flash, playSfx, hudChip, showKeyHelp, HudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, isLandscape, type KeyHelpHint } from '@core';
 import { World3D, THREE, model, grounded } from '@core/three';
 import { HOLES } from './holes';
 import { parseHole, buildField, type HoleDef, type ParsedHole } from './kit';
@@ -20,6 +20,8 @@ const DRAG_FULL = 330;
 const GRAB_R = 150;
 const ZOOM_MIN = 0.9;
 const ZOOM_MAX = 9;
+/** The putting view's distance: a little closer in landscape (the vertical field stays), so the ball reads. */
+const aimDist = (): number => (isLandscape() ? 2.6 : 3);
 
 type Phase = 'pick' | 'intro' | 'aim' | 'roll' | 'sink' | 'out' | 'card' | 'over';
 
@@ -162,8 +164,10 @@ export class PlayScene extends ArcadeScene {
 
     // UI
     const { width, height } = this.scale;
-    this.info = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', size: 22 }).setVisible(false);
-    this.hint = txt(this, width / 2, 170, '', { size: 26, color: '#ffffff', stroke: INK, strokeThickness: 7, wrap: 640 }).setDepth(9000).setScrollFactor(0);
+    // the strokes chip: portrait on the second HUD row, landscape in the top row left of PAR
+    // (updateInfo); the aiming hint under it
+    this.info = hudChip(this, width / 2, isLandscape() ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', size: 22 }).setVisible(false);
+    this.hint = txt(this, width / 2, this.hintY, '', { size: 26, color: '#ffffff', stroke: INK, strokeThickness: 7, wrap: 640 }).setDepth(9000).setScrollFactor(0);
     this.band = this.add.graphics().setDepth(8800);
     this.meter = this.add.graphics().setDepth(8800);
     this.makeCamButtons();
@@ -304,6 +308,8 @@ export class PlayScene extends ArcadeScene {
     const left = this.limit - this.strokes;
     this.info.setText(`${t('strokeN', { n: this.strokes })}  ·  ${t('limit', { n: this.limit })}`).setVisible(true);
     this.info.setTextColor(left <= 1 ? '#ffb36b' : '#ffffff');
+    // landscape: in the top row, between the hole's flag (centre) and PAR (right)
+    if (isLandscape()) this.info.setAnchor(this.hud.rightChip.left - HUD_GAP, HUD_ROW_Y, 'right');
   }
 
   private finishHole(holed: boolean): void {
@@ -319,7 +325,8 @@ export class PlayScene extends ArcadeScene {
     const over = strokes - this.def.par;
     callout(this, callText(call, over), callColor(call), call === 'holeInOne' ? 58 : 66);
     const p = this.world.toScreen(new THREE.Vector3(this.cup.x, this.cup.y + 0.1, this.cup.z));
-    if (pts > 0) pop(this, Phaser.Math.Clamp(p.x, 120, 600), Phaser.Math.Clamp(p.y, 200, 1000) - 40, `+${pts}`, '#9fe7b8', 40);
+    const { width, height } = this.scale;
+    if (pts > 0) pop(this, Phaser.Math.Clamp(p.x, 120, width - 120), Phaser.Math.Clamp(p.y, 200, height - 280) - 40, `+${pts}`, '#9fe7b8', 40);
     if (call === 'holeInOne' || call === 'eagle' || call === 'albatross') {
       this.sfx('fanfare', { exact: true, volume: 0.8 });
       this.sfx('applause', { exact: true, volume: 0.7 });
@@ -454,6 +461,9 @@ export class PlayScene extends ArcadeScene {
     this.camTouched = true;
   }
 
+  /** The aiming hint and the last-stroke warning: under the HUD (one row in landscape, two in portrait). */
+  private get hintY(): number { return isLandscape() ? 128 : 170; }
+
   private makeCamButtons(): void {
     const { width, height } = this.scale;
     const make = (x: number, draw: (g: Phaser.GameObjects.Graphics) => void, onTap: () => void) => {
@@ -528,7 +538,7 @@ export class PlayScene extends ArcadeScene {
     if (recentre || !this.camTouched) {
       // face the cup (or the hole's general direction)
       this.goal.yaw = Math.atan2(this.cup.x - this.ball.x, -(this.cup.z - this.ball.z));
-      this.goal.dist = 3;
+      this.goal.dist = aimDist();
       this.goal.pitch = 0.95;
     }
     this.camTouched = false;
@@ -538,7 +548,7 @@ export class PlayScene extends ArcadeScene {
     this.showCamButtons(true);
     // (the first-time keys along the bottom already say how to putt with the keys)
     this.hint.setText(this.hi === 0 && this.strokes === 0 ? (this.sys.game.device.input.touch || this.keyHint ? t('dragHint') : `${t('dragHint')}\n${t('keyHint')}`) : '');
-    if (this.strokes === this.limit - 1) pop(this, this.scale.width / 2, 170, t('lastStroke'), '#ffb36b', 32);
+    if (this.strokes === this.limit - 1) pop(this, this.scale.width / 2, this.hintY, t('lastStroke'), '#ffb36b', 32);
   }
 
   private putt(): void {
@@ -801,7 +811,7 @@ export class PlayScene extends ArcadeScene {
     if (ev.lip) {
       this.sfx('lip', { volume: 0.7 });
       const p = this.ballScreen();
-      pop(this, Phaser.Math.Clamp(p.x, 160, 560), Phaser.Math.Clamp(p.y - 50, 200, 1000), t('lipOut'), '#ffd23f', 28);
+      pop(this, Phaser.Math.Clamp(p.x, 160, this.scale.width - 160), Phaser.Math.Clamp(p.y - 50, 200, this.scale.height - 280), t('lipOut'), '#ffd23f', 28);
     }
     if (result === 'sunk') this.onSunk();
     else if (result === 'out') this.onOut();
@@ -851,13 +861,13 @@ export class PlayScene extends ArcadeScene {
       this.fx.splash(at);
       this.sfx('splash', { volume: 0.8 });
       this.tweens.add({ targets: this.ballObj.position, y: -0.1, duration: 400 });
-      pop(this, Phaser.Math.Clamp(p.x, 190, 530), Phaser.Math.Clamp(p.y - 40, 200, 1000), t('water'), '#7ee6ff', 34);
+      pop(this, Phaser.Math.Clamp(p.x, 190, this.scale.width - 190), Phaser.Math.Clamp(p.y - 40, 200, this.scale.height - 280), t('water'), '#7ee6ff', 34);
     } else {
       this.ball.y = 0;
       this.placeBall();
       this.sfx('thud', { volume: 0.6 });
       this.fx.puff(at, this.theme.ground);
-      pop(this, Phaser.Math.Clamp(p.x, 210, 510), Phaser.Math.Clamp(p.y - 40, 200, 1000), t('out'), '#ffb36b', 34);
+      pop(this, Phaser.Math.Clamp(p.x, 210, this.scale.width - 210), Phaser.Math.Clamp(p.y - 40, 200, this.scale.height - 280), t('out'), '#ffb36b', 34);
     }
     this.sfx('penalty', { volume: 0.6 });
     this.strokes++;
@@ -917,7 +927,7 @@ export class PlayScene extends ArcadeScene {
       const f = Phaser.Math.Clamp(this.phaseT / 2.6, 0, 1);
       const e = f * f * (3 - 2 * f);
       g.t.copy(new THREE.Vector3(this.cup.x, this.cup.y, this.cup.z).lerp(tee, e));
-      g.dist = Math.max(3, this.h3d!.radius * 1.6) * (1 - e) + 3 * e;
+      g.dist = Math.max(3, this.h3d!.radius * 1.6) * (1 - e) + aimDist() * e;
       g.pitch = 1.2 - e * 0.28;
     }
     const cam = this.world.camera;
