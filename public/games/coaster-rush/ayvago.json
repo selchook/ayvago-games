@@ -21,7 +21,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/coaster-rush/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -66,5 +66,5 @@
       "tr": "/games/coaster-rush/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.4"
+  "version": "1.0.5"
 }

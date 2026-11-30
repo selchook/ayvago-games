@@ -5,14 +5,15 @@
 // front of a red and cream sunburst behind the logo. Everything is painted on canvas once (under
 // the Ayvago intro) and cached. Also the menu's own SHOP button in the same skin.
 import Phaser from 'phaser';
-import { t, txt, SkinButton, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, SkinButton, isLandscape, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { SANCREEK } from '@core/fonts/sancreek';
 import { TOKEN_ICON } from './art';
 
 /** The ride's summary card (PlayScene.finish). */
 export const SUMMARY_W = 620, SUMMARY_H = 520;
 /** The SHOP button on the menu. */
-const SHOP_W = 360, SHOP_H = 100;
+/** The SHOP button: lower in landscape, where it sits between the difficulty switch and the how-to card. */
+const SHOP = () => (isLandscape() ? { w: 360, h: 72, size: 30, labelY: -11, countY: 19, countSize: 18 } : { w: 360, h: 100, size: 36, labelY: -14, countY: 25, countSize: 21 });
 
 export const INK = '#4a0a12';
 export const RED = 0xd42a36, BLUE = 0x2a5fa8, GOLD = 0xffcf4a;
@@ -231,10 +232,11 @@ const FLAGS = [RED, GOLD, BLUE, 0xfbf1dc];
 
 /**
  * Bunting across the top and bottom; a striped tent pole down the sides. One painter serves all
- * four strips, so the sides are told apart by their length (the game is portrait: 1280 high).
+ * four strips, so the sides are told apart by their length: the long ones in portrait (1280
+ * high), the short ones in landscape (720 high).
  */
 const buntingEdge: BorderStyle['edge'] = (c, len, thick) => {
-  if (len > 1000) {
+  if (isLandscape() ? len < 1000 : len > 1000) {
     // the pole: red and cream barber stripes, a highlight, its outline
     const x0 = 3, pw = 11;
     c.save();
@@ -399,7 +401,7 @@ export const FAIR_THEME: MenuTheme = {
   },
   skin: ticketPainter,
   // the SHOP button (menuOption)
-  pieces: [{ kind: 'button', w: SHOP_W, h: SHOP_H }],
+  get pieces() { return [{ kind: 'button' as const, w: SHOP().w, h: SHOP().h }]; },
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: {
     border: FAIR_BORDER,
@@ -420,17 +422,18 @@ export const FAIR_THEME: MenuTheme = {
 
 /** The SHOP button under the difficulty switch: a ticket with the label and the token count. */
 export function shopButton(scene: Phaser.Scene, x: number, y: number, open: () => void, tokens: () => number): { btn: SkinButton; refresh: () => void } {
-  const btn = new SkinButton(scene, x, y, t('shop'), open, { width: SHOP_W, height: SHOP_H, size: 36 });
-  btn.setLabelY(-14);
+  const S = SHOP();
+  const btn = new SkinButton(scene, x, y, t('shop'), open, { width: S.w, height: S.h, size: S.size });
+  btn.setLabelY(S.labelY);
   const icon = scene.add.image(0, 0, TOKEN_ICON).setDisplaySize(26, 26);
-  const count = txt(scene, 0, 0, '', { size: 21, color: '#fff0c8', strokeThickness: 4, stroke: INK });
+  const count = txt(scene, 0, 0, '', { size: S.countSize, color: '#fff0c8', strokeThickness: 4, stroke: INK });
   btn.add([icon, count]);
   const refresh = () => {
-    btn.setText(t('shop')).fitLabel(SHOP_W - 130);
+    btn.setText(t('shop')).fitLabel(S.w - 130);
     count.setText(t('shopTokens', { n: tokens() }));
     const cw = 26 + 6 + count.width;
-    icon.setPosition(-cw / 2 + 13, 25);
-    count.setPosition(-cw / 2 + 32 + count.width / 2, 25);
+    icon.setPosition(-cw / 2 + 13, S.countY);
+    count.setPosition(-cw / 2 + 32 + count.width / 2, S.countY);
   };
   refresh();
   return { btn, refresh };
