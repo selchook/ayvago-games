@@ -6,7 +6,7 @@
 // once on a canvas (the core caches it under the Ayvago intro); nothing here runs in play.
 import { shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { BLACK_OPS_ONE } from '@core/fonts/black-ops-one';
-import { prebakeGarage, GARAGE_PIECES, RESULTS_CARD, SHOP_CARD } from './panels';
+import { prebakeGarage, GARAGE_PIECES, garageCards } from './panels';
 import { prebakeCallouts } from './callouts';
 
 export const ORANGE = 0xf0761a, STEEL = 0x6c7580, DARK = 0x3a3f47, HAZARD = 0xffc21a, GREEN = 0x3f9a3a, RED = 0xc8332a;
@@ -336,6 +336,7 @@ export const MUD_THEME: MenuTheme = {
   frame: { border: TREAD_BORDER, notes: plateCard, vignette: 0.55, dim: 0 },
   overlays: { lose: '#b8320e', titles: ['champOver'] },
   // the race results and the garage (panels.ts)
-  cards: [RESULTS_CARD, SHOP_CARD],
+  // the results and garage cards of this run's orientation (a getter: the theme is built before launch() decides)
+  get cards() { return garageCards(); },
   prebake: (scene) => { prebakeGarage(scene); prebakeCallouts(scene); },
 };

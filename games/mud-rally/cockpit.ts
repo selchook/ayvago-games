@@ -6,17 +6,22 @@
 // follow a simple gear/RPM model, the rear-view mirror is a small render of the road behind,
 // mud lands on the windscreen and the wipers clear it.
 //
-// Layout: the dashboard is placed by where each part should appear on the 1280×720 screen at
-// the cockpit's field of view (`at()`), clear of the touch pad (bottom-left), the right-thumb
-// buttons (bottom-right), the HUD row and the pause / camera buttons (top-right).
+// Layout: the dashboard is placed by where each part should appear on the screen at the
+// cockpit's field of view (`at()`), clear of the touch pad (bottom-left), the right-thumb
+// buttons (bottom-right), the HUD row and the pause / camera buttons (top-right). The game is
+// adaptive: landscape (1280×720) spreads the gauges either side of the wheel; portrait (720×1280,
+// phones) widens the vertical field so the road ahead keeps its width, sets the dash in a band
+// above the touch pad and lowers the wheel so its rim shows between the thumbs.
 import { THREE } from '@core/three';
 import { t, WHEEL_LOCK, STEER_CURVE } from '@core';
 import type { Truck } from './truck';
 import type { Track } from './tracks';
 import { ordinal } from './strings';
 
-/** Vertical field of view of the in-car camera (degrees). */
+/** Vertical field of view of the in-car camera (degrees), in landscape. */
 export const COCKPIT_FOV = 72;
+/** In portrait: a taller field, so the narrow screen still sees the road ahead (64 degrees across). */
+const COCKPIT_FOV_PORTRAIT = 96;
 /** Three.js layer of the dashboard: drawn only by the in-car camera (not in the mirror). */
 export const COCKPIT_LAYER = 2;
 /** km/h per world unit per second on the speedometer. */
@@ -28,10 +33,41 @@ const NITRO_TIME = 1.6;
 /** Gear tops as a share of the truck's top speed. */
 const GEARS = [0.24, 0.44, 0.64, 0.84, 1.6];
 
-/** World units per screen pixel at depth 1 (the view is 720 px tall). */
-const K = Math.tan((COCKPIT_FOV * Math.PI) / 360) / 360;
+/** Where the dashboard's parts show on the screen (pixels) and their sizes, per orientation. */
+export interface DashLayout {
+  w: number; h: number; fov: number;
+  vents: [number, number][];
+  mirror: [number, number];
+  tach: [number, number]; speedo: [number, number]; nitro: [number, number]; rTach: number; rNitro: number;
+  lcd: [number, number]; lcdW: number;
+  wheel: [number, number]; wheelR: number; wheelTube: number;
+  /** Screen y of the windscreen's middle and of the dash top (popups, speed lines, chips). */
+  eyeY: number; dashY: number;
+  /** Height of the roof header over the eye: its lower edge runs just under the HUD row. */
+  roof: number;
+}
+const LANDSCAPE: DashLayout = {
+  w: 1280, h: 720, fov: COCKPIT_FOV,
+  vents: [[170, 600], [1110, 600]], mirror: [640, 116],
+  tach: [420, 550], speedo: [860, 550], nitro: [640, 486], rTach: 62, rNitro: 38,
+  lcd: [378, 664], lcdW: 156,
+  wheel: [640, 722], wheelR: 150, wheelTube: 19,
+  eyeY: 330, dashY: 500, roof: 0.43,
+};
+const PORTRAIT: DashLayout = {
+  w: 720, h: 1280, fov: COCKPIT_FOV_PORTRAIT,
+  // the vents would sit under the touch buttons: none
+  vents: [], mirror: [360, 196],
+  tach: [138, 866], speedo: [582, 866], nitro: [360, 812], rTach: 70, rNitro: 42,
+  lcd: [360, 930], lcdW: 176,
+  wheel: [360, 1236], wheelR: 166, wheelTube: 22,
+  eyeY: 500, dashY: 740, roof: 0.61,
+};
+let D: DashLayout = LANDSCAPE;
+/** World units per screen pixel at depth 1. */
+let K = Math.tan((D.fov * Math.PI) / 360) / (D.h / 2);
 /** A point `d` units in front of the eye that shows at screen pixel (sx, sy). */
-const at = (sx: number, sy: number, d: number) => new THREE.Vector3((sx - 640) * K * d, -(sy - 360) * K * d, -d);
+const at = (sx: number, sy: number, d: number) => new THREE.Vector3((sx - D.w / 2) * K * d, -(sy - D.h / 2) * K * d, -d);
 /** Size in world units of `px` screen pixels at depth d. */
 const px = (n: number, d: number) => n * K * d;
 
@@ -285,6 +321,8 @@ export class Cockpit {
   readonly camPos = new THREE.Vector3();
   readonly camQuat = new THREE.Quaternion();
   fov = COCKPIT_FOV;
+  /** The layout of this run (landscape or portrait). */
+  readonly layout: DashLayout;
 
   // the windscreen plane: origin (bottom centre), up along the glass, width and slant height
   private glassO = new THREE.Vector3(0, -0.272, -0.862);
@@ -296,7 +334,10 @@ export class Cockpit {
   private wiperPivots: [number, number][] = [[-0.62, 0.04], [0.2, 0.04]];
   private readonly wiperLen = 0.62;
 
-  constructor(paint: number) {
+  constructor(paint: number, portrait = false) {
+    D = this.layout = portrait ? PORTRAIT : LANDSCAPE;
+    K = Math.tan((D.fov * Math.PI) / 360) / (D.h / 2);
+    this.fov = D.fov;
     this.rig.rotation.order = 'YXZ';
     this.base.position.copy(EYE);
     this.base.rotation.x = -LOOK_DOWN;
@@ -367,9 +408,9 @@ export class Cockpit {
     b.add(new THREE.BoxGeometry(4.4, 0.016, 0.03), paint, mat4(V(0, -0.266, -0.868)));
 
     // air vents on the dash, out by the doors
-    for (const sx of [170, 1110]) {
+    for (const [sx, sy] of D.vents) {
       const o = new THREE.Object3D();
-      o.position.copy(at(sx, 600, 0.56));
+      o.position.copy(at(sx, sy, 0.56));
       o.lookAt(0, 0, 0);
       o.updateMatrix();
       b.add(new THREE.BoxGeometry(0.13, 0.064, 0.04), DARK, o.matrix.clone().multiply(mat4(V(0, 0, -0.02))));
@@ -394,15 +435,16 @@ export class Cockpit {
     }
 
     // roof header and the A-pillars framing the windscreen
-    b.add(new THREE.BoxGeometry(4, 0.16, 0.2), TRIM, mat4(V(0, 0.43, -0.47)));
-    b.add(new THREE.BoxGeometry(4, 0.03, 0.03), DARK, mat4(V(0, 0.345, -0.565)));
+    const roof = D.roof;
+    b.add(new THREE.BoxGeometry(4, 0.16, 0.2), TRIM, mat4(V(0, roof, -0.47)));
+    b.add(new THREE.BoxGeometry(4, 0.03, 0.03), DARK, mat4(V(0, roof - 0.085, -0.565)));
     for (const s of [-1, 1]) {
-      b.beam(V(s * 1.0, -0.29, -0.875), V(s * 0.8, 0.35, -0.55), 0.12, 0.06, TRIM);
-      b.beam(V(s * 0.955, -0.29, -0.88), V(s * 0.765, 0.35, -0.56), 0.02, 0.064, paint);
+      b.beam(V(s * 1.0, -0.29, -0.875), V(s * 0.8, roof - 0.08, -0.55), 0.12, 0.06, TRIM);
+      b.beam(V(s * 0.955, -0.29, -0.88), V(s * 0.765, roof - 0.08, -0.56), 0.02, 0.064, paint);
     }
 
     // rear-view mirror on a stalk
-    const mc = at(640, 116, 0.5);
+    const mc = at(D.mirror[0], D.mirror[1], 0.5);
     b.add(new THREE.BoxGeometry(0.29, 0.086, 0.045), DARK, mat4(V(mc.x, mc.y, mc.z - 0.02)));
     b.add(new THREE.BoxGeometry(0.02, 0.1, 0.02), DARK, mat4(V(mc.x, mc.y + 0.09, mc.z - 0.03)));
     const mirror = new THREE.PlaneGeometry(0.266, 0.066);
@@ -428,10 +470,10 @@ export class Cockpit {
       faces.add(new THREE.CircleGeometry(r, 40), 0xffffff, m.clone().multiply(mat4(V(0, 0, 0.001))), cell);
       return o;
     };
-    const rTach = px(62, 0.56), rNitro = px(38, 0.82);
-    const tach = pod(at(420, 550, 0.56), rTach, [0, 0.5, 0.5, 0.5], true);
-    const speedo = pod(at(860, 550, 0.56), rTach, [0.5, 0.5, 0.5, 0.5], true);
-    const nitro = pod(at(640, 486, 0.82), rNitro, [0, 0, 0.5, 0.5], false);
+    const rTach = px(D.rTach, 0.56), rNitro = px(D.rNitro, 0.82);
+    const tach = pod(at(D.tach[0], D.tach[1], 0.56), rTach, [0, 0.5, 0.5, 0.5], true);
+    const speedo = pod(at(D.speedo[0], D.speedo[1], 0.56), rTach, [0.5, 0.5, 0.5, 0.5], true);
+    const nitro = pod(at(D.nitro[0], D.nitro[1], 0.82), rNitro, [0, 0, 0.5, 0.5], false);
     // readouts on the faces (the dynamic canvas): speed digits, gear, nitro cans
     const dq = (o: THREE.Object3D, w: number, h: number, y: number, cell: [number, number, number, number]) =>
       dyn.add(new THREE.PlaneGeometry(w, h), 0xffffff, o.matrix.clone().multiply(mat4(V(0, y, 0.0025))), cell);
@@ -440,10 +482,10 @@ export class Cockpit {
     dq(nitro, rNitro * 0.95, rNitro * 0.6, -rNitro * 0.5, [320 / 512, 1 - 80 / 256, 128 / 512, 80 / 256]);
     // the dash screen: a map of the arena with every truck on it
     const lcd = new THREE.Object3D();
-    lcd.position.copy(at(378, 664, 0.47));
+    lcd.position.copy(at(D.lcd[0], D.lcd[1], 0.47));
     lcd.rotation.set(-0.2, 0, 0);   // square to the driver, leaning back a little
     lcd.updateMatrix();
-    const lw = px(156, 0.47), lh = lw / 2;
+    const lw = px(D.lcdW, 0.47), lh = lw / 2;
     b.add(new THREE.BoxGeometry(lw * 1.12, lh * 1.22, 0.03), DARK, lcd.matrix.clone().multiply(mat4(V(0, 0, -0.016))));
     dyn.add(new THREE.PlaneGeometry(lw, lh), 0xffffff, lcd.matrix.clone().multiply(mat4(V(0, 0, 0.0005))), [0, 0, 320 / 512, 160 / 256]);
 
@@ -462,8 +504,8 @@ export class Cockpit {
     needle(nitro, rNitro, rNitro * 0.82);
 
     // steering wheel: a chunky rim with a yellow top marker, three spokes and a painted hub
-    const wc = at(640, 722, 0.4);
-    const R = px(150, 0.4), tube = px(19, 0.4);
+    const wc = at(D.wheel[0], D.wheel[1], 0.4);
+    const R = px(D.wheelR, 0.4), tube = px(D.wheelTube, 0.4);
     const tiltQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.45, 0, 0));
     this.wheel.position.copy(wc);
     this.wheel.quaternion.copy(tiltQ);
@@ -695,10 +737,10 @@ export class Cockpit {
     const m = this.base.matrixWorld.clone().multiply(mat4(head, look));
     const s = new THREE.Vector3();
     m.decompose(this.camPos, this.camQuat, s);
-    this.fov = COCKPIT_FOV + Math.min(4, sp * 0.22) + o.kick * 9;
+    this.fov = this.layout.fov + Math.min(4, sp * 0.22) + o.kick * 9;
 
     // the mirror looks back from where it hangs, level with the cab
-    const mc = this.base.localToWorld(at(640, 116, 0.5));
+    const mc = this.base.localToWorld(at(D.mirror[0], D.mirror[1], 0.5));
     this.mirrorCam.position.copy(mc);
     this.mirrorCam.quaternion.copy(this.rig.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, Math.PI, 0)));
     this.mirrorCam.updateMatrixWorld();

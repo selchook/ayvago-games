@@ -4,7 +4,9 @@
 // buttons and boards, labels in the display face. Every face, card and fixed line is painted in
 // Boot under the Ayvago intro (`prebakeGarage`, the theme's `prebake`), and the changing numbers
 // (times, prices, the bank) are set from painted glyphs, so opening a screen only places images.
-import { Phaser, t, loc, playSfx, themeCard, labelTexture, skinTexture, type LabelStyle, labelAt, fitWidth, GlyphText, Para, KitButton, bakeButton, bakePara, glyphAtlas, labelWidth } from '@core';
+// The game is adaptive: landscape shows the four upgrade boards in a row on a wide card; portrait
+// (phones) a narrower results card and the boards two by two on a tall one.
+import { Phaser, t, loc, isLandscape, playSfx, themeCard, labelTexture, skinTexture, type LabelStyle, labelAt, fitWidth, GlyphText, Para, KitButton, bakeButton, bakePara, glyphAtlas, labelWidth } from '@core';
 import { money, ordinal } from './strings';
 import { LAYOUTS } from './tracks';
 
@@ -38,7 +40,7 @@ class Panel {
     this.dim.setAlpha(0);
     scene.tweens.add({ targets: this.dim, alpha: 1, duration: 220 });
     this.root.setScale(0.96);
-    this.root.setPosition(640 * 0.04, 360 * 0.04);
+    this.root.setPosition((width / 2) * 0.04, (height / 2) * 0.04);
     scene.tweens.add({ targets: this.root, scale: 1, x: 0, y: 0, duration: 220, ease: 'Back.easeOut' });
     scene.time.delayedCall(350, () => (this.armed = true));
     this.keyHandler = (e: KeyboardEvent) => {
@@ -85,9 +87,14 @@ function clock(sec: number): string {
 
 // ------------------------------------------------------------------ the painted pieces
 
-/** The two cards (`menuTheme.cards`). */
-export const RESULTS_CARD = { w: 820, h: 566 };
-export const SHOP_CARD = { w: 1200, h: 610 };
+/** The two cards (`menuTheme.cards`), per orientation. */
+const CARDS = {
+  landscape: { results: { w: 820, h: 566 }, shop: { w: 1200, h: 610 } },
+  portrait: { results: { w: 680, h: 600 }, shop: { w: 660, h: 960 } },
+};
+const cardsNow = () => CARDS[isLandscape() ? 'landscape' : 'portrait'];
+/** The cards of this run's orientation (the theme's `cards` getter). */
+export const garageCards = (): Array<{ w: number; h: number }> => [cardsNow().results, cardsNow().shop];
 const UP_W = 262, UP_H = 300, BUY_W = 224, BUY_H = 84, CONT_W = 340, CONT_H = 86, NEXT_W = 400, NEXT_H = 88;
 const MONEY = '$0123456789.,';
 // the theme's colours (theme.ts imports this file, so they are repeated here)
@@ -179,7 +186,8 @@ export class ResultsPanel extends Panel {
         go();
       }
     });
-    const { w: W, h: H } = RESULTS_CARD, cx = 640, cy = 400;
+    const land = isLandscape();
+    const { w: W, h: H } = cardsNow().results, cx = scene.scale.width / 2, cy = land ? 400 : scene.scale.height / 2;
     const r = this.root;
     r.add(themeCard(scene, cx, cy, W, H));
     // the title: "RACE {n} RESULTS", the words painted, the number in glyphs
@@ -195,7 +203,9 @@ export class ResultsPanel extends Panel {
     x += numW;
     if (parts[1]?.trim()) r.add(labelAt(scene, x, ty, parts[1], S.title, 0));
     const top = cy - H / 2 + 104;
-    const colX = { place: cx - 346, chip: cx - 262, name: cx - 236, time: cx + 150, prize: cx + 360 };
+    const colX = land
+      ? { place: cx - 346, chip: cx - 262, name: cx - 236, time: cx + 150, prize: cx + 360 }
+      : { place: cx - 296, chip: cx - 218, name: cx - 194, time: cx + 126, prize: cx + 296 };
     r.add(labelAt(scene, colX.time, top, t('time'), S.head, 1));
     r.add(labelAt(scene, colX.prize, top, t('prize'), S.head, 1));
     rows.forEach((row, i) => {
@@ -218,9 +228,9 @@ export class ResultsPanel extends Panel {
       }
     });
     const y2 = top + 44 + 4 * 50 + 6;
-    r.add(labelAt(scene, cx - 330, y2, t('pickups'), S.line, 0));
+    r.add(labelAt(scene, colX.place + 16, y2, t('pickups'), S.line, 0));
     r.add(glyphs(scene, colX.prize, y2, money(pickups), S.cash, 1));
-    r.add(labelAt(scene, cx - 330, y2 + 40, t('earned'), { ...S.line, size: 26 }, 0));
+    r.add(labelAt(scene, colX.place + 16, y2 + 40, t('earned'), { ...S.line, size: 26 }, 0));
     const total = glyphs(scene, colX.prize, y2 + 40, money(earned), S.total, 1);
     r.add(total);
     scene.tweens.add({ targets: total, scale: { from: 1.5, to: 1 }, duration: 380, delay: 700, ease: 'Back.easeOut' });
@@ -276,10 +286,13 @@ export class ShopPanel extends Panel {
   private next!: KitButton;
   private bankLabel!: Phaser.GameObjects.Image;
   private bankText!: GlyphText;
+  /** Landscape: the boards in a row; portrait: two by two. */
+  private grid = !isLandscape();
 
   constructor(scene: Phaser.Scene, private state: ShopState, private onBuy: (u: Upgrade) => boolean, private onNext: () => void) {
     super(scene, (code) => this.key(code));
-    const cx = 640, cy = 400, { w: W, h: H } = SHOP_CARD;
+    const grid = this.grid;
+    const cx = scene.scale.width / 2, cy = grid ? scene.scale.height / 2 + 24 : 400, { w: W, h: H } = cardsNow().shop;
     const r = this.root;
     r.add(themeCard(scene, cx, cy, W, H));
     r.add(labelAt(scene, cx, cy - H / 2 + 44, t('garage'), { ...S.title, size: 40 }));
@@ -287,7 +300,8 @@ export class ShopPanel extends Panel {
     this.bankText = glyphs(scene, cx, cy - H / 2 + 92, '', S.bank, 0);
     r.add([this.bankLabel, this.bankText]);
     UPGRADES.forEach((u, i) => {
-      const x = cx + (i - 1.5) * 284, y = cy - 4;
+      const x = grid ? cx + ((i % 2) - 0.5) * 284 : cx + (i - 1.5) * 284;
+      const y = grid ? cy - H / 2 + 286 + Math.floor(i / 2) * 318 : cy - 4;
       const frame = scene.add.image(x, y + 7, '__DEFAULT');
       const icon = scene.add.graphics({ x, y: y - 108 });
       drawIcon(icon, u);
@@ -304,7 +318,7 @@ export class ShopPanel extends Panel {
       frame.setScale(0.9);
       scene.tweens.add({ targets: frame, scale: 1, duration: 260, delay: 60 * i, ease: 'Back.easeOut' });
     });
-    r.add(labelAt(scene, cx, cy + 186, state.touch ? state.nextTrack : t('shopHint') + '  ·  ' + state.nextTrack, S.hint));
+    r.add(labelAt(scene, cx, grid ? cy + H / 2 - 130 : cy + 186, state.touch ? state.nextTrack : t('shopHint') + '  ·  ' + state.nextTrack, S.hint));
     this.next = new KitButton(scene, cx, cy + H / 2 - 58, { w: NEXT_W, h: NEXT_H, color: GREEN, label: t('nextRace'), style: S.btn }, () => this.go());
     this.next.on('pointerover', () => this.setFocus(4));
     r.add(this.next);
@@ -332,10 +346,12 @@ export class ShopPanel extends Panel {
   }
 
   private key(code: string): void {
-    if (code === 'ArrowLeft' || code === 'KeyA') this.setFocus(this.focus === 4 ? 0 : Math.max(0, this.focus - 1), true);
-    else if (code === 'ArrowRight' || code === 'KeyD') this.setFocus(this.focus === 4 ? 3 : Math.min(3, this.focus + 1), true);
-    else if (code === 'ArrowDown' || code === 'KeyS') this.setFocus(4, true);
-    else if (code === 'ArrowUp' || code === 'KeyW') this.setFocus(this.focus === 4 ? 0 : this.focus, true);
+    const f = this.focus;
+    if (code === 'ArrowLeft' || code === 'KeyA') this.setFocus(f === 4 ? (this.grid ? 2 : 0) : Math.max(0, f - 1), true);
+    else if (code === 'ArrowRight' || code === 'KeyD') this.setFocus(f === 4 ? 3 : Math.min(3, f + 1), true);
+    // two by two (portrait): down goes to the lower row, then to NEXT RACE
+    else if (code === 'ArrowDown' || code === 'KeyS') this.setFocus(this.grid && f < 2 ? f + 2 : 4, true);
+    else if (code === 'ArrowUp' || code === 'KeyW') this.setFocus(f === 4 ? (this.grid ? 2 : 0) : this.grid && f >= 2 ? f - 2 : f, true);
     else if (code === 'Enter' || code === 'Space' || code === 'KeyZ') {
       if (this.focus === 4) { playSfx(this.scene, 'ui-click'); this.go(); }
       else this.buy(this.focus);
@@ -353,7 +369,7 @@ export class ShopPanel extends Panel {
     const s = this.state;
     this.bankText.setText(money(s.bank));
     const lw = labelWidth(`${t('bank')}:`, S.bank) + 10;
-    const x0 = 640 - (lw + this.bankText.textWidth) / 2;
+    const x0 = this.scene.scale.width / 2 - (lw + this.bankText.textWidth) / 2;
     this.bankLabel.x = x0;
     this.bankText.x = x0 + lw;
     UPGRADES.forEach((u, i) => {

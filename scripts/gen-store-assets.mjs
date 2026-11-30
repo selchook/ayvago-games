@@ -248,6 +248,24 @@ const CARD = {
     pick: 1,
   },
   'color-bounce': { pick: 2 },
+  // Mud Rally's cards show a race under way from the classic overview (the whole arena, the
+  // trucks spread round the track): the first-race hints are dropped, the grid's countdown is
+  // skipped and the player's truck drives on the rivals' autopilot. Both orientations.
+  'mud-rally': {
+    stage: `async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const p = window.__ayvago.game.scene.getScene('Play');
+      p.hint?.destroy(); p.hint = null; p.camHint?.destroy(); p.camHint = null;
+      if (p.view !== 'classic') p.toggleView();
+      p.playerInput = (dt) => p.aiInput(p.player, dt);
+      p.phaseT = 99;
+      await wait(400);
+      p.phaseT = 99;
+      for (let i = 0; i < 20 && p.phase !== 'race'; i++) await wait(200);
+      for (let i = 0; i < 240; i++) p.update(0, 1000 / 30);
+      await wait(1500);
+    }`,
+  },
   // Sky Road's portrait card: a frame with the car mid-jump over the coins (in the liveliest one the
   // car blinks out after a crash)
   'sky-road': { phone: { pick: 3 } },
