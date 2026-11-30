@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, txt, t, loc, isEasy, hudChip, HudChip, flash, burst, getLang,
-  HUD_MARGIN, HUD_ROW2_Y, HUD_GAP, themeCard, themeLabel, overlayHeadingStyle, labelAt, fitWidth, Para, showKeyHelp, type KeyHelpHint,
+  HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, themeCard, themeLabel, overlayHeadingStyle, labelAt, fitWidth, Para, showKeyHelp, type KeyHelpHint,
 } from '@core';
 import { World3D } from '@core/three';
 import { Setup, takeFromMenu } from './setup';
@@ -24,6 +24,7 @@ import { TouchPad, Meter, BalanceBar, banner, goalToast, dirOf, comboSummary, po
 import { makeLoops, Loop } from './audio';
 import { prebakePlay, WordFlow, S_TRICKS, S_OK, S_TIP } from './labels';
 import { makeIcons, TAPE_ICON, CLOCK_ICON } from './art';
+import { land, ky } from './layout';
 
 /** A trick's name in the combo string. */
 export function trickName(e: Entry): string {
@@ -209,13 +210,21 @@ export class PlayScene extends ArcadeScene {
 
     // HUD: score (core), time (right), goals + mixtapes (row 2 left), the special meter (row 2 right)
     this.hud.setRight('2:00', CLOCK_ICON);
-    this.goalsChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: 'icon-star', iconSize: 28, text: '0/8', color: '#ffd23f', minWidth: 96 });
-    this.tapesChip = hudChip(this, this.goalsChip.right + HUD_GAP, HUD_ROW2_Y, { icon: TAPE_ICON, iconSize: 30, text: '0/5', color: '#ff9ae6', minWidth: 96 });
-    this.meter = new Meter(this, this.scale.width - HUD_MARGIN, HUD_ROW2_Y, t('special'), 140);
-    this.comboChip = hudChip(this, this.scale.width / 2, 196, { align: 'center', label: t('combo'), text: '0', color: '#ffd23f', size: 30, depth: UI_DEPTH });
+    if (land()) {
+      // landscape: one row; from the clock (left of the pause button) leftwards the special
+      // meter, the mixtapes and the goals, the score alone at the left
+      this.meter = new Meter(this, this.hud.rightChip.left - HUD_GAP - 8, HUD_ROW_Y, t('special'), 140);
+      this.tapesChip = hudChip(this, this.meter.chip.left - HUD_GAP, HUD_ROW_Y, { align: 'right', icon: TAPE_ICON, iconSize: 30, text: '0/5', color: '#ff9ae6', minWidth: 96 });
+      this.goalsChip = hudChip(this, this.tapesChip.left - HUD_GAP, HUD_ROW_Y, { align: 'right', icon: 'icon-star', iconSize: 28, text: '0/8', color: '#ffd23f', minWidth: 96 });
+    } else {
+      this.goalsChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: 'icon-star', iconSize: 28, text: '0/8', color: '#ffd23f', minWidth: 96 });
+      this.tapesChip = hudChip(this, this.goalsChip.right + HUD_GAP, HUD_ROW2_Y, { icon: TAPE_ICON, iconSize: 30, text: '0/5', color: '#ff9ae6', minWidth: 96 });
+      this.meter = new Meter(this, this.scale.width - HUD_MARGIN, HUD_ROW2_Y, t('special'), 140);
+    }
+    this.comboChip = hudChip(this, this.scale.width / 2, this.comboY, { align: 'center', label: t('combo'), text: '0', color: '#ffd23f', size: 30, depth: UI_DEPTH });
     this.comboChip.setVisible(false);
     // the trick line in the theme's face: one painted label per trick (labels.ts)
-    this.comboText = new WordFlow(this, this.scale.width / 2, 250, S_TRICKS, 640).setScrollFactor(0).setDepth(UI_DEPTH);
+    this.comboText = new WordFlow(this, this.scale.width / 2, this.trickY, S_TRICKS, 640).setScrollFactor(0).setDepth(UI_DEPTH);
     this.balance = new BalanceBar(this);
     this.speedLines = this.add.graphics().setDepth(40).setScrollFactor(0);
     this.updateGoalsChip();
@@ -364,7 +373,7 @@ export class PlayScene extends ArcadeScene {
         if (ev.impact > 8) this.sfx(ev.impact > 12 ? 'thud2' : 'thud', { volume: 0.5 });
         if (ev.tricks) {
           const p = at(), col = QUALITY_COLOR[ev.quality];
-          popWord(this, clamp(p.x, 160, W - 160), clamp(p.y - 40, 300, 980), t('q_' + ev.quality), col, ev.quality === 'perfect' ? 34 : 28);
+          popWord(this, clamp(p.x, 160, W - 160), clamp(p.y - ky(40), ky(300), ky(980)), t('q_' + ev.quality), col, ev.quality === 'perfect' ? 34 : 28);
           if (ev.quality === 'perfect') { this.sfx('perfect', { volume: 0.45 }); this.view.ring(sim.x, sim.y, sim.z, 2.6, 0xffd23f, 0.35); }
           else if (ev.quality === 'sketchy') { this.sfx('scrape', { volume: 0.5 }); this.view.shake(0.1, 0.25); }
         }
@@ -379,12 +388,12 @@ export class PlayScene extends ArcadeScene {
       case 'special':
         this.sfx('specialGo', { volume: 0.7 });
         this.slowT = 0.55;
-        banner(this, W / 2, 560, t('tr_' + ev.def.id), { color: '#ffb020', size: 50, hold: 0.7 });
+        banner(this, W / 2, ky(560), t('tr_' + ev.def.id), { color: '#ffb020', size: 50, hold: 0.7 });
         flash(this, 0xffe0a0, 160, 0.25);
         break;
       case 'specialReady':
         this.sfx('specialReady', { volume: 0.6 });
-        banner(this, W / 2, 620, t('specialReady'), { color: '#ffc23a', size: 44, hold: 0.8 });
+        banner(this, W / 2, ky(620), t('specialReady'), { color: '#ffc23a', size: 44, hold: 0.8 });
         if (!this.specialHinted) { this.specialHinted = true; this.time.delayedCall(1300, () => this.tip(t('hintSpecial'))); }
         break;
       case 'combo': this.landedCombo(ev); break;
@@ -395,7 +404,7 @@ export class PlayScene extends ArcadeScene {
         const fall = ev.reason === 'fall';
         this.sfx('bail', { volume: 0.8 });
         this.sfx('crash', { volume: 0.6 });
-        banner(this, W / 2, 520, fall ? t('fell') : t('bail'), { color: '#ff5a4f', size: 56, hold: 0.7 });
+        banner(this, W / 2, ky(520), fall ? t('fell') : t('bail'), { color: '#ff5a4f', size: 56, hold: 0.7 });
         this.flashT = 0.5;
         this.cameras.main.shake(260, 0.01);
         break;
@@ -405,15 +414,15 @@ export class PlayScene extends ArcadeScene {
         const n = sim.tapes.filter(Boolean).length;
         this.sfx('tape', { volume: 0.7 });
         const p = this.view.toScreen(ev.x, ev.y + 0.6, ev.z);
-        banner(this, clamp(p.x, 140, W - 140), clamp(p.y, 300, 900), t('tapeGot', { n }), { color: '#ff9ae6', size: 34, hold: 0.6 });
+        banner(this, clamp(p.x, 140, W - 140), clamp(p.y, ky(300), ky(900)), t('tapeGot', { n }), { color: '#ff9ae6', size: 34, hold: 0.6 });
         this.tweens.add({ targets: this.tapesChip, scale: 1.25, duration: 120, yoyo: true });
         break;
       }
       case 'goal': {
         this.newGoals.push(ev.goal);
         this.sfx('goal', { volume: 0.7, exact: true });
-        goalToast(this, 360, t('goalDone'), goalText(ev.goal, sim.goalNeed(ev.goal)));
-        burst(this, W / 2, 360, [0xffd23f, 0x7dffa0, 0x9fe8ff, 0xff9ae6], 40, 380);
+        goalToast(this, land() ? 150 : 360, t('goalDone'), goalText(ev.goal, sim.goalNeed(ev.goal)));
+        burst(this, W / 2, land() ? 150 : 360, [0xffd23f, 0x7dffa0, 0x9fe8ff, 0xff9ae6], 40, 380);
         this.updateGoalsChip();
         this.tweens.add({ targets: this.goalsChip, scale: 1.25, duration: 140, yoyo: true });
         if (this.crowd) { this.sfx('roar', { volume: 0.5 }); this.sfx('whistle', { volume: 0.35 }); }
@@ -421,13 +430,17 @@ export class PlayScene extends ArcadeScene {
       }
       case 'wall': if (ev.speed > 3) this.sfx('wall', { volume: Math.min(0.6, 0.15 + ev.speed * 0.05) }); break;
       case 'timeUp':
-        banner(this, W / 2, 330, t('timeUp'), { color: '#ffffff', size: 64, hold: 1, sub: sim.state !== 'ground' || sim.combo.length ? t('lastTrick') : '' });
+        banner(this, W / 2, ky(330), t('timeUp'), { color: '#ffffff', size: 64, hold: 1, sub: sim.state !== 'ground' || sim.combo.length ? t('lastTrick') : '' });
         this.sfx('horn', { volume: 0.6 });
         break;
     }
   }
 
   private landN = 0;
+
+  /** The combo chip and the trick line under it (landscape: under the one-row HUD). */
+  private get comboY(): number { return land() ? 120 : 196; }
+  private get trickY(): number { return land() ? 174 : 250; }
 
   private landedCombo(ev: Extract<SimEvent, { type: 'combo' }>): void {
     const W = this.scale.width, score = ev.score;
@@ -436,7 +449,7 @@ export class PlayScene extends ArcadeScene {
     for (let i = 0; i < PRAISE.length; i++) if (score >= PRAISE[i]) tier = i;
     const big = score >= 5000;
     // the combo's summary: its tricks, points × tricks, the landing and what it did, the total
-    comboSummary(this, W / 2, 545, {
+    comboSummary(this, W / 2, land() ? 296 : 545, {
       names: ev.entries.map(trickName), sum: fmt(ev.sum), count: ev.tricks, total: fmt(score),
       quality: t('q_' + ev.quality), qualityColor: QUALITY_COLOR[ev.quality], mult: ev.mult !== 1 ? '×' + dec(ev.mult) : '',
       praise: tier >= 0 ? t('praise' + tier) : ev.tricks > 1 ? t('landed') : '', big, tier,
@@ -463,8 +476,8 @@ export class PlayScene extends ArcadeScene {
     this.tweens.killTweensOf([chip, text]);
     if (lost) { chip.setTextColor('#ff5a4f'); text.tint(0xff9a9a); }
     this.tweens.add({ targets: [chip, text], alpha: 0, y: `+=${lost ? 40 : -30}`, duration: 380, delay: 220, onComplete: () => {
-      chip.setVisible(false).setAlpha(1).setY(196).setTextColor('#ffd23f');
-      text.set([]).tint(null).setAlpha(1).setY(250);
+      chip.setVisible(false).setAlpha(1).setY(this.comboY).setTextColor('#ffd23f');
+      text.set([]).tint(null).setAlpha(1).setY(this.trickY);
     } });
     this.lastCombo = '';
   }
@@ -488,7 +501,7 @@ export class PlayScene extends ArcadeScene {
       if (sec <= 10 && sec > 0) {
         this.sfx('tick', { volume: 0.35, exact: true });
         this.tweens.add({ targets: this.hud.rightChip, scale: 1.15, duration: 110, yoyo: true });
-        if (sec === 10) banner(this, this.scale.width / 2, 400, t('tenLeft'), { color: '#ff7a6a', size: 40, hold: 0.8 });
+        if (sec === 10) banner(this, this.scale.width / 2, ky(400), t('tenLeft'), { color: '#ff7a6a', size: 40, hold: 0.8 });
       }
     }
     this.tapesChip.setText(`${sim.tapes.filter(Boolean).length}/5`);
@@ -499,8 +512,8 @@ export class PlayScene extends ArcadeScene {
       if (!this.comboShown) {
         this.comboShown = true;
         this.tweens.killTweensOf([this.comboChip, this.comboText]);
-        this.comboChip.setVisible(true).setAlpha(1).setY(196).setScale(0.6);
-        this.comboText.setAlpha(1).setY(250);
+        this.comboChip.setVisible(true).setAlpha(1).setY(this.comboY).setScale(0.6);
+        this.comboText.setAlpha(1).setY(this.trickY);
         this.tweens.add({ targets: this.comboChip, scale: 1, duration: 200, ease: 'Back.easeOut' });
       }
       const key = sim.combo.map((e) => e.id + e.n + Math.round(e.pts)).join('|');
@@ -521,7 +534,7 @@ export class PlayScene extends ArcadeScene {
     if (sim.state === 'grind' || sim.state === 'manual') {
       const p = this.view.toScreen(sim.x, sim.y, sim.z);
       const v = sim.state === 'grind' ? sim.grind!.bal : sim.manual!.bal;
-      this.balance.show(clamp(p.x, 140, this.scale.width - 140), clamp(p.y + 120, 600, 1010), v, sim.state === 'manual');
+      this.balance.show(clamp(p.x, 140, this.scale.width - 140), clamp(p.y + ky(120), ky(600), ky(1010)), v, sim.state === 'manual');
     } else this.balance.hide();
     // red edges after a bail
     if (this.flashT > 0) this.flashT -= dt;
@@ -547,13 +560,14 @@ export class PlayScene extends ArcadeScene {
     const k = clamp((sp - 9) / 6, 0, 1);
     if (k > 0) {
       const { width: W, height: H } = this.scale;
-      const cx = W / 2, cy = H * 0.46;
+      // the rays stretch along the long side of the frame
+      const cx = W / 2, cy = H * 0.46, sx = W > H ? 1.5 : 1, sy = W > H ? 0.75 : 1.5;
       for (let i = 0; i < 18; i++) {
         const a = (i / 18) * Math.PI * 2 + Math.sin(this.elapsed * 3 + i * 7) * 0.12;
         const ph = (this.elapsed * 2.4 + i * 0.37) % 1;
         const r0 = 330 + ph * 260, r1 = r0 + 90 + k * 140;
         g.lineStyle(3 + k * 2, 0xffffff, 0.22 * k * (1 - ph));
-        g.lineBetween(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 1.5, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 1.5);
+        g.lineBetween(cx + Math.cos(a) * r0 * sx, cy + Math.sin(a) * r0 * sy, cx + Math.cos(a) * r1 * sx, cy + Math.sin(a) * r1 * sy);
       }
     }
     // red edges after a bail
@@ -576,7 +590,7 @@ export class PlayScene extends ArcadeScene {
   private startTutorial(step: number): void {
     if (this.isOver || this.tut || this.bot || step >= TUTORIAL_STEPS) return;
     const touch = !!this.pad;
-    this.tut = new TutorialCard(this, 372, t(touch ? 'tut_skip' : 'tut_skipKey'), () => this.endTutorial(true));
+    this.tut = new TutorialCard(this, land() ? 196 : 372, t(touch ? 'tut_skip' : 'tut_skipKey'), () => this.endTutorial(true));
     this.tutStep = step;
     this.showLesson();
   }
@@ -598,7 +612,7 @@ export class PlayScene extends ArcadeScene {
     if (!this.tut) return;
     this.tut.done();
     this.sfx('combo', { volume: 0.5 });
-    popWord(this, this.scale.width / 2, 470, t('tut_nice'), '#7dffa0', 40);
+    popWord(this, this.scale.width / 2, ky(470), t('tut_nice'), '#7dffa0', 40);
     this.tutStep++;
     this.meta.tutorial = Math.max(this.meta.tutorial, this.tutStep);
     saveMeta(this.meta);
@@ -641,7 +655,7 @@ export class PlayScene extends ArcadeScene {
     this.meta.tutorial = TUTORIAL_STEPS;
     saveMeta(this.meta);
     if (!skipped) {
-      banner(this, this.scale.width / 2, 400, t('tut_done'), { color: '#7dffa0', size: 52, hold: 1.1, sub: t('tut_doneSub'), subColor: '#ffd23f' });
+      banner(this, this.scale.width / 2, ky(400), t('tut_done'), { color: '#7dffa0', size: 52, hold: 1.1, sub: t('tut_doneSub'), subColor: '#ffd23f' });
       this.sfx('goal', { volume: 0.6, exact: true });
     } else this.sfx('tick', { volume: 0.4 });
   }
@@ -652,7 +666,7 @@ export class PlayScene extends ArcadeScene {
     if (this.hintBox || this.isOver || this.meta.hinted) return;
     const { width } = this.scale;
     const touch = !!this.pad;
-    const c = this.add.container(width / 2, 640).setScrollFactor(0).setDepth(UI_DEPTH + 200);
+    const c = this.add.container(width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(UI_DEPTH + 200);
     const msg = txt(this, 0, -40, t(touch ? 'hintTouch' : 'hintKeys'), { size: 25, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: 600 });
     const h = msg.height + 170;
     const g = this.add.graphics();
@@ -674,7 +688,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private parkBanner(): void {
-    banner(this, this.scale.width / 2, 470, t('park_' + this.parkId), { size: 50, color: '#ffffff', hold: 1.3, sub: t('parkSub_' + this.parkId), subColor: '#ffd23f' });
+    banner(this, this.scale.width / 2, ky(470), t('park_' + this.parkId), { size: 50, color: '#ffffff', hold: 1.3, sub: t('parkSub_' + this.parkId), subColor: '#ffd23f' });
   }
 
   private closeHint(): void {
@@ -689,7 +703,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private tip(s: string): void {
-    const h = new Para(this, this.scale.width / 2, 700, s, S_TIP, 620, 0.5).setScrollFactor(0).setDepth(UI_DEPTH + 40).setAlpha(0);
+    const h = new Para(this, this.scale.width / 2, ky(700), s, S_TIP, 620, 0.5).setScrollFactor(0).setDepth(UI_DEPTH + 40).setAlpha(0);
     h.y -= h.textHeight / 2;
     this.tweens.add({ targets: h, alpha: 1, duration: 260 });
     this.tweens.add({ targets: h, alpha: 0, delay: 3200, duration: 400, onComplete: () => h.destroy() });
@@ -713,7 +727,7 @@ export class PlayScene extends ArcadeScene {
     this.balance.hide();
     this.pad?.setVisible(false);
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 600).setScrollFactor(0).setDepth(UI_DEPTH + 150);
+    const c = this.add.container(width / 2, land() ? 380 : 600).setScrollFactor(0).setDepth(UI_DEPTH + 150);
     const lines: [string, string, number][] = [];
     for (const g of this.newGoals) lines.push(['• ' + goalText(g, this.sim.goalNeed(g)), '#7dffa0', 24]);
     if (!this.newGoals.length) lines.push([t('noGoals'), '#cfd8f0', 24]);
@@ -733,7 +747,7 @@ export class PlayScene extends ArcadeScene {
     c.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
     this.tweens.add({ targets: c, alpha: 0, delay: 3100, duration: 300 });
-    if (res.parks.length || res.boards.length) { this.sfx('unlock', { volume: 0.7, exact: true }); burst(this, width / 2, 600, [0xffd23f, 0xff9ae6, 0x9fe8ff], 50, 420); }
+    if (res.parks.length || res.boards.length) { this.sfx('unlock', { volume: 0.7, exact: true }); burst(this, width / 2, land() ? 380 : 600, [0xffd23f, 0xff9ae6, 0x9fe8ff], 50, 420); }
     if (res.boards.length) {
       // the new board moment: a banner over the summary, in the best new board's rarity colour
       const order = ['common', 'rare', 'epic', 'legendary', 'special'];
@@ -741,9 +755,9 @@ export class PlayScene extends ArcadeScene {
       const col = '#' + RARITY_COLOR[best.rarity].toString(16).padStart(6, '0');
       // on the tween clock, like the summary card it joins
       this.tweens.addCounter({ from: 0, to: 1, duration: 450, onComplete: () => {
-        banner(this, width / 2, 250, t('newBoardTitle'), { color: col, size: 46, hold: 2.6, sub: res.boards.map((b) => loc(boardDef(b).name)).join(' · '), subColor: '#ffffff' });
+        banner(this, width / 2, land() ? 150 : 250, t('newBoardTitle'), { color: col, size: 46, hold: 2.6, sub: res.boards.map((b) => loc(boardDef(b).name)).join(' · '), subColor: '#ffffff' });
         this.sfx('specialReady', { volume: 0.6 });
-        burst(this, width / 2, 250, [RARITY_COLOR[best.rarity], 0xffffff], 36, 360);
+        burst(this, width / 2, land() ? 150 : 250, [RARITY_COLOR[best.rarity], 0xffffff], 36, 360);
       } });
       this.summaryLen = 4.6;
     }

@@ -34,18 +34,23 @@ export class TouchPad {
   private trail: Phaser.GameObjects.Graphics;
   private trailPts: { x: number; y: number; t: number }[] = [];
   private specialOn = false;
-  static readonly BIG = { x: 590, y: 1110, r: 100 };
-  static readonly MAN = { x: 628, y: 905, r: 62 };
-  static readonly SPC = { x: 432, y: 1150, r: 62 };
+  /** OLLIE, MANUAL and SPECIAL, placed from the bottom-right corner (either orientation). */
+  readonly BIG: { x: number; y: number; r: number };
+  readonly MAN: { x: number; y: number; r: number };
+  readonly SPC: { x: number; y: number; r: number };
 
   constructor(private scene: Phaser.Scene) {
     const s = scene;
+    const { width: W, height: H } = s.scale;
+    this.BIG = { x: W - 130, y: H - 170, r: 100 };
+    this.MAN = { x: W - 92, y: H - 375, r: 62 };
+    this.SPC = { x: W - 288, y: H - 130, r: 62 };
     s.input.addPointer(3);
     const D = UI_DEPTH + 100;
     this.base = s.add.circle(0, 0, 84, 0xffffff, 0.12).setStrokeStyle(4, 0xffffff, 0.4).setScrollFactor(0).setDepth(D).setVisible(false);
     this.knob = s.add.circle(0, 0, 40, 0xffffff, 0.4).setScrollFactor(0).setDepth(D).setVisible(false);
     this.trail = s.add.graphics().setScrollFactor(0).setDepth(D);
-    const B = TouchPad.BIG, M = TouchPad.MAN, SP = TouchPad.SPC;
+    const B = this.BIG, M = this.MAN, SP = this.SPC;
     this.bigRing = s.add.graphics();
     this.bigBtn = this.button(B.x, B.y, B.r, 0xff5a36, t('btnOllie'), 30, this.bigRing);
     this.manBtn = this.button(M.x, M.y, M.r, 0x3ec1ff, t('btnManual'), 20);
@@ -78,9 +83,9 @@ export class TouchPad {
   private down(p: Phaser.Input.Pointer): void {
     const { width } = this.scene.scale;
     if (p.x > width - PAUSE_ZONE && p.y < PAUSE_ZONE) return;
-    if (this.hit(p, TouchPad.BIG)) { this.bigId = p.id; this.big = true; this.bigBtn.setScale(0.94); return; }
-    if (this.hit(p, TouchPad.MAN, 8)) { this.manualEdge = true; this.scene.tweens.add({ targets: this.manBtn, scale: { from: 0.86, to: 1 }, duration: 160 }); return; }
-    if (this.specialOn && this.hit(p, TouchPad.SPC, 8)) { this.specialEdge = true; return; }
+    if (this.hit(p, this.BIG)) { this.bigId = p.id; this.big = true; this.bigBtn.setScale(0.94); return; }
+    if (this.hit(p, this.MAN, 8)) { this.manualEdge = true; this.scene.tweens.add({ targets: this.manBtn, scale: { from: 0.86, to: 1 }, duration: 160 }); return; }
+    if (this.specialOn && this.hit(p, this.SPC, 8)) { this.specialEdge = true; return; }
     if (p.x < width * 0.5) {
       if (this.stick.id >= 0) return;
       this.stick = { id: p.id, ox: p.x, oy: p.y, x: p.x, y: p.y };
@@ -141,7 +146,7 @@ export class TouchPad {
     // the crouch ring on the big button
     const g = this.bigRing.clear();
     if (this.big) {
-      const r = TouchPad.BIG.r + 8;
+      const r = this.BIG.r + 8;
       g.lineStyle(9, 0xffe14a, 0.95).beginPath().arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(crouchK, 0, 1)).strokePath();
     }
     // the swipe trail
