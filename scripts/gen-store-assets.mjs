@@ -657,7 +657,28 @@ const CARD = {
     }`,
   },
   'fruit-slash': { pick: 3 },
-  'golden-podium': { pick: 0 },
+  // Golden Podium's cards (adaptive: the same stage in both runs) show the 100 m in full flight:
+  // the event card is closed as READY does, and after the gun the player's LEFT / RIGHT are
+  // tapped in rhythm, so the field races down the track under the crowd (not the card, which
+  // the old pick showed).
+  'golden-podium': {
+    stage: `async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      for (let i = 0; i < 300 && !(window.__gp && window.__gp.panel); i++) await sleep(100);
+      const gp = window.__gp;
+      await sleep(600);
+      gp.panel.armed = true;
+      gp.panel.go();
+      for (let i = 0; i < 400 && gp.event?.calls?.state !== 'gun'; i++) await sleep(100);
+      let side = 0;
+      const tap = setInterval(() => {
+        if (!gp.scene.isActive() || gp.phase !== 'event') return clearInterval(tap);
+        gp.pad.press(side ? 'R' : 'L');
+        side ^= 1;
+      }, 110);
+      await sleep(3500);
+    }`,
+  },
   'light-cycles': { pick: 4 },
   'lights-out': { pick: 3 },
   // mid-run with coins in the air (the runner often falls soon after, so the frame is not "live")

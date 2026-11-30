@@ -21,7 +21,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/putt-park/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -61,10 +61,18 @@
       "en": "/games/putt-park/ayvago/card-1280x720.webp",
       "tr": "/games/putt-park/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/putt-park/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/putt-park/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/putt-park/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/putt-park/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/putt-park/ayvago/logo-en.png",
       "tr": "/games/putt-park/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.2"
+  "version": "1.0.3"
 }

@@ -21,7 +21,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/strike-alley/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -61,10 +61,18 @@
       "en": "/games/strike-alley/ayvago/card-1280x720.webp",
       "tr": "/games/strike-alley/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/strike-alley/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/strike-alley/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/strike-alley/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/strike-alley/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/strike-alley/ayvago/logo-en.png",
       "tr": "/games/strike-alley/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.3"
+  "version": "1.0.4"
 }
