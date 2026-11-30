@@ -3,7 +3,7 @@
 // (balance.ts) play it directly. Everything that happens is also pushed to `events`, so the view
 // can add sounds and effects.
 import {
-  FIELD, TUNING, ENEMIES, SECTORS, BOSSES, ARMOURED, TIMES, POWER_CD, POWER_IDS, clampPlayerX, outX, edgeX, laneHalfWidth,
+  FIELD, TUNING, ENEMIES, SECTORS, BOSSES, ARMOURED, TIMES, POWER_CD, POWER_IDS, clampPlayer, outX, edgeX, laneHalfWidth,
   type Mode, type Tuning, type EnemyKind, type BossKind, type PowerId, type PickupKind, type SectorDef,
 } from './defs';
 import { CARD, shipStats, rollDraft, offerable, NO_TALENTS, type CardId, type Stacks, type ShipStats, type TalentFx } from './cards';
@@ -417,8 +417,7 @@ export class Sim {
     p.x += vx * dt;
     p.z += vz * dt;
     if (this.phase !== 'intro' && this.phase !== 'warp') {
-      p.z = Math.max(FIELD.pTop, Math.min(FIELD.pBottom, p.z));
-      p.x = clampPlayerX(p.x, p.z);
+      [p.x, p.z] = clampPlayer(p.x, p.z);
     }
     p.bank += (Math.max(-1, Math.min(1, -vx / sp)) - p.bank) * Math.min(1, dt * 8);
     if (p.inv > 0) p.inv -= dt;

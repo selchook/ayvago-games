@@ -21,7 +21,12 @@ export const FIELD = {
    * camera sees a field 3.16 times as wide. Set once per scene by `setFieldShape`.
    */
   xk: 1,
-  /** Landscape: below this depth the ship stays between `cornerL` and `cornerR`, clear of the hull and the powers in the bottom corners. */
+  /**
+   * Landscape: the hull (bottom left) and the card and power buttons (bottom right) sit over the
+   * field's lowest rows: below `cornerZ`, left of `cornerL` and right of `cornerR`. The ship
+   * never enters those two blocks (it slides along their edges), so it never hides under them;
+   * everywhere else, the home row included, it flies the whole width.
+   */
   cornerZ: Infinity,
   cornerL: -Infinity,
   cornerR: Infinity,
@@ -45,16 +50,24 @@ export function setFieldShape(aspect: number): void {
 export const visibleHalfWidth = (z: number): number => baseHalfWidth(z) * FIELD.xk;
 /** How far the player may go sideways at depth z. */
 export const playerHalfWidth = (z: number): number => Math.min(4.7 * FIELD.xk, visibleHalfWidth(z) - 0.5);
-/** Where the ship may be sideways at depth z: the half width, and in landscape the bottom corners kept clear. */
-export function playerXRange(z: number): [number, number] {
-  const hw = playerHalfWidth(z);
-  return z > FIELD.cornerZ ? [Math.max(-hw, FIELD.cornerL), Math.min(hw, FIELD.cornerR)] : [-hw, hw];
+/** Whether x, z is inside one of landscape's bottom-corner blocks. */
+export const inCorner = (x: number, z: number): boolean => z > FIELD.cornerZ && (x < FIELD.cornerL || x > FIELD.cornerR);
+/**
+ * The ship's position kept in its room: its depth range, the field's width at that depth, and out
+ * of the bottom-corner blocks the shortest way (up out of the block, or back out of its side), so
+ * it slides along a block's edge like a wall.
+ */
+export function clampPlayer(x: number, z: number): [number, number] {
+  let cz = Math.max(FIELD.pTop, Math.min(FIELD.pBottom, z));
+  const hw = playerHalfWidth(cz);
+  let cx = Math.max(-hw, Math.min(hw, x));
+  if (inCorner(cx, cz)) {
+    const side = cx < FIELD.cornerL ? FIELD.cornerL : FIELD.cornerR;
+    if (Math.abs(side - cx) < cz - FIELD.cornerZ) cx = side;
+    else cz = FIELD.cornerZ;
+  }
+  return [cx, cz];
 }
-/** The ship's x kept in its range at depth z. */
-export const clampPlayerX = (x: number, z: number): number => {
-  const [lo, hi] = playerXRange(z);
-  return Math.max(lo, Math.min(hi, x));
-};
 /** A portrait off-screen bound (|x| beyond it is gone), moved out to the wider field's edge. */
 export const outX = (x: number): number => x + (FIELD.xk - 1) * baseHalfWidth(FIELD.top);
 /** Where a sweep across the screen starts at depth z: just past the side edge. */
