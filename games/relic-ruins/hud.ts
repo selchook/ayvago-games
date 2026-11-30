@@ -7,15 +7,16 @@
 //   clock in its place during an escape. Landscape (desktops and tablets): one row, the torch and
 //   the readouts after the hearts, the level (or collapse) clock left of the coins; a full row
 //   wraps to the next. Touch (whatever the orientation): the stick anywhere on the left half (core
-//   Controls), ACT (big, its word follows what it would do) and FLARE (with the flares left) on
-//   the right.
+//   Controls) and the house-style buttons on the right (core TouchFace, symbols, no words): ACT
+//   (big: a hand, or the roll when nothing is near; what it would use is named over the thing in
+//   the world) and FLARE (the game's flare, with the flares left).
 import Phaser from 'phaser';
 import {
-  t, isLandscape, labelTexture, labelAt, fitWidth, skinTexture, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge,
-  type Hud, type HudChip, type LabelStyle,
+  t, isLandscape, labelTexture, hudChip, TouchFace, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge,
+  type Hud, type HudChip, type LabelStyle, type TouchIcon,
 } from '@core';
 import { ICON_SHEET, iconFrame, makeArt } from './art';
-import { INK, AMBER, VERDIGRIS, EMBER } from './paint';
+import { INK, EMBER } from './paint';
 import { LEVEL_COUNT, worldOf, inWorldOf } from './levels';
 import { WORLD_IDS, POWER_IDS, TIMED } from './defs';
 import type { Sim } from './sim';
@@ -27,14 +28,13 @@ export const S_TOAST: LabelStyle = { size: 27, color: '#fff2d8', stroke: INK, st
 export const S_WARN: LabelStyle = { size: 30, color: '#ffb08a', stroke: INK, strokeWidth: 6 };
 export const S_POWER: LabelStyle = { size: 40, fill: ['#ffffff', '#ffe9a0'], stroke: INK, strokeWidth: 8 };
 export const S_HINT: LabelStyle = { size: 22, color: '#fff2d8', stroke: INK, strokeWidth: 5, body: true };
-export const S_BTN: LabelStyle = { size: 21, color: '#fff6e0', stroke: INK, strokeWidth: 5 };
 export const S_PROMPT: LabelStyle = { size: 20, color: '#ffe9a0', stroke: INK, strokeWidth: 5 };
 
 const TOASTS = ['brazierLit', 'exitOpen', 'needRelic', 'needKey', 'unlock', 'gotKey', 'gotGem', 'doorOpen', 'doorShut', 'sealedOpen', 'secret', 'candleOut', 'torchLow', 'fell', 'snap', 'noFlare', 'collapse', 'darkHit',
   'pd_flare', 'pd_oil', 'pd_boots', 'pd_compass', 'pd_ghost'];
 const HINTS = ['h_torch', 'h_push', 'h_lever', 'h_key', 'h_escape', 'h_bookcase', 'h_candle', 'h_guardian', 'h_water', 'h_beartrap', 'h_trapdoor', 'h_sconce', 'h_mix', 'h_cracked', 'h_cart', 'h_stairs', 'h_all',
   'tut_move', 'tut_moveKey', 'tut_act', 'tut_actKey'];
-export const VERBS = ['v_relic', 'v_lever', 'v_light', 'v_pot', 'v_bookcase', 'v_grab', 'v_roll'];
+export const VERBS = ['v_relic', 'v_lever', 'v_light', 'v_pot', 'v_bookcase', 'v_grab'];
 
 export const levelLabel = (n: number): string => t('stageN', { w: WORLD_IDS.indexOf(worldOf(n)) + 1, n: inWorldOf(n) });
 
@@ -50,45 +50,36 @@ export function prebakePlay(scene: Phaser.Scene): void {
   labelTexture(scene, t('torchLow'), S_WARN);
   for (const k of HINTS) labelTexture(scene, t(k), S_HINT);
   for (const p of POWER_IDS) labelTexture(scene, t('p_' + p), S_POWER);
-  for (const k of ['act', 'flare', ...VERBS]) labelTexture(scene, t(k), S_BTN);
   for (const k of VERBS) labelTexture(scene, t(k), S_PROMPT);
-  for (const r of [58, 84]) for (const c of [AMBER, VERDIGRIS]) for (const st of ['up', 'down', 'off'] as const) skinTexture(scene, 'round', r * 2, r * 2, st, c);
 }
 
 // ------------------------------------------------------------------ the touch buttons
 
-/** A round action button: a stone face, an icon, its word, a count badge. */
+/** A round action button in the house style (core TouchFace): a symbol, no word, a count badge. */
 export class ActionButton {
   readonly root: Phaser.GameObjects.Container;
-  private face: Phaser.GameObjects.Image;
-  private ic: Phaser.GameObjects.Image;
-  private lab: Phaser.GameObjects.Image;
+  private face: TouchFace;
   private badge: Phaser.GameObjects.Text | null = null;
   private zone: Phaser.GameObjects.Zone;
   private holdId = -1;
-  private word = '';
+  private icon: TouchIcon | null = null;
   presses = 0;
-  private pop = 0;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, iconKey: string, label: string, private color: number, badge = false) {
-    this.root = scene.add.container(x, y).setScrollFactor(0).setDepth(9050);
-    this.face = scene.add.image(0, 0, skinTexture(scene, 'round', r * 2, r * 2, 'up', color));
-    this.ic = scene.add.image(0, -r * 0.14, iconKey).setDisplaySize(r * 0.92, r * 0.92);
-    this.lab = fitWidth(labelAt(scene, 0, r * 0.5, label, S_BTN), r * 1.6);
-    this.word = label;
-    this.root.add([this.face, this.ic, this.lab]);
+  /** `look`: a house icon, or the game's own art (a texture key) on a face of the game's colour. */
+  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, look: { icon: TouchIcon } | { texture: string; color: number }, badge = false) {
+    this.face = new TouchFace(scene, x, y, 'icon' in look ? { icon: look.icon, radius: r, depth: 9050 } : { texture: look.texture, color: look.color, radius: r, depth: 9050 });
+    if ('icon' in look) this.icon = look.icon;
+    this.root = this.face.root;
     if (badge) {
-      this.badge = scene.add.text(r * 0.62, -r * 0.62, '0', { fontFamily: 'Nunito', fontSize: '24px', fontStyle: '900', color: '#fff6e0', stroke: INK, strokeThickness: 5 }).setOrigin(0.5);
+      this.badge = scene.add.text(r * 0.68, -r * 0.66, '0', { fontFamily: 'Nunito', fontSize: '24px', fontStyle: '900', color: '#fff6e0', stroke: INK, strokeThickness: 5 }).setOrigin(0.5);
       this.root.add(this.badge);
     }
-    this.root.setAlpha(0.94);
     const R = r * 1.2;
     this.zone = scene.add.zone(x, y, R * 2, R * 2).setScrollFactor(0).setDepth(9060).setInteractive(new Phaser.Geom.Circle(R, R, R), Phaser.Geom.Circle.Contains);
     this.zone.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
       ev?.stopPropagation?.();
       this.presses++;
       this.holdId = p.id;
-      this.pop = 0.14;
     });
     const up = (p: Phaser.Input.Pointer) => { if (p.id === this.holdId) this.holdId = -1; };
     scene.input.on('pointerup', up);
@@ -99,25 +90,16 @@ export class ActionButton {
   take(): boolean { const n = this.presses > 0; this.presses = 0; return n; }
 
   setVisible(on: boolean): void {
-    this.root.setVisible(on);
+    this.face.setVisible(on);
     if (on) this.zone.setInteractive(); else { this.zone.disableInteractive(); this.holdId = -1; this.presses = 0; }
   }
 
-  /** The word on the button (a prebaked label). */
-  setWord(text: string): void {
-    if (text === this.word) return;
-    this.word = text;
-    const img = labelAt(this.scene, 0, this.r * 0.5, text, S_BTN);
-    fitWidth(img, this.r * 1.6);
-    this.lab.setTexture(img.texture.key).setScale(img.scaleX);
-    img.destroy();
-  }
+  /** Swaps the house icon (and its colour): ACT's hand, or the roll when nothing is near. */
+  setIcon(icon: TouchIcon): void { if (icon !== this.icon) { this.icon = icon; this.face.setIcon(icon); } }
 
-  draw(dt: number, enabled = true, count = -1): void {
-    this.pop = Math.max(0, this.pop - dt);
-    const tex = skinTexture(this.scene, 'round', this.r * 2, this.r * 2, this.held ? 'down' : enabled ? 'up' : 'off', this.color);
-    if (this.face.texture.key !== tex) this.face.setTexture(tex);
-    this.root.setScale(1 + this.pop);
+  /** Held: solid and a little smaller; dimmed when it cannot be used. */
+  draw(_dt: number, enabled = true, count = -1): void {
+    this.face.setHeld(this.held).setAvailable(enabled || this.held);
     if (this.badge && count >= 0) { const s = String(count); if (this.badge.text !== s) this.badge.setText(s); }
   }
 }

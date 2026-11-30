@@ -54,9 +54,9 @@ const S: Record<string, Pair> = {
   h_all: ['Her şey bir arada: kollar, dikenler, kapaklar ve muhafızlar. Sabırlı ol.', 'Everything at once: levers, spikes, trapdoors and guards. Be patient.'],
   h_boss4: ['Son yüzleşme: Zindancıbaşı’nı arkadan uyku tozuyla uyut, anahtarlarını al, sonra onu kendi parmaklıklarının ardına kilitle!', 'The final face-off: send the Jailer Chief to sleep with powder from behind, take his keys, then lock him behind his own bars!'],
   h_final2: ['Peşinde! Onu parmaklıklı geçide çekip arkasından kolu indir.', 'He is after you! Lead him into the barred passage and pull the lever behind him.'],
-  tut_move: ['Sol başparmağınla sürükleyerek yürü; koşmak için KOŞ tuşunu basılı tut.', 'Drag with your left thumb to walk; hold RUN to sprint.'],
+  tut_move: ['Sol başparmağınla sürükleyerek yürü; koşmak için hız düğmesini basılı tut.', 'Drag with your left thumb to walk; hold the dash button to sprint.'],
   tut_moveKey: ['WASD ya da oklarla yürü; Shift ile koş.', 'Walk with WASD or the arrows; hold Shift to sprint.'],
-  tut_act: ['EYLEM kilit açar, kol çeker, seni saklar. FIRLAT, GÜÇ ve EKİP sağda.', 'ACT picks locks, pulls levers and hides you. THROW, POWER and CREW are on the right.'],
+  tut_act: ['El düğmesi kilit açar, kol çeker, seni saklar. Fırlatma, güç ve ekip düğmeleri de sağda.', 'The hand button picks locks, pulls levers and hides you. Throw, power and crew are on the right too.'],
   tut_actKey: ['Boşluk ya da E: kilit aç, kol çek, saklan. Q fırlat, F güç, C ekip.', 'Space or E: pick locks, pull levers, hide. Q throws, F uses a power, C calls the crew.'],
   // toasts
   needMore: ['Önce {n} kişi daha kurtar', 'Free {n} more first'],
@@ -109,12 +109,7 @@ const S: Record<string, Pair> = {
   pd_swift: ['GÜÇ: daha hızlı ve sessiz koşarsın', 'POWER: run faster, and silently'],
   pd_decoy: ['GÜÇ: önüne fırlatılır, düştüğü yerde tıkırdayıp muhafızları çeker', 'POWER: tossed ahead, it rattles where it lands and draws guards'],
   moo: ['Möö!', 'Moo!'],
-  // buttons and prompts
-  act: ['EYLEM', 'ACT'],
-  throw: ['FIRLAT', 'THROW'],
-  power: ['GÜÇ', 'POWER'],
-  crew: ['EKİP', 'CREW'],
-  run: ['KOŞ', 'RUN'],
+  // the prompts over what ACT would use
   v_pick: ['Kilidi aç', 'Pick lock'],
   v_key: ['Anahtarla aç', 'Unlock'],
   v_lever: ['Kolu çek', 'Pull lever'],

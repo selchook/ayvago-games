@@ -68,8 +68,8 @@ export class Swim extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'B', label: t('b_breath'), x: L().padL, y: L().padY, color: 0x22c3b5, keys: ['ArrowUp', 'KeyW', 'ShiftLeft', 'ShiftRight'] },
-      { id: 'S', label: t('b_stroke'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['Space', 'ArrowRight', 'KeyD', 'Enter'] },
+      { id: 'B', icon: 'breathe', x: L().padL, y: L().padY, keys: ['ArrowUp', 'KeyW', 'ShiftLeft', 'ShiftRight'] },
+      { id: 'S', icon: 'stroke', x: L().padR, y: L().padY, keys: ['Space', 'ArrowRight', 'KeyD', 'Enter'] },
     ];
   }
 

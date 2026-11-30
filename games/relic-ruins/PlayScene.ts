@@ -16,7 +16,7 @@ import { DT, SCORE, CLEAR_COINS, STAR_COINS, WORLD_IDS, POWER_COLOR, RAISE } fro
 import { loadMeta, saveMeta, type Meta } from './meta';
 import { MapScreen, SummaryScreen, ShopScreen, type Panel, type ScreenHost } from './screens';
 import { PlayHud, ActionButton, S_BANNER, S_BIG, S_SUBBANNER, S_TOAST, S_WARN, S_POWER, S_HINT, S_PROMPT, levelLabel } from './hud';
-import { AMBER, VERDIGRIS } from './paint';
+import { VERDIGRIS } from './paint';
 import { makeArt } from './art';
 
 type Phase = 'map' | 'intro' | 'play' | 'clear' | 'summary' | 'shop' | 'dead' | 'end';
@@ -104,8 +104,8 @@ export class PlayScene extends ArcadeScene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.view.dispose());
     this.controls = new Controls(this, { joystick: true });
     const W = this.scale.width, H = this.scale.height;
-    this.actBtn = new ActionButton(this, W - 120, H - 150, 84, 'rr-hand', t('act'), AMBER);
-    this.flareBtn = new ActionButton(this, W - 290, H - 104, 58, 'rr-flare', t('flare'), VERDIGRIS, true);
+    this.actBtn = new ActionButton(this, W - 120, H - 150, 84, { icon: 'use' });
+    this.flareBtn = new ActionButton(this, W - 290, H - 104, 58, { texture: 'rr-flare', color: VERDIGRIS }, true);
     this.hudp = new PlayHud(this, this.hud);
     const kb = this.input.keyboard!;
     this.keys = { e: kb.addKey('E'), f: kb.addKey('F'), shift: kb.addKey('SHIFT'), space: kb.addKey('SPACE') };
@@ -252,8 +252,8 @@ export class PlayScene extends ArcadeScene {
     if (this.phase === 'play' || this.phase === 'intro' || this.phase === 'dead' || this.phase === 'clear') this.hudp.update(s, this.levelN, this.time.now);
     if (this.phase === 'play') {
       const tg = s.target();
-      const verb = !tg ? 'v_roll' : tg.kind === 'sconce' || tg.kind === 'puzzle' || tg.kind === 'candles' ? 'v_light' : 'v_' + tg.kind;
-      this.actBtn.setWord(t(verb));
+      const verb = !tg ? '' : tg.kind === 'sconce' || tg.kind === 'puzzle' || tg.kind === 'candles' ? 'v_light' : 'v_' + tg.kind;
+      this.actBtn.setIcon(tg ? 'use' : 'dodge');
       this.actBtn.draw(dt, !tg ? s.hero.rollCd <= 0 : true);
       this.flareBtn.draw(dt, s.hero.flares > 0, s.hero.flares);
       this.showPrompt(tg ? verb : '', tg);
@@ -540,9 +540,9 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: img, alpha: 0, delay: ms, duration: 300, onComplete: () => { if (this.toastImg === img) this.toastImg = null; img.destroy(); } });
   }
 
-  /** The verb over the thing ACT would use. */
+  /** The verb over the thing ACT would use (every input: the touch button shows only its symbol). */
   private showPrompt(verb: string, tg: { c: number; r: number } | null): void {
-    if (!verb || !tg || this.touch) { this.clearPrompt(); return; }
+    if (!verb || !tg) { this.clearPrompt(); return; }
     if (verb !== this.promptKey) {
       this.clearPrompt();
       this.promptKey = verb;

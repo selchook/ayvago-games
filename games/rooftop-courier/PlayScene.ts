@@ -143,7 +143,7 @@ export class PlayScene extends ArcadeScene {
 
     // input
     this.controls = new Controls(this, {});
-    this.pad = this.sys.game.device.input.touch ? new TouchPad(this, { jump: t('btnJump'), slide: t('btnSlide') }) : null;
+    this.pad = this.sys.game.device.input.touch ? new TouchPad(this) : null;
 
     // HUD. Portrait: score (core), stamps and hearts (right), parcel and flow (row 2), mission and
     // spring (row 3). Landscape has the width for two rows: score, parcel … flow, hearts, stamps

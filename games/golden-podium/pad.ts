@@ -1,18 +1,18 @@
 // Input for the events: each event names its actions (LEFT/RIGHT, RUN/JUMP, STROKE/BREATHE,
-// SHOOT) with their keys and, on touch screens, big round thumb buttons in the bottom corners.
-// Several fingers work at once; every press is counted, so quick taps are never lost between
+// SHOOT) with their keys and, on touch screens, big round thumb buttons in the bottom corners in
+// the house style (core TouchFace: a symbol on a solid disc, no word). Several fingers work at once; every press is counted, so quick taps are never lost between
 // frames. Archery also reads a finger dragged anywhere else on the screen to aim.
 import Phaser from 'phaser';
-import { labelAt, fitWidth } from '@core';
-import { calloutStyle } from './callouts';
+import { TouchFace, type TouchIcon } from '@core';
 
 export interface PadButton {
   id: string;
-  label: string;
+  /** The house icon on the touch button (its colour unless `color` is given). */
+  icon?: TouchIcon;
   x: number;
   y: number;
   r?: number;
-  color: number;
+  color?: number;
   /** KeyboardEvent.code values that press this action. */
   keys: string[];
   /** Keys only: no button on touch screens. */
@@ -24,8 +24,7 @@ const PAUSE_ZONE = 130;
 
 interface Visual {
   def: PadButton;
-  ring: Phaser.GameObjects.Arc;
-  label: Phaser.GameObjects.Image;
+  face: TouchFace;
 }
 
 export class Pad {
@@ -66,23 +65,20 @@ export class Pad {
 
   /** The buttons of the current event (replaces the previous set). */
   set(defs: PadButton[]): void {
-    this.visuals.forEach((v) => { v.ring.destroy(); v.label.destroy(); });
+    this.visuals.forEach((v) => v.face.destroy());
     this.visuals = [];
     this.defs = defs;
     this.reset();
     if (!this.touch) return;
     for (const def of defs) {
-      if (def.hidden) continue;
-      const r = def.r ?? 92;
-      const ring = this.scene.add.circle(def.x, def.y, r, def.color, 0.38).setStrokeStyle(5, 0xffffff, 0.7).setDepth(DEPTH).setScrollFactor(0);
-      // the button's word in the theme's face (white on navy ink), kept inside the ring
-      const label = fitWidth(labelAt(this.scene, def.x, def.y, def.label, calloutStyle('#ffffff', def.label.length > 6 ? 22 : 28)), r * 1.8).setDepth(DEPTH + 1).setScrollFactor(0);
-      this.visuals.push({ def, ring, label });
+      if (def.hidden || !def.icon) continue;
+      const face = new TouchFace(this.scene, def.x, def.y, { icon: def.icon, color: def.color, radius: def.r ?? 92, depth: DEPTH });
+      this.visuals.push({ def, face });
     }
   }
 
   setVisible(v: boolean): void {
-    this.visuals.forEach((o) => { o.ring.setVisible(v); o.label.setVisible(v); });
+    this.visuals.forEach((o) => o.face.setVisible(v));
   }
 
   /** Forgets every press, release and held key (between phases). */
@@ -134,19 +130,12 @@ export class Pad {
 
   private press(id: string): void {
     this.presses.set(id, (this.presses.get(id) ?? 0) + 1);
-    const v = this.visuals.find((o) => o.def.id === id);
-    if (v) {
-      v.ring.setFillStyle(v.def.color, 0.75);
-      this.scene.tweens.add({ targets: [v.ring, v.label], scale: 0.9, duration: 50, yoyo: true });
-    }
+    this.visuals.find((o) => o.def.id === id)?.face.setHeld(true);
   }
 
   private release(id: string): void {
     this.releases.set(id, (this.releases.get(id) ?? 0) + 1);
-    if (!this.isDown(id)) {
-      const v = this.visuals.find((o) => o.def.id === id);
-      v?.ring.setFillStyle(v.def.color, 0.38);
-    }
+    if (!this.isDown(id)) this.visuals.find((o) => o.def.id === id)?.face.setHeld(false);
   }
 
   private onKeyDown(e: KeyboardEvent): void {

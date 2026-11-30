@@ -53,8 +53,8 @@ export class Sprint extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'L', label: t('b_left'), x: L().padL, y: L().padY, color: 0x22c3b5, keys: ['ArrowLeft', 'KeyA'] },
-      { id: 'R', label: t('b_right'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['ArrowRight', 'KeyD'] },
+      { id: 'L', icon: 'left', x: L().padL, y: L().padY, keys: ['ArrowLeft', 'KeyA'] },
+      { id: 'R', icon: 'right', x: L().padR, y: L().padY, keys: ['ArrowRight', 'KeyD'] },
     ];
   }
 
