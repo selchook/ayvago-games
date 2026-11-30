@@ -11,6 +11,7 @@ import { rivalMark, type EventId } from '../scoring';
 import { mesh, lambert } from '../look';
 import type { PadButton } from '../pad';
 import type { Shot } from '../portraits';
+import { L, ly, viewFov } from '../layout';
 
 export const ARCHERY_TUNE = {
   normal: { sway: 0.085, maxWind: 4, drift: 0.06, aimSpeed: 0.32, ghost: false, time: 15 },
@@ -19,7 +20,8 @@ export const ARCHERY_TUNE = {
 const RING = FACE_R / 10;
 const FLIGHT = 0.55;
 const ZOOM_FOV = 3.4;
-const PX_PER_M = 720 / (2 * RANGE * Math.tan(Phaser.Math.DegToRad(ZOOM_FOV / 2)));
+/** Screen px per metre at the target in the zoomed view (the portrait view is a little wider: layout.ts). */
+const pxPerM = (): number => L().H / (2 * RANGE * Math.tan(Phaser.Math.DegToRad(viewFov(ZOOM_FOV) / 2)));
 // the sight line, in front of the archer's bow
 const EYE = new THREE.Vector3(1.3, 1.55, 0);
 /** Archers stand side-on, the left (bow) side towards the targets. */
@@ -56,7 +58,7 @@ export class Archery extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'SHOOT', label: t('b_shoot'), x: 1130, y: 590, color: 0xff6b4a, keys: ['Space', 'Enter', 'KeyZ'] },
+      { id: 'SHOOT', label: t('b_shoot'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['Space', 'Enter', 'KeyZ'] },
       { id: 'AL', label: '', x: 0, y: 0, color: 0, keys: ['ArrowLeft', 'KeyA'], hidden: true },
       { id: 'AR', label: '', x: 0, y: 0, color: 0, keys: ['ArrowRight', 'KeyD'], hidden: true },
       { id: 'AU', label: '', x: 0, y: 0, color: 0, keys: ['ArrowUp', 'KeyW'], hidden: true },
@@ -122,7 +124,7 @@ export class Archery extends SportEvent {
     this.reticle = s.add.graphics().setDepth(9000);
     this.windArrow = s.add.graphics();
     this.windChip = hudChip(s, HUD_MARGIN, HUD_ROW2_Y, { label: t('wind'), text: '0', items: [this.windArrow] });
-    this.arrowChip = hudChip(s, 640, HUD_ROW2_Y, { align: 'center' });
+    this.arrowChip = hudChip(s, L().cx, HUD_ROW2_Y, { align: 'center' });
     this.board = new ChipBoard(s, t('total'), s.entrants, '0');
     this.boardRows = this.board.values;
     s.ui.add([this.reticle, this.windChip, this.arrowChip, this.board.root]);
@@ -198,8 +200,8 @@ export class Archery extends SportEvent {
       this.aim.x += kx * tn.aimSpeed * rdt;
       this.aim.y += ky * tn.aimSpeed * rdt;
       const d = s.pad.takeDrag();
-      this.aim.x += d.x / PX_PER_M;
-      this.aim.y -= d.y / PX_PER_M;
+      this.aim.x += d.x / pxPerM();
+      this.aim.y -= d.y / pxPerM();
       this.aim.x = Phaser.Math.Clamp(this.aim.x, -1, 1);
       this.aim.y = Phaser.Math.Clamp(this.aim.y, -1, 1);
       const left = tn.time - this.stT;
@@ -299,13 +301,13 @@ export class Archery extends SportEvent {
     s.sfx(score > 0 ? 'thud' : 'ground', { volume: 0.8 });
     const p = this.target(this.shot.x, this.shot.y + 0.12);
     if (score === 10) {
-      s.call(t('bullseye'), '#ffd23f', { y: 200, size: 56 });
+      s.call(t('bullseye'), '#ffd23f', { y: ly(200), size: 56 });
       s.sfx('bull', { volume: 0.6 });
       s.cheer(1);
       s.burstAt(p, [0xffd23f, 0xffffff], 22);
       s.shake(0.004, 140);
     } else if (score === 0) {
-      s.call(t('missed'), '#ff9a7a', { y: 200, size: 50 });
+      s.call(t('missed'), '#ff9a7a', { y: ly(200), size: 50 });
     } else {
       if (score >= 8) s.cheer(0.5, false);
       s.burstAt(p, [0xffffff, 0xffd23f], 10);

@@ -7,7 +7,7 @@
 // runs in play.
 import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { RIGHTEOUS } from '@core/fonts/righteous';
-import { prebakeCourse, COURSE_CARDS } from './panels';
+import { prebakeCourse, courseCards } from './panels';
 
 export const RED = 0xe0392b, FELT = 0x2e8b45, DARK_FELT = 0x1f5a2e, YELLOW = 0xffd23f, ORANGE = 0xec7a1a, PURPLE = 0x7a5cd6;
 export const INK = '#173016';
@@ -297,6 +297,6 @@ export const PUTT_THEME: MenuTheme = {
   frame: { border: BUNTING_BORDER, notes: scorecard, vignette: 0.45, dim: 0.24 },
   overlays: { lose: '#b5281e', titles: ['roundOver'] },
   // the course picker, the hole cards and the scorecard (panels.ts)
-  cards: COURSE_CARDS,
+  get cards() { return courseCards(); },
   prebake: (scene) => prebakeCourse(scene),
 };

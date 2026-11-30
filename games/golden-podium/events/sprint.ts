@@ -9,6 +9,7 @@ import { Meter, RaceStrip } from '../panels';
 import { rivalMark, type EventId } from '../scoring';
 import { secs, num } from '../strings';
 import type { PadButton } from '../pad';
+import { L } from '../layout';
 import { celebrate, type Athlete } from '../athlete';
 import type { Shot } from '../portraits';
 
@@ -52,8 +53,8 @@ export class Sprint extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'L', label: t('b_left'), x: 150, y: 590, color: 0x22c3b5, keys: ['ArrowLeft', 'KeyA'] },
-      { id: 'R', label: t('b_right'), x: 1130, y: 590, color: 0xff6b4a, keys: ['ArrowRight', 'KeyD'] },
+      { id: 'L', label: t('b_left'), x: L().padL, y: L().padY, color: 0x22c3b5, keys: ['ArrowLeft', 'KeyA'] },
+      { id: 'R', label: t('b_right'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['ArrowRight', 'KeyD'] },
     ];
   }
 
@@ -94,7 +95,7 @@ export class Sprint extends SportEvent {
       this.plans[i] = racePlan(mark, this.len, 0.13 + Math.random() * 0.08, this.tau);
     }
     this.strip = new RaceStrip(s, s.entrants);
-    this.meter = new Meter(s, 640, 636, 340, t('speed'));
+    this.meter = new Meter(s, L().cx, L().meterY, L().meterW, t('speed'));
     s.ui.add([this.strip.root, this.meter.root]);
     this.calls = new StartCalls(s, (st) => {
       // on your marks: standing at the blocks; set: down in the crouch

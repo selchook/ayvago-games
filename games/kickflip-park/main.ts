@@ -82,7 +82,9 @@ launch({
     const m = loadMeta();
     const view = new View(scene, m.park, { board: m.board, menu: true });
     view.camDist = 1.25;
-    view.menuShift = 0.35;
+    // portrait: the skater shows above PLAY; landscape: at the left, beside PLAY and under the logo
+    if (scene.scale.width > scene.scale.height) { view.menuShift = 0.12; view.menuShiftX = 0.62; }
+    else view.menuShift = 0.35;
     let seed = 21;
     let sim = new Sim(park(m.park), 'easy', seed);
     let bot = new Bot(sim, SKILL.good, seed);

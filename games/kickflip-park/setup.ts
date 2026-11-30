@@ -34,6 +34,7 @@ import { BOARDS, RARITY_COLOR, boardProgress, type BoardDef } from './boards';
 import { buildBoardModel, boardReady, usableBoard, type BoardModel } from './boardmodel';
 import { Mats } from './kit';
 import { goalText, goalNeed, fmt } from './goals';
+import { land } from './layout';
 
 // ------------------------------------------------------------------ the menu → setup hand-over
 
@@ -129,9 +130,9 @@ const PINK = 0xff3b5c, BLUE = 0x1f8fff, YELLOW = 0xffe14a, INK = '#1a1020';
 /** Each park's sticker colour. */
 const PARK_COLOR: Record<ParkId, number> = { plaza: BLUE, yard: 0xff8a1f, roofs: 0x8a4dff };
 const PARK_STICKER = { w: 470, h: 118 };
-/** The goals flyer and the grip-tape slab under the turntable. */
-export const SETUP_FLYER = { w: 650, h: 316 };
-const GRIP = { w: 650, h: 368 };
+/** The goals flyer and the grip-tape slab under the turntable (landscape: a column each). */
+export const setupFlyer = (): { w: number; h: number } => (land() ? { w: 600, h: 316 } : { w: 650, h: 316 });
+const grip = (): { w: number; h: number } => (land() ? { w: 560, h: 340 } : { w: 650, h: 368 });
 const NAME_STICKER = { w: 400, h: 62 };
 const START_BTN = { w: 460, h: 120 }, BACK_BTN = { w: 280, h: 84 }, ARROW = 96;
 const TITLE_STYLE: LabelStyle = { size: 36, fill: ['#fffbe0', '#ffe14a', '#ff9a1f'], stroke: INK, strokeWidth: 7 };
@@ -188,7 +189,7 @@ const parkSubStyle = PARK_SUB;
  */
 export function prebakeSetup(scene: Phaser.Scene): void {
   for (const id of PARKS) for (const st of ['up', 'off'] as SkinState[]) skinTexture(scene, 'button', PARK_STICKER.w, PARK_STICKER.h, st, PARK_COLOR[id]);
-  skinTexture(scene, 'board', GRIP.w, GRIP.h);
+  skinTexture(scene, 'board', grip().w, grip().h);
   for (const c of Object.values(RARITY_COLOR)) for (const st of ['up', 'off'] as SkinState[]) skinTexture(scene, 'plate', NAME_STICKER.w, NAME_STICKER.h, st, c);
   for (const st of ['up', 'over', 'down'] as SkinState[]) {
     skinTexture(scene, 'round', ARROW, ARROW, st, YELLOW);
@@ -211,8 +212,38 @@ export function prebakeSetup(scene: Phaser.Scene): void {
 
 // ------------------------------------------------------------------ the setup panel
 
-/** The park card's and the board picker's centre lines. */
-const PARK_Y = 168, GOALS_Y = 408, BOARD_Y = 742, START_Y = 1004, HINT_Y = 1088, BACK_Y = 1158;
+/**
+ * Where everything sits. Portrait: one column, the park and its goals over the board picker, START
+ * and BACK. Landscape: two columns, the park, its goals and BACK at the left, the board picker and
+ * START at the right (clear of the pause corner).
+ */
+interface SetupLayout {
+  /** The park column's and the board column's centre x. */
+  px: number; bx: number;
+  PARK_Y: number; GOALS_Y: number; BOARD_Y: number; START_Y: number; HINT_Y: number;
+  back: { x: number; y: number };
+  keys: { x: number; y: number; w: number };
+  titleY: number;
+  /** The arrows' distance from their column's centre. */
+  parkArrow: number; boardArrow: number;
+  /** The goals' left mark and the widest line on the flyer. */
+  goalX: number; goalW: number;
+  /** The board's status line and the row of pips. */
+  statusW: number; pipsW: number;
+  /** The turntable's camera distance (the landscape frame is shorter). */
+  tableDist: number;
+}
+const PORTRAIT: SetupLayout = {
+  px: 360, bx: 360, PARK_Y: 168, GOALS_Y: 408, BOARD_Y: 742, START_Y: 1004, HINT_Y: 1088,
+  back: { x: 360, y: 1158 }, keys: { x: 360, y: 1234, w: 640 }, titleY: 56,
+  parkArrow: 290, boardArrow: 268, goalX: -280, goalW: 560, statusW: 600, pipsW: 440, tableDist: 9.5,
+};
+const LANDSCAPE: SetupLayout = {
+  px: 340, bx: 950, PARK_Y: 180, GOALS_Y: 432, BOARD_Y: 290, START_Y: 572, HINT_Y: 650,
+  back: { x: 340, y: 652 }, keys: { x: 950, y: 690, w: 560 }, titleY: 50,
+  parkArrow: 268, boardArrow: 250, goalX: -262, goalW: 516, statusW: 520, pipsW: 400, tableDist: 6,
+};
+const lay = (): SetupLayout => (land() ? LANDSCAPE : PORTRAIT);
 
 export interface SetupOptions {
   /** 'garage': the menu's PARK & BOARD page (its way out reads DONE); 'play': PLAY's first setup. */
@@ -245,6 +276,8 @@ export class Setup {
   constructor(private scene: Phaser.Scene, world: World3D, private meta: Meta, private onStart: () => void, private onBack: () => void, o: SetupOptions = {}) {
     const s = scene;
     const { width, height } = s.scale;
+    const L = lay(), { px, bx, PARK_Y, GOALS_Y, BOARD_Y, START_Y, HINT_Y } = L;
+    const FLY = setupFlyer(), GRIP = grip();
     this.openedAt = s.time.now;
     this.idx = Math.max(0, PARKS.indexOf(meta.park));
     this.boards = BOARDS.filter(boardReady);
@@ -253,11 +286,11 @@ export class Setup {
     // the wall, the flyer and the grip tape sit under the turntable's 3D image (WORLD_DEPTH −100);
     // the stickers, text and buttons above it
     const bg = s.add.image(0, 0, backdropTexture(s)).setOrigin(0).setDisplaySize(width, height).setDepth(-300);
-    const flyer = themeCard(s, width / 2, GOALS_Y, SETUP_FLYER.w, SETUP_FLYER.h).setDepth(-250);
-    const grip = skinImage(s, width / 2, BOARD_Y + 14, 'board', GRIP.w, GRIP.h).setDepth(-250);
+    const flyer = themeCard(s, px, GOALS_Y, FLY.w, FLY.h).setDepth(-250);
+    const gripImg = skinImage(s, bx, BOARD_Y + 14, 'board', GRIP.w, GRIP.h).setDepth(-250);
     const frame = frameBorder(s).map((f) => (f as Phaser.GameObjects.Image).setDepth(9190));
-    this.under = [bg, flyer, grip, ...frame];
-    const title = themeLabel(s, width / 2, 56, t('setupTitle'), TITLE_STYLE);
+    this.under = [bg, flyer, gripImg, ...frame];
+    const title = themeLabel(s, width / 2, L.titleY, t('setupTitle'), TITLE_STYLE);
     title.setScale(Math.min(1, 560 / title.width));
     this.root.add(title);
     // sticker arrows: parks at the top, boards beside the turntable
@@ -273,36 +306,36 @@ export class Setup {
       this.root.add(z);
       return z;
     };
-    swipeZone(width / 2, (PARK_Y + GOALS_Y) / 2 + 30, 520, 470, 'park');
-    swipeZone(width / 2, BOARD_Y, 380, 230, 'board');
+    swipeZone(px, (PARK_Y + GOALS_Y) / 2 + 30, 520, land() ? 440 : 470, 'park');
+    swipeZone(bx, BOARD_Y, 380, 230, 'board');
     s.input.on('pointerup', this.onUp, this);
     // the park's sticker (under the arrows, so their taps come first)
-    this.parkSticker = skinImage(s, width / 2, PARK_Y + 2, 'button', PARK_STICKER.w, PARK_STICKER.h, 'up', PARK_COLOR[this.id]);
-    this.parkName = themeLabel(s, width / 2, PARK_Y - 16, t('park_' + this.id), PARK_NAME);
-    this.parkSub = themeLabel(s, width / 2, PARK_Y + 30, t('parkSub_' + this.id), parkSubStyle);
+    this.parkSticker = skinImage(s, px, PARK_Y + 2, 'button', PARK_STICKER.w, PARK_STICKER.h, 'up', PARK_COLOR[this.id]);
+    this.parkName = themeLabel(s, px, PARK_Y - 16, t('park_' + this.id), PARK_NAME);
+    this.parkSub = themeLabel(s, px, PARK_Y + 30, t('parkSub_' + this.id), parkSubStyle);
     this.root.add([this.parkSticker, this.parkName, this.parkSub]);
-    arrow(70, PARK_Y, -1, 'icon-arrowleft', (d) => this.step(d));
-    arrow(width - 70, PARK_Y, 1, 'icon-arrowright', (d) => this.step(d));
-    arrow(92, BOARD_Y, -1, 'icon-arrowleft', (d) => this.stepBoard(d));
-    arrow(width - 92, BOARD_Y, 1, 'icon-arrowright', (d) => this.stepBoard(d));
+    arrow(px - L.parkArrow, PARK_Y, -1, 'icon-arrowleft', (d) => this.step(d));
+    arrow(px + L.parkArrow, PARK_Y, 1, 'icon-arrowright', (d) => this.step(d));
+    arrow(bx - L.boardArrow, BOARD_Y, -1, 'icon-arrowleft', (d) => this.stepBoard(d));
+    arrow(bx + L.boardArrow, BOARD_Y, 1, 'icon-arrowright', (d) => this.stepBoard(d));
     this.card = s.add.container(0, 0);
     this.boardC = s.add.container(0, 0);
     // the board's name on a sticker in its rarity colour
-    this.nameSticker = skinImage(s, width / 2, BOARD_Y + 88, 'plate', NAME_STICKER.w, NAME_STICKER.h, 'up', RARITY_COLOR.common);
-    this.boardName = themeLabel(s, width / 2, BOARD_Y + 87, loc(this.boards[this.bIdx]?.name ?? ''), BOARD_NAME);
+    this.nameSticker = skinImage(s, bx, BOARD_Y + 88, 'plate', NAME_STICKER.w, NAME_STICKER.h, 'up', RARITY_COLOR.common);
+    this.boardName = themeLabel(s, bx, BOARD_Y + 87, loc(this.boards[this.bIdx]?.name ?? ''), BOARD_NAME);
     this.root.add([this.card, this.nameSticker, this.boardName, this.boardC]);
-    this.go = new SkinButton(s, width / 2, START_Y, t('start'), () => this.start(), { width: START_BTN.w, height: START_BTN.h, size: BTN.start, variant: 'primary', baked: true, sfx: '' });
+    this.go = new SkinButton(s, bx, START_Y, t('start'), () => this.start(), { width: START_BTN.w, height: START_BTN.h, size: BTN.start, variant: 'primary', baked: true, sfx: '' });
     this.go.onDenied = () => this.deny();
-    this.hint = txt(s, width / 2, HINT_Y, '', { size: 22, color: '#ffe14a', strokeThickness: 4, stroke: INK, shadow: false });
+    this.hint = txt(s, bx, HINT_Y, '', { size: 22, color: '#ffe14a', strokeThickness: 4, stroke: INK, shadow: false });
     this.root.add(this.hint);
-    const back = new SkinButton(s, width / 2, BACK_Y, t(o.mode === 'garage' ? 'done' : 'back'), () => this.back(), { width: BACK_BTN.w, height: BACK_BTN.h, size: BTN.back, color: BLUE, baked: true, sfx: '' });
+    const back = new SkinButton(s, L.back.x, L.back.y, t(o.mode === 'garage' ? 'done' : 'back'), () => this.back(), { width: BACK_BTN.w, height: BACK_BTN.h, size: BTN.back, color: BLUE, baked: true, sfx: '' });
     this.root.add([this.go, back]);
     if (!s.sys.game.device.input.touch) {
-      const keys = themeLabel(s, width / 2, 1234, t('setupKeys'), KEYS_STYLE);
-      keys.setScale(Math.min(1, 640 / keys.width));
+      const keys = themeLabel(s, L.keys.x, L.keys.y, t('setupKeys'), KEYS_STYLE);
+      keys.setScale(Math.min(1, L.keys.w / keys.width));
       this.root.add(keys);
     }
-    this.table = new Turntable(world, width / 2, BOARD_Y - 8, 9.5, width, height);
+    this.table = new Turntable(world, bx, BOARD_Y - 8, L.tableDist, width, height);
     this.pulse = s.tweens.add({ targets: this.go, scale: 1.04, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.draw();
     this.drawBoard(false);
@@ -349,14 +382,14 @@ export class Setup {
     this.draw();
     const slide = [this.card, this.parkSticker, this.parkName, this.parkSub];
     for (const o of slide) {
-      const x = o === this.card ? 0 : this.scene.scale.width / 2;
+      const x = o === this.card ? 0 : lay().px;
       o.setX(x + d * 40).setAlpha(0.3);
       this.scene.tweens.add({ targets: o, x, alpha: 1, duration: 200, ease: 'Quad.easeOut' });
     }
   }
 
   private draw(): void {
-    const s = this.scene, { width } = s.scale;
+    const s = this.scene, L = lay(), { px, PARK_Y, GOALS_Y } = L;
     const c = this.card;
     c.removeAll(true);
     const id = this.id, p = park(id), m = this.meta;
@@ -371,11 +404,11 @@ export class Setup {
     // which park of three: dots between the title and the park's sticker
     PARKS.forEach((_q, i) => {
       const on = i === this.idx;
-      c.add(s.add.graphics().fillStyle(0x1a1020, 0.8).fillCircle(width / 2 + (i - 1) * 26, PARK_Y - 74, on ? 9 : 7)
-        .fillStyle(on ? YELLOW : 0xffffff, on ? 1 : 0.35).fillCircle(width / 2 + (i - 1) * 26, PARK_Y - 74, on ? 7 : 5));
+      c.add(s.add.graphics().fillStyle(0x1a1020, 0.8).fillCircle(px + (i - 1) * 26, PARK_Y - 74, on ? 9 : 7)
+        .fillStyle(on ? YELLOW : 0xffffff, on ? 1 : 0.35).fillCircle(px + (i - 1) * 26, PARK_Y - 74, on ? 7 : 5));
     });
     // the goals, on the flyer (ink on paper)
-    const box = s.add.container(width / 2, GOALS_Y);
+    const box = s.add.container(px, GOALS_Y);
     c.add(box);
     const ink = { strokeThickness: 0, shadow: false } as const;
     if (!open) {
@@ -383,7 +416,7 @@ export class Setup {
       const prev = PARKS[this.idx - 1], have = Math.min(UNLOCK_GOALS, m.goals[prev].length);
       box.add(s.add.image(0, -100, 'icon-locked').setDisplaySize(68, 68).setTint(0x1a1020));
       box.add(themeLabel(s, 0, -40, t('lockedShort'), LOCKED_HEAD));
-      const why = txt(s, 0, -8, t('lockedWhy', { park: t('park_' + prev), n: UNLOCK_GOALS }), { size: 23, color: '#221c2a', ...ink, wrap: 540 }).setOrigin(0.5, 0);
+      const why = txt(s, 0, -8, t('lockedWhy', { park: t('park_' + prev), n: UNLOCK_GOALS }), { size: 23, color: '#221c2a', ...ink, wrap: L.goalW - 20 }).setOrigin(0.5, 0);
       box.add(why);
       // one pip per goal needed, filled for those done
       const py = why.y + why.height + 26;
@@ -398,9 +431,9 @@ export class Setup {
     p.goals.forEach((g, i) => {
       const y = -94 + i * 31;
       const ok = done.includes(g.id);
-      const mark = s.add.image(-280, y, ok ? tick : todo);
-      const tx = txt(s, -256, y, goalText(g, goalNeed(g, mode)), { size: 19, color: ok ? '#1d8a3c' : '#221c2a', ...ink }).setOrigin(0, 0.5);
-      if (tx.width > 560) tx.setScale(560 / tx.width);
+      const mark = s.add.image(L.goalX, y, ok ? tick : todo);
+      const tx = txt(s, L.goalX + 24, y, goalText(g, goalNeed(g, mode)), { size: 19, color: ok ? '#1d8a3c' : '#221c2a', ...ink }).setOrigin(0, 0.5);
+      if (tx.width > L.goalW) tx.setScale(L.goalW / tx.width);
       box.add([mark, tx]);
     });
     this.label();
@@ -438,7 +471,7 @@ export class Setup {
     if (this.done) return;
     playSfx(this.scene, 'wall', { volume: 0.7 });
     playSfx(this.scene, 'error', { volume: 0.35 });
-    const x = this.scene.scale.width / 2;
+    const x = lay().bx;
     this.scene.tweens.killTweensOf(this.hint);
     this.scene.tweens.add({ targets: this.go, x: { from: x - 14, to: x }, duration: 320, ease: 'Elastic.easeOut', easeParams: [1.2, 0.25] });
     this.hint.setScale(1);
@@ -462,7 +495,7 @@ export class Setup {
   }
 
   private drawBoard(anim: boolean): void {
-    const s = this.scene, { width } = s.scale;
+    const s = this.scene, L = lay(), { bx, BOARD_Y } = L;
     const c = this.boardC;
     c.removeAll(true);
     const b = this.boards[this.bIdx];
@@ -470,11 +503,11 @@ export class Setup {
     this.table.show(b);
     const open = boardIsOpen(this.meta, b.id);
     const rc = '#' + RARITY_COLOR[b.rarity].toString(16).padStart(6, '0');
-    c.add(txt(s, width / 2, BOARD_Y - 152, t('board') + '  ' + (this.bIdx + 1) + '/' + this.boards.length, { title: true, size: 21, color: '#ffe14a', strokeThickness: 0, shadow: false }));
+    c.add(txt(s, bx, BOARD_Y - 152, t('board') + '  ' + (this.bIdx + 1) + '/' + this.boards.length, { title: true, size: 21, color: '#ffe14a', strokeThickness: 0, shadow: false }));
     this.nameSticker.setTexture(skinTexture(s, 'plate', NAME_STICKER.w, NAME_STICKER.h, open ? 'up' : 'off', RARITY_COLOR[b.rarity]));
     placeLabel(this.boardName, labelTexture(s, loc(b.name), BOARD_NAME));
     this.boardName.setScale(Math.min(1, (NAME_STICKER.w - 40) / this.boardName.width));
-    const rar = txt(s, width / 2, BOARD_Y + 132, t('rarity_' + b.rarity), { title: true, size: 17, color: rc, strokeThickness: 4, stroke: INK });
+    const rar = txt(s, bx, BOARD_Y + 132, t('rarity_' + b.rarity), { title: true, size: 17, color: rc, strokeThickness: 4, stroke: INK });
     c.add(rar);
     let status: string, col: string;
     if (!open) {
@@ -487,20 +520,20 @@ export class Setup {
         default: status = t('unlock_' + u.kind, { n: need, have, need });
       }
       col = '#ffe14a';
-      c.add(s.add.image(width / 2 + 170, BOARD_Y - 80, 'icon-locked').setDisplaySize(46, 46).setTint(YELLOW));
+      c.add(s.add.image(bx + 170, BOARD_Y - 80, 'icon-locked').setDisplaySize(46, 46).setTint(YELLOW));
     } else {
       status = usableBoard(this.meta.board).id === b.id ? '✓ ' + t('boardRiding') : t('boardOpen');
       col = '#7dffa0';
     }
     // one line, or two under each other when the unlock rule is long
-    const st = txt(s, width / 2, BOARD_Y + 146, status, { size: 18, color: col, strokeThickness: 0, shadow: false, wrap: 600 }).setOrigin(0.5, 0);
+    const st = txt(s, bx, BOARD_Y + 146, status, { size: 18, color: col, strokeThickness: 0, shadow: false, wrap: L.statusW }).setOrigin(0.5, 0);
     if (st.height > 54) st.setScale(54 / st.height);
     c.add(st);
     // where in the list: a row of rarity-coloured pips (bright: open)
-    const n = this.boards.length, gap = Math.min(24, 440 / n);
+    const n = this.boards.length, gap = Math.min(24, L.pipsW / n);
     const g = s.add.graphics();
     this.boards.forEach((q, i) => {
-      const x = width / 2 + (i - (n - 1) / 2) * gap, y = BOARD_Y - 122;
+      const x = bx + (i - (n - 1) / 2) * gap, y = BOARD_Y - 122;
       const on = boardIsOpen(this.meta, q.id);
       g.fillStyle(RARITY_COLOR[q.rarity], i === this.bIdx ? 1 : on ? 0.55 : 0.18).fillCircle(x, y, i === this.bIdx ? 6 : 4);
     });
