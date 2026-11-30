@@ -31,8 +31,8 @@
       "tr": "WASD ya da oklarla yürürsün. Boşluk, Z, Enter ya da J saldırır; fareyle tıklarsan kılıç imlecin yönüne savrulur, basılı tutunca dönüş darbesi dolar. Shift, X, K ya da sağ tık atılır. Sunakta 1–3 ile güç seçilir."
     },
     "touch": {
-      "en": "Touch and drag on the left half of the screen to walk. The ATTACK button swings at the nearest enemy; hold it for the spin. DASH is beside it.",
-      "tr": "Yürümek için ekranın sol yarısına basıp sürükle. SALDIR düğmesi kılıcı en yakın düşmana savurur, basılı tutarsan dönüş darbesi gelir. ATIL düğmesi hemen yanındadır."
+      "en": "Touch and drag on the left half of the screen to walk. The sword button swings at the nearest enemy; hold it for the spin. The dash button (an arrow) is beside it.",
+      "tr": "Yürümek için ekranın sol yarısına basıp sürükle. Kılıçlı düğme kılıcı en yakın düşmana savurur, basılı tutarsan dönüş darbesi gelir. Atılma düğmesi (ok) hemen yanındadır."
     }
   },
   "tips": [

@@ -188,23 +188,14 @@ export class PlayScene extends ArcadeScene {
 
   private setupInput(): void {
     const { width, height } = this.scale;
+    const atkPos: [number, number] = [width - 118, height - 150];
     this.controls = new Controls(this, {
       joystick: true, buttons: ['A', 'B'],
-      buttonPos: { A: [width - 118, height - 150], B: [width - 268, height - 92] },
+      buttonPos: { A: atkPos, B: [width - 268, height - 92] },
       buttonScale: 1.08,
+      buttonIcons: { A: 'attack', B: 'dash' },
     });
-    // the core buttons say A and B: label them with this game's icons and words instead
-    if (this.controls.touchUi) {
-      const btns = this.children.list.filter((o) => o instanceof Phaser.GameObjects.Text && (o.text === 'A' || o.text === 'B')) as Phaser.GameObjects.Text[];
-      for (const b of btns) {
-        const isA = b.text === 'A';
-        b.setText('');
-        const g = this.add.graphics().setDepth(9502).setScrollFactor(0);
-        drawIcon(g, isA ? 'damage' : 'dash', b.x, b.y - 6, isA ? 30 : 26);
-        txt(this, b.x, b.y + (isA ? 52 : 46), t(isA ? 'attack' : 'dash'), { size: 20, color: '#ffffff', strokeThickness: 5 }).setDepth(9502).setScrollFactor(0).setAlpha(0.9);
-        if (isA) this.attackBtn = { x: b.x, y: b.y };
-      }
-    }
+    if (this.controls.touchUi) this.attackBtn = { x: atkPos[0], y: atkPos[1] };
     this.chargeRing = this.add.graphics().setDepth(9503).setScrollFactor(0);
     const kb = this.input.keyboard;
     if (kb) {
