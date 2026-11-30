@@ -31,8 +31,8 @@
       "tr": "WASD ya da oklarla koşarsın, Boşluk zıplatır (daha yükseğe için basılı tut), Shift ya da X atılır, Esc ya da P duraklatır. Haritada oklar bölüm seçer, Enter oynatır, S dükkânı açar."
     },
     "touch": {
-      "en": "Touch the left half of the screen for the stick. JUMP jumps (hold for higher), DASH dashes. Tap the map pins and buttons to choose.",
-      "tr": "Çubuk için ekranın sol yarısına dokun. ZIPLA zıplatır (daha yükseğe için basılı tut), ATIL atılır. Seçmek için haritadaki iğnelere ve düğmelere dokun."
+      "en": "Touch the left half of the screen for the stick. The up-arrow button jumps (hold for higher), the dash button dashes. Tap the map pins and buttons to choose.",
+      "tr": "Çubuk için ekranın sol yarısına dokun. Yukarı oklu düğme zıplatır (daha yükseğe için basılı tut), atılma düğmesi atılır. Seçmek için haritadaki iğnelere ve düğmelere dokun."
     },
     "gamepad": {
       "en": "The left stick or D-pad runs, A jumps, B dashes, Start pauses. On the map and in the shop A selects and B goes back.",
@@ -120,8 +120,8 @@
         "tr": "Telefonda çalışır mı?"
       },
       "a": {
-        "en": "Yes. Hold the phone sideways: the left thumb runs with the stick and the right thumb has the JUMP and DASH buttons.",
-        "tr": "Evet. Telefonu yan tut: sol başparmak çubukla koşar, sağ başparmakta ZIPLA ve ATIL düğmeleri vardır."
+        "en": "Yes. Hold the phone sideways: the left thumb runs with the stick and the right thumb has the jump and dash buttons.",
+        "tr": "Evet. Telefonu yan tut: sol başparmak çubukla koşar, sağ başparmakta zıplama ve atılma düğmeleri vardır."
       }
     }
   ]

@@ -16,7 +16,6 @@ import { DT, SCORE, CLEAR_COINS, STAR_COINS, WORLD_IDS, POWER_COLOR, GEM_POINTS,
 import { loadMeta, saveMeta, type Meta } from './meta';
 import { MapScreen, SummaryScreen, ShopScreen, type Panel, type ScreenHost } from './screens';
 import { PlayHud, ActionButton, S_BANNER, S_BIG, S_SUBBANNER, S_TOAST, S_POWER, S_HINT, stageLabel } from './hud';
-import { ORANGE, BLUE } from './paint';
 import { makeArt } from './art';
 import { renderIconSheet } from './icons';
 
@@ -94,8 +93,8 @@ export class PlayScene extends ArcadeScene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.view.dispose());
     this.controls = new Controls(this, { joystick: true });
     const W = this.scale.width, H = this.scale.height;
-    this.jumpBtn = new ActionButton(this, W - 128, H - 132, 88, 'tt-up', t('jump'), ORANGE);
-    this.dashBtn = new ActionButton(this, W - 300, H - 98, 62, 'tt-dash', t('dash'), BLUE);
+    this.jumpBtn = new ActionButton(this, W - 128, H - 132, 88, 'jump');
+    this.dashBtn = new ActionButton(this, W - 300, H - 98, 62, 'dash');
     this.hudp = new PlayHud(this, this.hud);
     const kb = this.input.keyboard!;
     kb.on('keydown', (e: KeyboardEvent) => {
