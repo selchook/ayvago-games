@@ -162,7 +162,7 @@ export class PlayScene extends ArcadeScene {
     const land = this.scale.width > this.scale.height;
     const ox = land ? this.powerBtns[0].chip.x - R - 20 - OfferButton.R : Math.round((this.hull.chip.right + this.powerBtns[0].chip.x - R) / 2);
     this.offerBtn = new OfferButton(this, ox, BAR_Y - 14, keys, () => this.toggleBar());
-    if (land) this.keepCornersClear(this.hull.chip.right, ox - OfferButton.R, BAR_Y - 14 - R);
+    if (land) this.keepAboveButtons(BAR_Y - 14 - R);
     this.overlay = this.add.graphics().setDepth(50).setScrollFactor(0);
     this.vignette = this.add.graphics().setDepth(60).setScrollFactor(0);
     this.ghost = this.add.graphics().setDepth(DRAFT_DEPTH + 2).setScrollFactor(0);
@@ -230,18 +230,16 @@ export class PlayScene extends ArcadeScene {
 
   /**
    * Landscape: the hull (bottom left) and the card and power buttons (bottom right) sit over the
-   * wide field's lowest rows, so the ship keeps out of those two blocks (FIELD.corner*).
+   * wide field's lowest rows, so the ship flies no lower than their top edge, all the way across
+   * (FIELD.floor). A floor, not two blocks: nothing stops the ship sideways.
    */
-  private keepCornersClear(left: number, right: number, top: number): void {
-    // the ship's half size on the play plane: across (its wings) and along (nose to tail)
-    const WINGS = 1.3, BODY = 0.8;
+  private keepAboveButtons(top: number): void {
+    // the ship's half length on the play plane (nose to tail)
+    const BODY = 0.8;
     const mid = this.ground(this.scale.width / 2, top);
-    const l = this.ground(left, top), r = this.ground(right, top);
-    if (!mid || !l || !r) return;
-    FIELD.cornerZ = mid.z - BODY;
-    FIELD.cornerL = l.x + WINGS;
-    FIELD.cornerR = r.x - WINGS;
+    if (mid) FIELD.floor = Math.min(FIELD.pBottom, mid.z - BODY);
   }
+
 
 
   /** Where a screen point meets the play plane. */
@@ -278,7 +276,7 @@ export class PlayScene extends ArcadeScene {
     } else if (!keys && this.mouseHold) {
       const p = this.input.activePointer;
       const g = this.ground(p.x, p.y);
-      if (g) { inp.tx = g.x; inp.tz = Phaser.Math.Clamp(g.z + 0.6, FIELD.pTop, FIELD.pBottom); }
+      if (g) { inp.tx = g.x; inp.tz = Phaser.Math.Clamp(g.z + 0.6, FIELD.pTop, FIELD.floor); }
     }
     if (keys && this.drag) this.drag = null;
     return inp;

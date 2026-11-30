@@ -3,7 +3,7 @@
 // powers when things get hot and takes every card offer at once from a priority list. Two skills: a good pilot and a
 // casual one (slower reactions, a shorter look ahead, random cards). It plays the menu backdrop,
 // the store art and the headless balance run (balance.ts).
-import { FIELD, clampPlayer, playerHalfWidth, inCorner } from './defs';
+import { FIELD, clampPlayer, playerHalfWidth } from './defs';
 import { CARD, type CardId } from './cards';
 import { type Sim, type Input, NO_INPUT, PLAYER_R } from './sim';
 
@@ -175,7 +175,7 @@ export class Bot {
     }
     // walls are uncomfortable
     const hw = playerHalfWidth(z);
-    if (Math.abs(x) > hw - 0.2 || inCorner(x, z - 0.2)) d += 0.6;
+    if (Math.abs(x) > hw - 0.2) d += 0.6;
     return d;
   }
 }
