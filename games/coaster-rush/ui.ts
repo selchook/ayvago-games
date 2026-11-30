@@ -1,14 +1,15 @@
 // Coaster Rush: the touch pad and the HUD pieces of the Play scene.
-//   - TouchPad: a big GO pedal under the right thumb (hold: chain lift, booster, motor) and a
-//     BRAKE pedal under the left; at a junction two arrow buttons on the screen's sides pick the
-//     branch, and a small camera button switches to the ride camera. Every finger is read each
-//     frame, so GO and BRAKE and an arrow work together.
+//   - TouchPad: a big gas pedal under the right thumb (hold: chain lift, booster, motor) and a
+//     brake pedal under the left; at a junction two arrow buttons on the screen's sides pick the
+//     branch (the safe branch's green, the thrill branch's orange), and a small camera button
+//     switches to the ride camera. The buttons are the house touch faces (a symbol, no word).
+//     Every finger is read each frame, so gas and brake and an arrow work together.
 //   - The speed panel (speed, the band of what comes next, the lean meter), the riders' happiness
 //     and seat chips, the active power-ups (PowerBar: a ring running down round each icon), the
 //     tutorial card, the first-time hint card, banners and floating words. Every always-visible
 //     readout sits in a core hudChip.
 import Phaser from 'phaser';
-import { txt, hudChip, HudChip, HUD_GAP, labelAt, fitWidth, isLandscape, type LabelStyle } from '@core';
+import { txt, hudChip, HudChip, HUD_GAP, labelAt, fitWidth, isLandscape, TouchFace, TOUCH_COLORS, TOUCH_REST_ALPHA, type LabelStyle } from '@core';
 import { INK } from './menu';
 
 // ------------------------------------------------------------------ the callouts' looks
@@ -71,67 +72,31 @@ export class TouchPad {
   /** Where the buttons sit in this orientation. */
   readonly L: PadLayout;
   private down = new Map<number, string>();
-  private go: Phaser.GameObjects.Container;
-  private brake: Phaser.GameObjects.Container;
-  private left: Phaser.GameObjects.Container;
-  private right: Phaser.GameObjects.Container;
-  private cam: Phaser.GameObjects.Container;
+  private go: TouchFace;
+  private brake: TouchFace;
+  private left: TouchFace;
+  private right: TouchFace;
+  private cam: TouchFace;
   private pickT = 0;
   private picked = 0;
   private camTap = false;
   private forkShown = false;
 
-  constructor(private scene: Phaser.Scene, labels: { go: string; brake: string; left: string; right: string }) {
+  constructor(private scene: Phaser.Scene) {
     const s = scene;
     s.input.addPointer(3);
     const L = this.L = padLayout(s.scale.width, s.scale.height);
-    this.go = this.pedal(L.go, 0x2fae5a, labels.go, 'up');
-    this.brake = this.pedal(L.brake, 0xe0523a, labels.brake, 'down');
-    this.left = this.arrow(L.left, -1, labels.left);
-    this.right = this.arrow(L.right, 1, labels.right);
-    this.cam = this.camButton(L.cam);
+    const face = (b: Btn, icon: 'gas' | 'brake' | 'left' | 'right' | 'camera') => new TouchFace(s, b.x, b.y, { icon, radius: b.r, depth: UI_DEPTH + 100 });
+    this.go = face(L.go, 'gas');
+    this.brake = face(L.brake, 'brake');
+    this.left = face(L.left, 'left');
+    this.right = face(L.right, 'right');
+    this.cam = face(L.cam, 'camera');
     this.left.setVisible(false); this.right.setVisible(false);
     s.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.press(p));
     s.input.on('pointermove', (p: Phaser.Input.Pointer) => this.move(p));
     s.input.on('pointerup', (p: Phaser.Input.Pointer) => this.release(p));
     s.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.release(p));
-  }
-
-  private pedal(b: Btn, color: number, label: string, arrow: 'up' | 'down'): Phaser.GameObjects.Container {
-    const s = this.scene, r = b.r;
-    const g = s.add.graphics();
-    g.fillStyle(0x000000, 0.25).fillCircle(0, 7, r);
-    g.fillStyle(color, 0.55).fillCircle(0, 0, r);
-    g.lineStyle(5, 0xffffff, 0.8).strokeCircle(0, 0, r - 2);
-    g.fillStyle(0xffffff, 0.16).fillEllipse(0, -r * 0.45, r * 1.3, r * 0.6);
-    const up = arrow === 'up';
-    const ay = up ? -r * 0.42 : r * 0.42, h = r * 0.15, w = r * 0.24;
-    g.fillStyle(0xffffff, 0.92).fillTriangle(-w, ay + (up ? h : -h), w, ay + (up ? h : -h), 0, ay + (up ? -h : h));
-    const l = txt(s, 0, up ? r * 0.12 : -r * 0.1, label, { title: true, size: 30, color: '#ffffff', strokeThickness: 5 });
-    return s.add.container(b.x, b.y, [g, l]).setScrollFactor(0).setDepth(UI_DEPTH + 100);
-  }
-
-  private arrow(b: Btn, dir: number, label: string): Phaser.GameObjects.Container {
-    const s = this.scene, r = b.r;
-    const g = s.add.graphics();
-    g.fillStyle(0x000000, 0.25).fillCircle(0, 6, r);
-    g.fillStyle(0x1c1838, 0.72).fillCircle(0, 0, r);
-    g.lineStyle(4, 0xffffff, 0.85).strokeCircle(0, 0, r - 2);
-    g.fillStyle(0xffffff, 1).fillTriangle(dir * 30, -14, dir * 30, 14, dir * 52, 0);
-    g.fillRect(dir > 0 ? -6 : -24, -7, 32, 14);
-    const l = txt(s, -dir * 8, 38, label, { title: true, size: 18, color: '#ffffff', strokeThickness: 4 });
-    const c = s.add.container(b.x, b.y, [g, l]).setScrollFactor(0).setDepth(UI_DEPTH + 100);
-    c.setData('label', l);
-    return c;
-  }
-
-  private camButton(b: Btn): Phaser.GameObjects.Container {
-    const s = this.scene;
-    const g = s.add.graphics();
-    g.fillStyle(0x000000, 0.35).fillCircle(0, 0, b.r);
-    g.lineStyle(3, 0xffffff, 0.6).strokeCircle(0, 0, b.r - 2);
-    g.fillStyle(0xffffff, 0.9).fillRoundedRect(-18, -10, 30, 22, 4).fillTriangle(12, 1, 22, -8, 22, 10);
-    return s.add.container(b.x, b.y, [g]).setScrollFactor(0).setDepth(UI_DEPTH + 100);
   }
 
   private hit(p: Phaser.Input.Pointer, b: Btn, extra = 18): boolean { return Math.hypot(p.x - b.x, p.y - b.y) < b.r + extra; }
@@ -170,8 +135,9 @@ export class TouchPad {
 
   private refresh(): void {
     const held = new Set(this.down.values());
-    this.go.setScale(held.has('go') ? 0.92 : 1);
-    this.brake.setScale(held.has('brake') ? 0.92 : 1);
+    this.go.setHeld(held.has('go'));
+    this.brake.setHeld(held.has('brake'));
+    this.cam.setHeld(held.has('cam'));
   }
 
   get power(): boolean { for (const z of this.down.values()) if (z === 'go') return true; return false; }
@@ -180,15 +146,20 @@ export class TouchPad {
   get pick(): number { return this.pickT > 0 ? this.picked : 0; }
   takeCam(): boolean { const c = this.camTap; this.camTap = false; return c; }
 
-  /** Shows the junction's arrows (`chosen`: the branch picked now), or hides them. */
-  setFork(on: boolean, chosen = 0, leftLabel = '', rightLabel = ''): void {
+  /**
+   * Shows the junction's arrows (`chosen`: the branch picked now; `leftThrill`: the thrill branch
+   * is the left one), or hides them. The safe branch's arrow is green, the thrill branch's orange;
+   * the picked one is solid and a little bigger.
+   */
+  setFork(on: boolean, chosen = 0, leftThrill = false): void {
     this.forkShown = on;
     this.left.setVisible(on); this.right.setVisible(on);
     if (!on) return;
-    (this.left.getData('label') as Phaser.GameObjects.Text).setText(leftLabel);
-    (this.right.getData('label') as Phaser.GameObjects.Text).setText(rightLabel);
-    this.left.setAlpha(chosen > 0 ? 1 : 0.55).setScale(chosen > 0 ? 1.08 : 0.92);
-    this.right.setAlpha(chosen < 0 ? 1 : 0.55).setScale(chosen < 0 ? 1.08 : 0.92);
+    this.left.setColor(leftThrill ? TOUCH_COLORS.boost : TOUCH_COLORS.gas);
+    this.right.setColor(leftThrill ? TOUCH_COLORS.gas : TOUCH_COLORS.boost);
+    const look = (f: TouchFace, picked: boolean) => f.root.setAlpha(picked ? 1 : TOUCH_REST_ALPHA).setScale(picked ? 1.08 : 0.92);
+    look(this.left, chosen > 0);
+    look(this.right, chosen < 0);
   }
 
   update(dt: number): void { this.pickT = Math.max(0, this.pickT - dt); }
