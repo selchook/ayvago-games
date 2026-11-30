@@ -58,11 +58,11 @@ export class Archery extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'SHOOT', label: t('b_shoot'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['Space', 'Enter', 'KeyZ'] },
-      { id: 'AL', label: '', x: 0, y: 0, color: 0, keys: ['ArrowLeft', 'KeyA'], hidden: true },
-      { id: 'AR', label: '', x: 0, y: 0, color: 0, keys: ['ArrowRight', 'KeyD'], hidden: true },
-      { id: 'AU', label: '', x: 0, y: 0, color: 0, keys: ['ArrowUp', 'KeyW'], hidden: true },
-      { id: 'AD', label: '', x: 0, y: 0, color: 0, keys: ['ArrowDown', 'KeyS'], hidden: true },
+      { id: 'SHOOT', icon: 'fire', x: L().padR, y: L().padY, keys: ['Space', 'Enter', 'KeyZ'] },
+      { id: 'AL', x: 0, y: 0, keys: ['ArrowLeft', 'KeyA'], hidden: true },
+      { id: 'AR', x: 0, y: 0, keys: ['ArrowRight', 'KeyD'], hidden: true },
+      { id: 'AU', x: 0, y: 0, keys: ['ArrowUp', 'KeyW'], hidden: true },
+      { id: 'AD', x: 0, y: 0, keys: ['ArrowDown', 'KeyS'], hidden: true },
     ];
   }
 
