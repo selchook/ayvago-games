@@ -3,7 +3,7 @@
 // (balance.ts) play it directly. Everything that happens is also pushed to `events`, so the view
 // can add sounds and effects.
 import {
-  FIELD, TUNING, ENEMIES, SECTORS, BOSSES, ARMOURED, TIMES, POWER_CD, POWER_IDS, playerHalfWidth,
+  FIELD, TUNING, ENEMIES, SECTORS, BOSSES, ARMOURED, TIMES, POWER_CD, POWER_IDS, clampPlayerX, outX, edgeX, laneHalfWidth,
   type Mode, type Tuning, type EnemyKind, type BossKind, type PowerId, type PickupKind, type SectorDef,
 } from './defs';
 import { CARD, shipStats, rollDraft, offerable, NO_TALENTS, type CardId, type Stacks, type ShipStats, type TalentFx } from './cards';
@@ -378,7 +378,7 @@ export class Sim {
       }
       b.x += b.vx * dt;
       b.z += b.vz * dt;
-      if (b.z > FIELD.bottom || b.z < FIELD.top - 6 || Math.abs(b.x) > 9) b.dead = true;
+      if (b.z > FIELD.bottom || b.z < FIELD.top - 6 || Math.abs(b.x) > outX(9)) b.dead = true;
     }
     const pdt = this.phase === 'dead' ? dt : dt; // player shots are not slowed by the Reflex card
     for (const s of this.pbullets) this.moveShot(s, pdt);
@@ -408,7 +408,8 @@ export class Sim {
     } else {
       const len = Math.hypot(input.mx, input.mz);
       const k = len > 1 ? 1 / len : 1;
-      vx = input.mx * k * sp;
+      // a wide (landscape) field: sideways a little faster, so the keys still cross it in time
+      vx = input.mx * k * sp * (1 + (FIELD.xk - 1) * 0.25);
       vz = input.mz * k * sp;
     }
     p.vx = vx;
@@ -417,8 +418,7 @@ export class Sim {
     p.z += vz * dt;
     if (this.phase !== 'intro' && this.phase !== 'warp') {
       p.z = Math.max(FIELD.pTop, Math.min(FIELD.pBottom, p.z));
-      const hw = playerHalfWidth(p.z);
-      p.x = Math.max(-hw, Math.min(hw, p.x));
+      p.x = clampPlayerX(p.x, p.z);
     }
     p.bank += (Math.max(-1, Math.min(1, -vx / sp)) - p.bank) * Math.min(1, dt * 8);
     if (p.inv > 0) p.inv -= dt;
@@ -572,7 +572,7 @@ export class Sim {
     }
     s.x += s.vx * dt;
     s.z += s.vz * dt;
-    if (s.z < FIELD.top - 2 || s.z > FIELD.bottom || Math.abs(s.x) > 9) s.dead = true;
+    if (s.z < FIELD.top - 2 || s.z > FIELD.bottom || Math.abs(s.x) > outX(9)) s.dead = true;
   }
 
   /** The closest thing to shoot at: an enemy on screen, a living boss part or the boss hull. */
@@ -645,7 +645,7 @@ export class Sim {
       case 'swoop': {
         // across the screen on a shallow arc
         e.x += -e.side * e.speed * dt;
-        e.z = e.z0 + 3.2 * Math.sin(Math.min(Math.PI, (Math.abs(e.x - e.x0) / 14) * Math.PI));
+        e.z = e.z0 + 3.2 * Math.sin(Math.min(Math.PI, (Math.abs(e.x - e.x0) / (2 * edgeX(e.z0) - 1)) * Math.PI));
         break;
       }
       case 'hold': {
@@ -693,7 +693,7 @@ export class Sim {
     if (e.beh === 'kamikaze' && e.state >= 1) e.yaw = Math.atan2(px - e.x, pz - e.z);
     else if (Math.hypot(mvx, mvz) > 0.5) e.yaw += (Math.atan2(mvx, Math.max(0.6, mvz)) * 0.6 - e.yaw) * Math.min(1, dt * 5);
     e.bank += (Math.max(-1, Math.min(1, mvx / 6)) - e.bank) * Math.min(1, dt * 5);
-    if (e.z > FIELD.bottom || Math.abs(e.x) > 10 || (e.beh === 'swoop' && e.t > 1 && Math.abs(e.x) > 8)) {
+    if (e.z > FIELD.bottom || Math.abs(e.x) > outX(10) || (e.beh === 'swoop' && e.t > 1 && Math.abs(e.x) > edgeX(e.z0) + 0.5)) {
       e.dead = true;
       e.gone = true;
     }
@@ -816,7 +816,8 @@ export class Sim {
       b.z += (def.z - b.z) * Math.min(1, dt * 1.2);
       if (Math.abs(b.z - def.z) < 0.25) b.entering = false;
     } else {
-      b.x = Math.sin(b.t * 0.42) * def.sway * (b.phase === 2 ? 1.25 : 1);
+      // a wide (landscape) field gives the boss more room to sway
+      b.x = Math.sin(b.t * 0.42) * def.sway * (b.phase === 2 ? 1.25 : 1) * (1 + (FIELD.xk - 1) * 0.6);
       b.z = def.z + Math.sin(b.t * 0.7) * 0.5;
     }
     const spin = b.t * (b.phase === 2 ? 0.9 : 0.6);
@@ -1380,7 +1381,9 @@ const GROUPS: Group[] = [
     cost: 5, min: 0, w: () => 2.5,
     build: (sim, t, out) => {
       const side = sim.rnd() < 0.5 ? -1 : 1, z0 = r(sim, -19, -14);
-      for (let i = 0; i < 5; i++) out.push({ t: t + i * 0.3, kind: 'scout', beh: 'swoop', x: side * 7.5, z: z0, p: { side, speed: 6, z0, x0: side * 7.5 } });
+      // a wide (landscape) field: a longer sweep, flown a little faster so it still crosses in time
+      const x0 = side * edgeX(z0), speed = 6 * (1 + (edgeX(z0) / 7.5 - 1) * 0.6);
+      for (let i = 0; i < 5; i++) out.push({ t: t + i * 0.3, kind: 'scout', beh: 'swoop', x: x0, z: z0, p: { side, speed, z0, x0 } });
       return 1.8;
     },
   },
@@ -1451,6 +1454,26 @@ const GROUPS: Group[] = [
   },
 ];
 
+/**
+ * A wide (landscape) field: a group keeps its shape, opened up a little, and comes in on a lane
+ * picked across the whole width. Sweeps already start at the wider edge (edgeX). Portrait never
+ * gets here, so its waves (and their random draws) stay exactly as they were.
+ */
+function widen(sim: Sim, group: Spawn[]): void {
+  const moved = group.filter((s) => s.beh !== 'swoop');
+  if (!moved.length) return;
+  const spread = 1 + (FIELD.xk - 1) * 0.25;
+  const xs = moved.flatMap((s) => [s.x, s.p?.tx ?? s.x, s.p?.x0 ?? s.x]).map((x) => x * spread);
+  const lo = Math.min(...xs), hi = Math.max(...xs);
+  const room = laneHalfWidth();
+  const off = r(sim, -room - lo, room - hi);
+  for (const s of moved) {
+    s.x = s.x * spread + off;
+    if (s.p?.tx !== undefined) s.p.tx = s.p.tx * spread + off;
+    if (s.p?.x0 !== undefined) s.p.x0 = s.p.x0 * spread + off;
+  }
+}
+
 function buildWave(sim: Sim, ix: number): Spawn[] {
   const out: Spawn[] = [];
   const s = sim.sector * sim.tune.ramp;
@@ -1465,7 +1488,9 @@ function buildWave(sim: Sim, ix: number): Spawn[] {
     let x = sim.rnd() * total;
     let g = ok[0];
     for (const q of ok) { x -= q.w(sim); if (x <= 0) { g = q; break; } }
+    const from = out.length;
     const len = g.build(sim, t, out);
+    if (FIELD.xk > 1) widen(sim, out.slice(from));
     t += len + gap * (0.8 + sim.rnd() * 0.4);
     budget -= g.cost;
     first = false;

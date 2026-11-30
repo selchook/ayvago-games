@@ -9,6 +9,7 @@ import { makeArt } from './art';
 import { View } from './view';
 import { Sim, NO_INPUT } from './sim';
 import { Bot, SKILL } from './bot';
+import { setFieldShape } from './defs';
 import { STAR_THEME, talentsButton } from './theme';
 
 launch({
@@ -75,6 +76,8 @@ launch({
     makeArt(scene);
     // an endless fight behind the menu: the autopilot flies an Easy run. Building it here also
     // compiles every shader the Play scene uses (View in menu mode keeps the programs).
+    // landscape: the backdrop fight uses the whole wide field, as play does
+    setFieldShape(scene.scale.width / scene.scale.height);
     const view = new View(scene, { menu: true });
     let seed = 11;
     let sim = new Sim('easy', seed);

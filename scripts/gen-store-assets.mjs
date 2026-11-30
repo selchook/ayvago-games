@@ -299,9 +299,11 @@ const CARD = {
       p.testSpeed = 3;
       p.testAuto(true);
       p.testCards(['spread', 'drone', 'drone', 'homing']);
-      await new Promise((r) => setTimeout(r, land ? 12000 : 9000));
+      await new Promise((r) => setTimeout(r, land ? 8000 : 9000));
+      // landscape: the wide field between two waves is empty, so wait for a wave in full swing
+      if (land) for (let i = 0; i < 60 && p.sim.enemies.filter((e) => !e.dead && e.z > -20).length < 6; i++) await new Promise((r) => setTimeout(r, 250));
       if (!land) p.testDraft(['homing', 'chain', 'stormMissiles']);
-      await new Promise((r) => setTimeout(r, 3500));
+      await new Promise((r) => setTimeout(r, land ? 300 : 3500));
     }`,
     pick: 2,
   },
