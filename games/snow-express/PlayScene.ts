@@ -142,8 +142,8 @@ export class PlayScene extends ArcadeScene {
 
     // powers, bottom left and right
     const H = this.scale.height;
-    this.cocoaBtn = new PowerButton(this, 86, H - 112, 'cocoa', t('cocoaShort'), 'Z', () => this.usePower('cocoa'));
-    this.globeBtn = new PowerButton(this, this.scale.width - 86, H - 112, 'globe', t('globeShort'), 'X', () => this.usePower('globe'));
+    this.cocoaBtn = new PowerButton(this, 86, H - 112, 'cocoa', 'Z', () => this.usePower('cocoa'));
+    this.globeBtn = new PowerButton(this, this.scale.width - 86, H - 112, 'globe', 'X', () => this.usePower('globe'));
     this.cocoaBtn.showKey(false);
     this.globeBtn.showKey(false);
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-11-30)
+
+- **16 more touch icons**, for the actions action and sports games need: `Attack` (a sword),
+  `Dodge` (an arrow swerving aside), `Dash`, `Slide` (under a bar), `Special` (a sparkle), `Bomb`
+  (bomb, keg, throw), `Swap` (swap, reload), `Use` (a hand: interact), `Ally` (crew, companion),
+  `Left`, `Right`, `Breathe`, `Stroke` (swim), `Manual` (skateboard), `Stun` and `Drop`. Each has
+  its colour in `AyvagoTouchIcons.Color()`; the sprites are in `Runtime/Resources/AyvagoTouchIcons/`.
+
 ## 0.3.0 (2026-11-28)
 
 - **Icon touch buttons.** `AyvagoTouchButton.Create(parent, AyvagoTouchIcon.Gas, size, position)`

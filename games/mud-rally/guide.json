@@ -27,8 +27,8 @@
       "tr": "← → ya da A / D yönlendirir, ↑ ya da W gaz, ↓ ya da S fren ve geri vites; Boşluk, Z ya da Enter nitro, C kamerayı değiştirir. Garajda oklarla seçer, Enter ya da Boşluk ile alırsın."
     },
     "touch": {
-      "en": "The left thumb steers with arrow buttons, an on-screen wheel or by tilting (tap the wheel to centre it). GAS, BRAKE and NITRO are on the right; the camera button sits under pause.",
-      "tr": "Sol başparmak ok düğmeleriyle, ekrandaki direksiyonla ya da cihazı eğerek yönlendirir (ortalamak için direksiyona dokun). GAZ, FREN ve NİTRO sağda; kamera düğmesi duraklatmanın altında."
+      "en": "The left thumb steers with arrow buttons, an on-screen wheel or by tilting (tap the wheel to centre it). The green gas pedal, the red brake pedal and the orange nitro button are on the right; the camera button sits under pause.",
+      "tr": "Sol başparmak ok düğmeleriyle, ekrandaki direksiyonla ya da cihazı eğerek yönlendirir (ortalamak için direksiyona dokun). Yeşil gaz pedalı, kırmızı fren pedalı ve turuncu nitro düğmesi sağda; kamera düğmesi duraklatmanın altında."
     },
     "gamepad": {
       "en": "D-pad or left stick: ← → steer, ↑ accelerates, ↓ brakes. A or RT fires nitro, clicking the left stick changes the camera, Start pauses; in the garage the D-pad chooses and A buys.",

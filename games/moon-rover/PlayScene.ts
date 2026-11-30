@@ -8,7 +8,7 @@
 // screens screens.ts. Steering is the core's car steering (ARROWS | WHEEL | TILT on touch, ←/→ on
 // the keyboard) with GAS, BRAKE and POWER under the right thumb.
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, CarSteering, t, isEasy, isLandscape, showKeyHelp, flash, padRumble, labelAt, labelTexture, fitWidth, type LabelStyle, type CarPadButton, type KeyHelpHint } from '@core';
+import { ArcadeScene, Controls, CarSteering, TOUCH_COLORS, TOUCH_REST_ALPHA, TOUCH_DIM_ALPHA, t, isEasy, isLandscape, showKeyHelp, flash, padRumble, labelAt, labelTexture, fitWidth, type LabelStyle, type CarPadButton, type KeyHelpHint } from '@core';
 import type { World3D } from '@core/three';
 import { View } from './view';
 import { Sim, NO_INPUT, clearBonus, type Input, type SimEvent } from './sim';
@@ -29,6 +29,11 @@ const INTRO_TIME = 2.4;
 let runCreditsNow = 0;
 export const lastRunCredits = (): number => runCreditsNow;
 
+/** The core car pad's own record of a button, read for POWER's face. */
+type PadBtn = { id: string; root: Phaser.GameObjects.Container; down: boolean; rest?: number };
+/** Size of the carried power's art on the POWER button. */
+const POWER_ART = 80;
+
 /** The right-thumb buttons, per orientation (game units). */
 function padButtons(W: number, H: number): CarPadButton[] {
   const land = W > H;
@@ -36,9 +41,9 @@ function padButtons(W: number, H: number): CarPadButton[] {
   const brake = land ? { x: W - 262, y: H - 110, w: 132, h: 132 } : { x: W - 246, y: H - 112, w: 124, h: 128 };
   const power = land ? { x: W - 262, y: H - 278, r: 62 } : { x: W - 246, y: H - 282, r: 62 };
   return [
-    { id: 'gas', shape: 'pedal', ...gas, color: 0x2fae5a, label: t('gas'), labelY: -40, hit: { left: 8, top: 20, right: Infinity, bottom: Infinity } },
-    { id: 'brake', shape: 'pedal', ...brake, color: 0xe8402f, label: t('brake'), labelY: -22, hit: { left: 24, top: 16, right: 8, bottom: Infinity } },
-    { id: 'power', shape: 'round', ...power, color: 0x8a5ad8, label: t('power'), labelY: 40, labelSize: 20, hit: 14 },
+    { id: 'gas', shape: 'pedal', ...gas, color: TOUCH_COLORS.gas, icon: 'gas', hit: { left: 8, top: 20, right: Infinity, bottom: Infinity } },
+    { id: 'brake', shape: 'pedal', ...brake, color: TOUCH_COLORS.brake, icon: 'brake', hit: { left: 24, top: 16, right: 8, bottom: Infinity } },
+    { id: 'power', shape: 'round', ...power, color: TOUCH_COLORS.special, icon: 'special', hit: 14 },
   ];
 }
 
@@ -70,7 +75,7 @@ export class PlayScene extends ArcadeScene {
   private toastT = 0;
   private bannerImgs: Phaser.GameObjects.Image[] = [];
   private powerIcon: Phaser.GameObjects.Image | null = null;
-  private powerBtn = { x: 0, y: 0 };
+  private powerGlyph: Phaser.GameObjects.Image | null = null;
   private powerPressed = false;
   private engine: Phaser.Sound.BaseSound | null = null;
   private tut: { step: number; t: number } | null = null;
@@ -116,9 +121,14 @@ export class PlayScene extends ArcadeScene {
     const W = this.scale.width, H = this.scale.height;
     const buttons = padButtons(W, H);
     this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons, steer: isLandscape() ? undefined : { x: 186, y: H - 120 } });
-    const pb = buttons.find((b) => b.id === 'power')!;
-    this.powerBtn = { x: pb.x, y: pb.y };
-    this.powerIcon = this.steering.pad ? this.add.image(pb.x, pb.y - 8, ic('p-boost')).setDisplaySize(64, 64).setScrollFactor(0).setDepth(9401).setVisible(false) : null;
+    // POWER's face: the house 'special' symbol, dimmed, until a power is carried; then that
+    // power's own art in its place (added to the pad's button, so it is held and dimmed with it)
+    const pb = this.padBtn('power');
+    if (pb) {
+      this.powerGlyph = pb.root.list.find((o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image) ?? null;
+      this.powerIcon = this.add.image(0, 0, ic('p-boost')).setDisplaySize(POWER_ART, POWER_ART).setVisible(false);
+      pb.root.add(this.powerIcon);
+    }
     this.hudp = new PlayHud(this, this.hud, !!this.steering.pad);
     const kb = this.input.keyboard!;
     kb.on('keydown', (e: KeyboardEvent) => {
@@ -153,7 +163,7 @@ export class PlayScene extends ArcadeScene {
   private showPlayUi(on: boolean): void {
     this.hudp.setVisible(on);
     if (on) this.steering.begin(); else this.steering.end();
-    this.powerIcon?.setVisible(false);
+    this.powerFace(null);
   }
 
   openMap(): void {
@@ -292,7 +302,7 @@ export class PlayScene extends ArcadeScene {
       const st = this.view.stats();
       this.perf.maxCalls = Math.max(this.perf.maxCalls, st.calls);
       this.perf.maxTris = Math.max(this.perf.maxTris, st.triangles);
-    } else this.powerIcon?.setVisible(false);
+    } else this.powerFace(null);
     this.updateEngine(s);
     if (this.phase === 'clear' && this.phaseT > (s.launched ? 3.4 : 2.6)) this.finishLevel();
   }
@@ -316,23 +326,30 @@ export class PlayScene extends ArcadeScene {
     return inp;
   }
 
-  /** The touch buttons: a little see-through at rest, solid while held; the carried power on POWER. */
+  /** A button of the core car pad (its look only: input stays with the pad). */
+  private padBtn(id: string): PadBtn | null {
+    const pad = this.steering.pad as unknown as { btns?: PadBtn[] } | null;
+    return pad?.btns?.find((b) => b.id === id) ?? null;
+  }
+
+  /** The touch buttons: the carried power's art on POWER, which is dimmed while none is carried. */
   private padLook(s: Sim): void {
-    const pad = this.steering.pad as unknown as { btns?: { id: string; root: Phaser.GameObjects.Container; down: boolean }[] } | null;
-    if (!pad?.btns) return;
-    const has = !!s.rover.power;
-    for (const b of pad.btns) {
-      if (b.id === 'left' || b.id === 'right') continue;
-      const base = b.id === 'power' && !has ? 0.38 : 0.7;
-      b.root.setAlpha(b.down ? 1 : base);
-    }
-    if (this.powerIcon) {
-      this.powerIcon.setVisible(has);
-      if (has) {
-        const key = ic('p-' + s.rover.power);
-        if (this.powerIcon.texture.key !== key) this.powerIcon.setTexture(key).setDisplaySize(64, 64);
-        this.powerIcon.setPosition(this.powerBtn.x, this.powerBtn.y - 8 + Math.sin(this.time.now / 180) * 2);
-      }
+    this.powerFace(s.rover.power ?? null);
+    if (this.powerIcon?.visible) this.powerIcon.y = Math.sin(this.time.now / 180) * 2;
+  }
+
+  private powerFace(power: string | null): void {
+    const b = this.padBtn('power');
+    if (!b) return;
+    const has = !!power;
+    b.rest = has ? TOUCH_REST_ALPHA : TOUCH_DIM_ALPHA;
+    b.root.setAlpha(b.down ? 1 : b.rest);
+    this.powerGlyph?.setVisible(!has);
+    if (!this.powerIcon) return;
+    this.powerIcon.setVisible(has);
+    if (has) {
+      const key = ic('p-' + power);
+      if (this.powerIcon.texture.key !== key) this.powerIcon.setTexture(key).setDisplaySize(POWER_ART, POWER_ART);
     }
   }
 

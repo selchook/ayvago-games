@@ -6,13 +6,13 @@
     "en": "A 3D obstacle course over floating sky islands, full of traps! Run, jump and dash past spinning saws, spikes that rise on a rhythm, rolling spiked logs, cannonballs, bombs with lit fuses and swinging spiked balls to reach the flag. Bounce off springs, pull levers to open gates, open chests with keys and catch your breath at checkpoints. Collect coins, find gems and every stage's three stars, and beat the traps with the Thunder, Shield, Magnet and Spring powers. Four worlds, twenty stages; buy lasting upgrades in the shop between stages. Easy or Normal."
   },
   "howTo": {
-    "tr": "Soldaki çubukla ya da WASD/oklarla koş; ZIPLA ya da Boşluk ile zıpla (basılı tut, daha yükseğe), ATIL ya da Shift/X ile atıl. Kalpler biterse tur biter; düşersen kontrol noktasından devam edersin.",
-    "en": "Run with the stick on the left or WASD/arrows; JUMP or Space to jump (hold for higher), DASH or Shift/X to dash. The run ends when your hearts run out; a fall puts you back on the last checkpoint."
+    "tr": "Soldaki çubukla ya da WASD/oklarla koş; zıplama düğmesi ya da Boşluk ile zıpla (basılı tut, daha yükseğe), atılma düğmesi ya da Shift/X ile atıl. Kalpler biterse tur biter; düşersen kontrol noktasından devam edersin.",
+    "en": "Run with the stick on the left or WASD/arrows; the jump button or Space to jump (hold for higher), the dash button or Shift/X to dash. The run ends when your hearts run out; a fall puts you back on the last checkpoint."
   },
   "genres": ["action", "arcade"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard", "gamepad"],
-  "version": "1.0.3",
+  "version": "1.0.4",
   "credits": [
     "3D models: Quaternius Ultimate Platformer Pack (CC0) — quaternius.com",
     "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Foley Audio (CC0) — kenney.nl",

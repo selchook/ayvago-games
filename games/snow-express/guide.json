@@ -31,8 +31,8 @@
       "tr": "1–9 o numaralı makası ya da sinyali çevirir; istersen oklarla seçip Boşluk ya da Enter ile çevirirsin. Z Sıcak Kakao'yu, X Kar Küresi'ni kullanır, M menüden yolculuk haritasını açar."
     },
     "touch": {
-      "en": "Tap a switch or a signal to flip it, and tap the COCOA and GLOBE buttons to use a power.",
-      "tr": "Çevirmek için makasa ya da sinyale dokun; güç kullanmak için KAKAO ve KÜRE düğmelerine dokun."
+      "en": "Tap a switch or a signal to flip it, and tap the cocoa cup or the snow globe in the bottom corners to use a power.",
+      "tr": "Çevirmek için makasa ya da sinyale dokun; güç kullanmak için alt köşelerdeki kakao fincanına ya da kar küresine dokun."
     }
   },
   "tips": [

@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, CarSteering, txt, t, isEasy, hudChip, HudChip, flash, burst, registerStrings,
   HUD_MARGIN, HUD_ROW2_Y, hudRightEdge, getLang, isLandscape, themeCard, themeLabel, themeText, overlayHeadingStyle,
-  labelTexture, fitWidth, showKeyHelp, type LabelStyle, type KeyHelpHint,
+  labelTexture, fitWidth, showKeyHelp, TOUCH_COLORS, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import type { World3D } from '@core/three';
 import { Sim, NO_INPUT, type SimEvent, type SimInput, type Order } from './sim';
@@ -275,10 +275,10 @@ export class PlayScene extends ArcadeScene {
     this.steering = new CarSteering(this, {
       touch: this.controls.touchUi,
       buttons: [
-        { id: 'gas', shape: 'pedal', x: W - 84, y: H - 140, w: 128, h: 200, color: 0x2fae5a, label: t('gas'), hit: { right: Infinity, bottom: Infinity, left: 20 } },
-        { id: 'brake', shape: 'pedal', x: W - 226, y: H - 112, w: 112, h: 150, color: 0xd8453c, label: t('brake'), labelSize: 22, hit: { bottom: Infinity, left: 16 } },
-        { id: 'turbo', shape: 'round', x: W - 92, y: H - (land ? 300 : 338), r: 56, color: 0xff8a1a, icon: 'bolt', count: true, holds: 'gas' },
-        { id: 'horn', shape: 'round', x: W - 226, y: H - (land ? 258 : 268), r: 44, color: 0x3c8ce8, label: t('horn'), labelSize: 18 },
+        { id: 'gas', shape: 'pedal', x: W - 84, y: H - 140, w: 128, h: 200, color: TOUCH_COLORS.gas, icon: 'gas', hit: { right: Infinity, bottom: Infinity, left: 20 } },
+        { id: 'brake', shape: 'pedal', x: W - 226, y: H - 112, w: 112, h: 150, color: TOUCH_COLORS.brake, icon: 'brake', hit: { bottom: Infinity, left: 16 } },
+        { id: 'turbo', shape: 'round', x: W - 92, y: H - (land ? 300 : 338), r: 56, color: TOUCH_COLORS.boost, icon: 'boost', count: true, holds: 'gas' },
+        { id: 'horn', shape: 'round', x: W - 226, y: H - (land ? 258 : 268), r: 44, color: TOUCH_COLORS.horn, icon: 'horn' },
       ],
       ramp: 0.3,
     });

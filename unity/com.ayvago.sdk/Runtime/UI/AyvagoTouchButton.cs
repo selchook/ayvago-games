@@ -20,6 +20,22 @@ namespace Ayvago
         Jump,
         Fire,
         Horn,
+        Attack,
+        Dodge,
+        Dash,
+        Slide,
+        Special,
+        Bomb,
+        Swap,
+        Use,
+        Ally,
+        Left,
+        Right,
+        Breathe,
+        Stroke,
+        Manual,
+        Stun,
+        Drop,
     }
 
     /// <summary>
@@ -54,7 +70,9 @@ namespace Ayvago
 
         /// <summary>
         /// The button colour for an icon: green drives, red stops, orange boosts, amber lights, blue
-        /// shows the way, violet picks up, teal resets, slate for the camera and the horn.
+        /// shows the way and moves (jump, left, right), violet picks up and drops, teal resets, slate
+        /// for the camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special,
+        /// lime stuns.
         /// </summary>
         public static Color Color(AyvagoTouchIcon icon)
         {
@@ -69,6 +87,22 @@ namespace Ayvago
                 case AyvagoTouchIcon.Recover: return AyvagoUI.Hex("#2f9aa8");
                 case AyvagoTouchIcon.Jump: return AyvagoUI.Hex("#2f7fd8");
                 case AyvagoTouchIcon.Fire: return AyvagoUI.Hex("#e0462e");
+                case AyvagoTouchIcon.Attack: return AyvagoUI.Hex("#d63a4a");
+                case AyvagoTouchIcon.Dodge: return AyvagoUI.Hex("#22a8c4");
+                case AyvagoTouchIcon.Dash: return AyvagoUI.Hex("#5b6cf0");
+                case AyvagoTouchIcon.Slide: return AyvagoUI.Hex("#6a58e0");
+                case AyvagoTouchIcon.Special: return AyvagoUI.Hex("#e0a91e");
+                case AyvagoTouchIcon.Bomb: return AyvagoUI.Hex("#c8502a");
+                case AyvagoTouchIcon.Swap: return AyvagoUI.Hex("#4f8a5a");
+                case AyvagoTouchIcon.Use: return AyvagoUI.Hex("#2fae8a");
+                case AyvagoTouchIcon.Ally: return AyvagoUI.Hex("#b07a3a");
+                case AyvagoTouchIcon.Left: return AyvagoUI.Hex("#2f7fd8");
+                case AyvagoTouchIcon.Right: return AyvagoUI.Hex("#2f7fd8");
+                case AyvagoTouchIcon.Breathe: return AyvagoUI.Hex("#3fa8e0");
+                case AyvagoTouchIcon.Stroke: return AyvagoUI.Hex("#2f62c8");
+                case AyvagoTouchIcon.Manual: return AyvagoUI.Hex("#8a5cf0");
+                case AyvagoTouchIcon.Stun: return AyvagoUI.Hex("#78b82a");
+                case AyvagoTouchIcon.Drop: return AyvagoUI.Hex("#a06cd8");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

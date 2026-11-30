@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Astro Crew is a 3D action adventure starring a crew of animal astronauts. Every mission is a whole planet to roam. You attack yourself: hold FIRE and your blaster shoots at its own rate, a light aim assist picks the nearest alien in front of you, and one that gets too close takes a punch from the same button.\n\nTwelve missions on desert, purple, ice and lava planets come in five kinds: hunt down nests, fix stranded rovers, defend the dome through hive alerts, collect keycards and hold the beacon, or beat a boss in its lair. Nests wake as you come near, and the longer you stay, the fuller the hive alert gets until a swarm hunts you down. The Dune Titan, the Hive Queen and the Magma King wait at missions 4, 8 and 12.\n\nYou start with Finn the Frog or Barbara the Bee; Fernando the Flamingo joins after mission 4 and Rae the Red Panda after mission 8.",
-    "tr": "Uzay Tayfası, hayvan astronotlardan oluşan bir tayfanın başrolde olduğu 3B bir aksiyon macerası. Her görev dolaşabileceğin koca bir gezegendir. Saldırmak senin elinde: ATEŞ'i basılı tuttukça silahın kendi hızında ateş eder, hafif bir nişan yardımı önündeki en yakın uzaylıyı seçer, fazla yaklaşan da aynı düğmeyle yumruğu yer.\n\nÇöl, mor, buz ve lav gezegenlerindeki on iki görev beş türdür: yuvaları avla, mahsur gezicileri tamir et, kovan alarmlarına karşı kubbeyi koru, anahtar kartları toplayıp işaretçide dayan ya da bir bossu ininde yen. Yuvalar yaklaşınca uyanır; ne kadar oyalanırsan kovan alarmı o kadar dolar ve sonunda bir sürü seni avlamaya gelir. Kum Devi, Kovan Kraliçesi ve Magma Kralı 4., 8. ve 12. görevlerde bekler.\n\nKurbağa Finn ya da Arı Barbara ile başlarsın; Flamingo Fernando 4. görevden, Kızıl Panda Rae 8. görevden sonra tayfaya katılır."
+    "en": "Astro Crew is a 3D action adventure starring a crew of animal astronauts. Every mission is a whole planet to roam. You attack yourself: hold fire and your blaster shoots at its own rate, a light aim assist picks the nearest alien in front of you, and one that gets too close takes a punch from the same button.\n\nTwelve missions on desert, purple, ice and lava planets come in five kinds: hunt down nests, fix stranded rovers, defend the dome through hive alerts, collect keycards and hold the beacon, or beat a boss in its lair. Nests wake as you come near, and the longer you stay, the fuller the hive alert gets until a swarm hunts you down. The Dune Titan, the Hive Queen and the Magma King wait at missions 4, 8 and 12.\n\nYou start with Finn the Frog or Barbara the Bee; Fernando the Flamingo joins after mission 4 and Rae the Red Panda after mission 8.",
+    "tr": "Uzay Tayfası, hayvan astronotlardan oluşan bir tayfanın başrolde olduğu 3B bir aksiyon macerası. Her görev dolaşabileceğin koca bir gezegendir. Saldırmak senin elinde: ateş tuşunu basılı tuttukça silahın kendi hızında ateş eder, hafif bir nişan yardımı önündeki en yakın uzaylıyı seçer, fazla yaklaşan da aynı düğmeyle yumruğu yer.\n\nÇöl, mor, buz ve lav gezegenlerindeki on iki görev beş türdür: yuvaları avla, mahsur gezicileri tamir et, kovan alarmlarına karşı kubbeyi koru, anahtar kartları toplayıp işaretçide dayan ya da bir bossu ininde yen. Yuvalar yaklaşınca uyanır; ne kadar oyalanırsan kovan alarmı o kadar dolar ve sonunda bir sürü seni avlamaya gelir. Kum Devi, Kovan Kraliçesi ve Magma Kralı 4., 8. ve 12. görevlerde bekler.\n\nKurbağa Finn ya da Arı Barbara ile başlarsın; Flamingo Fernando 4. görevden, Kızıl Panda Rae 8. görevden sonra tayfaya katılır."
   },
   "howToPlay": [
     {
@@ -9,8 +9,8 @@
       "tr": "Tayfandan birini seç ve KALKIŞ'a bas, sonra Yıldız Haritası'nda bir gezegen seç; brifing hedefi ve üç yıldızı verir."
     },
     {
-      "en": "Hold FIRE to shoot. Shots lock onto the nearest alien within about 35° of your facing or a few steps away, and you keep facing it as you run. Stand still and the gun turns to the nearest alien all round.",
-      "tr": "Ateş etmek için ATEŞ'i basılı tut. Atışlar baktığın yönün yaklaşık 35° içindeki ya da birkaç adım ötendeki en yakın uzaylıya kilitlenir, koşarken de ona dönük kalırsın. Durursan silah dört bir yandaki en yakın uzaylıya döner."
+      "en": "Hold fire to shoot. Shots lock onto the nearest alien within about 35° of your facing or a few steps away, and you keep facing it as you run. Stand still and the gun turns to the nearest alien all round.",
+      "tr": "Ateş etmek için ateş tuşunu basılı tut. Atışlar baktığın yönün yaklaşık 35° içindeki ya da birkaç adım ötendeki en yakın uzaylıya kilitlenir, koşarken de ona dönük kalırsın. Durursan silah dört bir yandaki en yakın uzaylıya döner."
     },
     {
       "en": "Follow the coloured beams and edge arrows: red to nests, green to rovers, yellow to keycards.",
@@ -31,14 +31,14 @@
       "tr": "WASD ya da oklar yürütür; ateş (yakındakine yumruk) için Boşluk, Z ya da Enter'ı basılı tut; Shift ya da X takla, Q ya da J yetenek, E ya da K meka; P ya da Esc duraklatır. Yıldız Haritası'nda B üssü açar."
     },
     "touch": {
-      "en": "Drag anywhere off the buttons to move. Hold the big FIRE button bottom right; DODGE, SKILL and MECH sit around it, their rings showing when they are ready.",
-      "tr": "Yürümek için düğmelerin dışında herhangi bir yerde sürükle. Sağ alttaki büyük ATEŞ düğmesini basılı tut; TAKLA, YETENEK ve MEKA onun çevresinde, halkaları hazır olduklarını gösterir."
+      "en": "Drag anywhere off the buttons to move. Hold the big crosshair button bottom right to shoot; the swerve arrow (roll), your skill icon and your mech sit around it, ringed when ready.",
+      "tr": "Yürümek için düğmelerin dışında herhangi bir yerde sürükle. Ateş etmek için sağ alttaki büyük hedef düğmesini basılı tut; çevresinde kaçış oku (takla), yetenek simgen ve meka düğmen durur, hazır olunca halkalanır."
     }
   },
   "tips": [
     {
-      "en": "Keep FIRE held while you back away: you stay facing the alien you locked onto, so you retreat and shoot at once.",
-      "tr": "Geri çekilirken ATEŞ'i bırakma: kilitlendiğin uzaylıya dönük kalırsın, böylece hem kaçar hem ateş edersin."
+      "en": "Keep fire held while you back away: you keep facing the alien you locked onto and shoot as you retreat.",
+      "tr": "Geri çekilirken ateşi bırakma: kilitlendiğin uzaylıya dönük kalırsın, böylece hem kaçar hem ateş edersin."
     },
     {
       "en": "Roll before a big target: you are invulnerable for a moment, and a shot within a second after it is a power shot.",
@@ -78,8 +78,8 @@
         "tr": "Silah kendiliğinden ateş ediyor mu?"
       },
       "a": {
-        "en": "No. Since version 1.2 you fire by holding FIRE and stop by letting go; the aim assist only picks the target. Cards like Drone Buddy and Nova still act alone.",
-        "tr": "Hayır. 1.2 sürümünden beri ATEŞ'i basılı tutarak ateş eder, bırakınca durursun; nişan yardımı yalnızca hedefi seçer. Drone Dostu ve Nova gibi kartlar kendi başına çalışır."
+        "en": "No. Since version 1.2 you fire only while holding fire; the aim assist only picks the target. Cards like Drone Buddy and Nova still act alone.",
+        "tr": "Hayır. 1.2 sürümünden beri yalnızca ateş tuşunu basılı tutarken ateş edersin; nişan yardımı yalnızca hedefi seçer. Drone Dostu ve Nova gibi kartlar kendi başına çalışır."
       }
     },
     {

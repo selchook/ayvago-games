@@ -57,8 +57,8 @@ export class LongJump extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'RUN', label: t('b_run'), x: L().padL, y: L().padY, color: 0x22c3b5, keys: ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'] },
-      { id: 'J', label: t('b_jump'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['Space', 'ArrowUp', 'KeyW', 'Enter'] },
+      { id: 'RUN', icon: 'dash', x: L().padL, y: L().padY, keys: ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'] },
+      { id: 'J', icon: 'jump', x: L().padR, y: L().padY, keys: ['Space', 'ArrowUp', 'KeyW', 'Enter'] },
     ];
   }
 

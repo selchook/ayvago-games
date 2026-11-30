@@ -1,4 +1,4 @@
-import { Phaser, ArcadeScene, Controls, CarSteering, shake, flash, t, rng, showKeyHelp, isLandscape, type KeyHelpHint } from '@core';
+import { Phaser, ArcadeScene, Controls, CarSteering, TOUCH_COLORS, shake, flash, t, rng, showKeyHelp, isLandscape, type KeyHelpHint } from '@core';
 import { pop, S_LEVEL, S_COIN, S_HEART, COIN_POP, HEART_POP } from './callouts';
 import { World3D, THREE, model, grounded } from '@core/three';
 
@@ -120,7 +120,7 @@ export class PlayScene extends ArcadeScene {
     const { width, height } = this.scale;
     this.steering = new CarSteering(this, {
       touch: this.controls.touchUi,
-      buttons: [{ id: 'jump', shape: 'round', x: width - 136, y: height - 130, r: 96, color: 0xec3013, label: t('jump'), labelY: 34, labelSize: 26, icon: 'up', hit: 34 }],
+      buttons: [{ id: 'jump', shape: 'round', x: width - 136, y: height - 130, r: 96, color: TOUCH_COLORS.jump, icon: 'jump', hit: 34 }],
       tiltLock: TILT_LOCK,
       // the car eases its sideways speed as well, so the arrow buttons ramp only briefly and the
       // keyboard answers at once (owner request: keys as before)

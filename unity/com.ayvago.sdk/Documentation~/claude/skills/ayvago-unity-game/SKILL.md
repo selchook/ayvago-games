@@ -268,7 +268,8 @@ Rules this shape keeps (contract §5.1, §6):
   - buttons at least 80 design px, 70% opaque at rest, solid while held;
   - **icons, never words**: build every button with `AyvagoTouchButton.Create(parent,
     AyvagoTouchIcon.Gas, size, position)` (Gas, Brake, Boost, Lights, Map, Collect, Recover,
-    Camera, Jump, Fire, Horn), each on its own colour (contract §5.2). Read `Held` for held
+    Camera, Jump, Fire, Horn, Attack, Dodge, Dash, Slide, Special, Bomb, Swap, Use, Ally, Left,
+    Right, Breathe, Stroke, Manual, Stun, Drop), each on its own colour (contract §5.2). Read `Held` for held
     controls and `TakePress()` for toggles; `SetAvailable(false)` dims a used-up one (no nitro);
   - never on desktops.
 - **Key help** on desktops: `AyvagoKeyHelp.InMenu`, `ShowFirstPlay` and `PauseStrip` (§4
