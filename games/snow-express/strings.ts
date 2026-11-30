@@ -10,7 +10,7 @@ export const STRINGS: Strings = {
     rushBest: 'En iyi: {n}', back: 'GERİ', playIt: 'OYNA', choose: 'Seviye seç',
     menuJourney: 'Yolculuk · Seviye {n}', menuRush: 'Yılbaşı Telaşı', menuSub: 'Harita için dokun (M)',
     // the HUD
-    left: 'KALAN', cocoa: 'Sıcak Kakao', globe: 'Kar Küresi', cocoaShort: 'KAKAO', globeShort: 'KÜRE',
+    left: 'KALAN', cocoa: 'Sıcak Kakao', globe: 'Kar Küresi',
     // banners and feedback
     go: 'Haydi!', delivered: 'Teslim!', wrong: 'Yanlış durak!', crash: 'KAZA!', lost: 'Tren tünelde kayboldu!',
     stuck: 'Kara saplandı!', cleared: 'Yol açıldı!', blocked: 'Üstünde tren var!', newColor: 'Yeni kulübe açıldı!',
@@ -58,7 +58,7 @@ export const STRINGS: Strings = {
     rushDesc: 'Endless: the trains speed up and new colours arrive. Combos multiply your score!',
     rushBest: 'Best: {n}', back: 'BACK', playIt: 'PLAY', choose: 'Pick a level',
     menuJourney: 'Journey · Level {n}', menuRush: 'Holiday Rush', menuSub: 'Tap for the map (M)',
-    left: 'LEFT', cocoa: 'Hot Cocoa', globe: 'Snow Globe', cocoaShort: 'COCOA', globeShort: 'GLOBE',
+    left: 'LEFT', cocoa: 'Hot Cocoa', globe: 'Snow Globe',
     go: 'Here they come!', delivered: 'Delivered!', wrong: 'Wrong stop!', crash: 'CRASH!', lost: 'Lost in the tunnel!',
     stuck: 'Stuck in the snow!', cleared: 'Track cleared!', blocked: 'A train is on it!', newColor: 'A new cabin opens!',
     powerGot: 'Power up: {p}!', cocoaOn: 'Time slows down…', globeOn: 'Trains frozen!', comboUp: 'Combo ×{n}!',

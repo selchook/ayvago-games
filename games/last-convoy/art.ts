@@ -1,6 +1,5 @@
 // Last Convoy: the 2D art painted in code once (under the Ayvago intro): flat survival icons for the
-// HUD, the buttons, the cards and the screens (`lc-i-<name>`), the round action-button faces (a bolted
-// steel disc with a coloured rim and hazard ticks), the edge arrows and the stars. The weapons,
+// HUD, the buttons, the cards and the screens (`lc-i-<name>`), the edge arrows and the stars. The weapons,
 // survivors, zombies, dogs and vehicles use the icon sheet rendered from the kit's models (icons.ts).
 import Phaser from 'phaser';
 import { bake } from '@core';
@@ -106,43 +105,6 @@ const P: Record<string, Painter> = {
 export const ICON_NAMES = Object.keys(P);
 export const iconKey = (name: string): string => 'lc-i-' + name;
 
-/** The action buttons' faces: a bolted steel disc with a coloured rim and hazard ticks; 'off' greyed. */
-export const BTN_COLORS: Record<string, number> = { attack: 0xe8453a, dodge: 0x3ac8e8, ability: 0xf2b21a, swap: 0x9aa0a8, dog: 0xc89a5a, use: 0x5ad86a, off: 0x5a5a5a };
-export const btnKey = (kind: string): string => 'lc-btn-' + kind;
-
-const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
-
-function buttonFace(c: CanvasRenderingContext2D, s: number, col: number): void {
-  const r = s / 2 - 6, cx = s / 2, cy = s / 2;
-  c.save();
-  c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 10; c.shadowOffsetY = 4;
-  c.fillStyle = '#101010'; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
-  c.restore();
-  // the rim in the button's colour with hazard ticks
-  const rim = c.createLinearGradient(0, cy - r, 0, cy + r);
-  rim.addColorStop(0, hex(col)); rim.addColorStop(1, '#2a2420');
-  c.fillStyle = rim; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
-  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.arc(cx, cy, r * 0.84, 0, Math.PI * 2, true); c.clip();
-  c.fillStyle = 'rgba(20,16,12,0.55)';
-  for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) { c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, a, a + Math.PI / 16); c.closePath(); c.fill(); }
-  c.restore();
-  // the steel plate
-  const g = c.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r * 0.84);
-  g.addColorStop(0, 'rgba(120,124,130,0.92)'); g.addColorStop(0.7, 'rgba(56,58,62,0.9)'); g.addColorStop(1, 'rgba(26,26,30,0.92)');
-  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r * 0.82, 0, Math.PI * 2); c.fill();
-  // scratches
-  c.strokeStyle = 'rgba(255,255,255,0.08)'; c.lineWidth = 1;
-  for (let i = 0; i < 6; i++) { const a = i * 1.7, l = r * 0.5; c.beginPath(); c.moveTo(cx + Math.cos(a) * l * 0.2, cy + Math.sin(a) * l * 0.3); c.lineTo(cx + Math.cos(a + 0.4) * l, cy + Math.sin(a + 0.4) * l * 0.8); c.stroke(); }
-  // four bolts
-  for (let i = 0; i < 4; i++) {
-    const a = Math.PI / 4 + (i * Math.PI) / 2, x = cx + Math.cos(a) * r * 0.66, y = cy + Math.sin(a) * r * 0.66;
-    c.fillStyle = '#9aa0a8'; c.beginPath(); c.arc(x, y, r * 0.06, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.arc(x + 1, y + 1, r * 0.03, 0, Math.PI * 2); c.fill();
-  }
-  c.lineWidth = 3; c.strokeStyle = INK; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
-  c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.arc(cx, cy, r * 0.82, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
-}
-
 /** The edge arrows (objective yellow, survivors cyan, horde red, convoy green). */
 export const ARROWS: Record<string, string> = { obj: '#ffd23f', surv: '#7ae8ff', horde: '#ff4a3a', convoy: '#7aff9a' };
 export const arrowKey = (k: string): string => 'lc-arrow-' + k;
@@ -150,7 +112,6 @@ export const arrowKey = (k: string): string => 'lc-arrow-' + k;
 /** Paints everything (once per page). */
 export function makeArt(scene: Phaser.Scene): void {
   for (const n of ICON_NAMES) bake(scene, iconKey(n), ICON_PX, ICON_PX, (c) => P[n](c, ICON_PX));
-  for (const [k, col] of Object.entries(BTN_COLORS)) bake(scene, btnKey(k), 192, 192, (c) => buttonFace(c, 192, col));
   for (const [k, col] of Object.entries(ARROWS)) bake(scene, arrowKey(k), 64, 64, (c) => {
     c.beginPath(); c.moveTo(58, 32); c.lineTo(12, 8); c.lineTo(22, 32); c.lineTo(12, 56); c.closePath();
     c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 6; c.fillStyle = col; c.fill(); c.shadowColor = 'transparent';
@@ -158,6 +119,11 @@ export function makeArt(scene: Phaser.Scene): void {
   });
   bake(scene, 'lc-spark', 32, 32, (c) => { const g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); });
   bake(scene, 'lc-vignette', 256, 144, (c) => { const g = c.createRadialGradient(128, 72, 40, 128, 72, 150); g.addColorStop(0, 'rgba(160,0,0,0)'); g.addColorStop(1, 'rgba(160,0,0,0.85)'); c.fillStyle = g; c.fillRect(0, 0, 256, 144); });
+}
+
+/** A painted icon at a larger size (a touch button's face shows it at ~100 px), baked on first use. */
+export function iconHd(scene: Phaser.Scene, name: string, px = 128): string {
+  return bake(scene, 'lc-ih-' + name + '-' + px, px, px, (c) => P[name](c, px));
 }
 
 /** An icon image (painted) at a size. */

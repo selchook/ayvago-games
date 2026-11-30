@@ -9,16 +9,16 @@
       "tr": "OYNA'dan sonra hayatta kalanını ve köpeğini, ardından Kampanya ya da Son Savunma'yı seç (2. görevden sonra açılır)."
     },
     {
-      "en": "Pick a mission on the Northdale map and read its briefing.",
-      "tr": "Northdale haritasında bir görev seç ve brifingini oku."
+      "en": "Pick a mission on the map and read its briefing.",
+      "tr": "Haritada bir görev seç ve brifingini oku."
     },
     {
-      "en": "Follow the yellow arrows and the minimap. Walk over items to take them; hold USE to open chests, free survivors or start a repair, the pump or the radio.",
-      "tr": "Sarı okları ve küçük haritayı izle. Eşyaların üstünden geçince alırsın; sandık açmak, birini kurtarmak ya da tamiri, pompayı veya telsizi başlatmak için KULLAN'ı basılı tut."
+      "en": "Follow the yellow arrows and the minimap. Walk over items to take them; hold use to open chests, free survivors or start a repair, the pump or the radio.",
+      "tr": "Sarı okları ve küçük haritayı izle. Eşyaların üstünden geçince alırsın; sandık açmak, birini kurtarmak ya da tamiri, pompayı veya telsizi başlatmak için kullan tuşunu basılı tut."
     },
     {
-      "en": "Bring everyone back to the convoy, board it and drive to the Northdale sign without wrecking it; then pick a power card and visit the garage.",
-      "tr": "Herkesi konvoya getir, bin ve aracı hurdaya çevirmeden Northdale tabelasına sür; sonra bir güç kartı seç ve garaja uğra."
+      "en": "Bring everyone to the convoy, board it and drive to the Northdale sign; then pick a power card and visit the garage.",
+      "tr": "Herkesi konvoya getir, bin ve Northdale tabelasına sür; sonra bir güç kartı seç ve garaja uğra."
     }
   ],
   "controls": {
@@ -27,8 +27,8 @@
       "tr": "WASD ya da oklar yürütür, fare nişan alır. Saldırı: sol tık, Boşluk, J ya da Z; takla: Shift, K ya da X; Q silah ile yakın dövüşü değiştirir; R şarjör; E kullanır (yoksa yetenek); C yetenek; F köpek; P ya da Esc duraklatır. Sürüş: ←/→ direksiyon, ↑ gaz, ↓ fren, Boşluk nitro."
     },
     "touch": {
-      "en": "Drag on the left to move. ATTACK is bottom right with DODGE, ABILITY, SWAP and DOG around it; USE appears when something is in reach. The drive steers with arrows, a wheel or tilt, with GAS, BRAKE and NITRO.",
-      "tr": "Yürümek için solda sürükle. SALDIR sağ alttadır, TAKLA, YETENEK, DEĞİŞ ve KÖPEK etrafındadır; yakında bir şey olunca KULLAN belirir. Sürüşte oklar, direksiyon ya da eğimle yön verilir; GAZ, FREN ve NİTRO sağdadır."
+      "en": "Drag on the left to move. Bottom right: attack (crosshair or blade), the swerve arrow to dodge, your ability icon, two arrows to swap (round arrow: reload), two figures for the dog; a hand appears to use things. Drive: pedals and a nitro bolt.",
+      "tr": "Yürümek için solda sürükle. Sağ altta: saldırı (hedef işareti ya da bıçak), takla için kaçış oku, yetenek simgen, silah değiştirmek için çift ok (dairesel ok: şarjör), köpek için iki figür; kullanılacak bir şey olunca el belirir. Sürüş: pedallar ve nitro şimşeği."
     },
     "mouse": {
       "en": "Point at the ground to aim, hold the left button to attack.",
@@ -53,7 +53,7 @@
       "tr": "Şişkolar düşünce patlar, onları uzaktan bitir; boss'un kırmızı halkasından takla atarak çık."
     },
     {
-      "en": "On the drive, slow down before turns and thread the gap in each barricade.",
+      "en": "On the drive, brake before turns and thread each barricade's gap.",
       "tr": "Sürüşte virajlardan önce yavaşla ve her barikattaki boşluktan geç."
     }
   ],
@@ -96,7 +96,7 @@
         "tr": "Kolay mod var mı?"
       },
       "a": {
-        "en": "Yes. On Easy zombies are slower, weaker and fewer, and you get more health, ammo and convoy armour. Easy runs do not count for the leaderboard.",
+        "en": "Yes. On Easy zombies are slower, weaker and fewer, and you get more health, ammo and convoy armour. Easy runs stay off the leaderboard.",
         "tr": "Evet. Kolay'da zombiler daha yavaş, zayıf ve azdır; daha çok can, mermi ve konvoy zırhın olur. Kolay oyunlar sıralamaya girmez."
       }
     },
@@ -116,8 +116,8 @@
         "tr": "Telefonda çalışır mı?"
       },
       "a": {
-        "en": "Yes. On a phone it plays upright, with an on-screen stick and buttons; tablets and computers play it wide.",
-        "tr": "Evet. Telefonda dik tutularak oynanır, ekranda çubuk ve düğmeler vardır; tablette ve bilgisayarda yatay oynanır."
+        "en": "Yes: upright on phones, with an on-screen stick and buttons, and wide on tablets and computers.",
+        "tr": "Evet: telefonda dik, ekrandaki çubuk ve düğmelerle; tablette ve bilgisayarda yatay oynanır."
       }
     }
   ]

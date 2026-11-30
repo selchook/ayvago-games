@@ -2,61 +2,39 @@
 //   - Readouts in the core's HUD chips (new-game skill §4): health cells, blaster heat, gears, data
 //     chips, the level clock, the combo and the implants; the boss bar takes the level badge's place.
 //   - Touch (landscape thumbs): the core's floating stick on the left half; JUMP, SLASH, SHOOT and
-//     ROLL in an arc under the right thumb, neon discs painted once with their labels; every finger
-//     is read, so run + jump + slash work together. SLASH fills a ring while the cleave charges.
+//     ROLL in an arc under the right thumb, house touch faces with a symbol each (jump, attack, fire,
+//     dodge), no words; every finger is read, so run + jump + slash work together. SLASH fills a ring
+//     while the cleave charges.
 import Phaser from 'phaser';
-import { t, isLandscape, upper, hudChip, labelAt, labelTexture, bake, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, type HudChip, type LabelStyle } from '@core';
+import { t, isLandscape, upper, hudChip, labelAt, labelTexture, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, TouchFace, type HudChip, type LabelStyle, type TouchIcon } from '@core';
 import { icon } from './art';
 import { INK } from './palette';
 
-const BTN_LABEL: LabelStyle = { size: 22, color: '#ffffff', stroke: INK, strokeWidth: 5 };
 const BOSS_LABEL: LabelStyle = { size: 20, color: '#ff8aa0', stroke: INK, strokeWidth: 4 };
 /** The boss bar: a third row under the HUD's two (the level badge stays); portrait: under its four rows. */
 const bossY = (): number => (isLandscape() ? HUD_ROW2_Y + 60 : HUD_ROW2_Y + 3 * 64 + 4);
 
 export type PadId = 'jump' | 'attack' | 'shoot' | 'roll';
-interface PadDef { id: PadId; x: number; y: number; r: number; color: number; label: string; icon: string }
+interface PadDef { id: PadId; x: number; y: number; r: number; icon: TouchIcon }
 /**
  * Sized for 1280 × 720 shown on 720 × 405 to 844 × 390 screens; placed from the bottom-right
  * corner, so a portrait frame (720 × 1280) keeps the same arc under the right thumb.
  */
 export const PAD: PadDef[] = [
-  { id: 'jump', x: 1172, y: 604, r: 78, color: 0x7cff6a, label: 'btnJump', icon: 'jump' },
-  { id: 'attack', x: 1010, y: 640, r: 70, color: 0x3ff0ff, label: 'btnAttack', icon: 'sword' },
-  { id: 'shoot', x: 1032, y: 482, r: 58, color: 0xff3fa8, label: 'btnShoot', icon: 'blaster' },
-  { id: 'roll', x: 1180, y: 424, r: 58, color: 0xffe040, label: 'btnRoll', icon: 'roll' },
+  { id: 'jump', x: 1172, y: 604, r: 78, icon: 'jump' },
+  { id: 'attack', x: 1010, y: 640, r: 70, icon: 'attack' },
+  { id: 'shoot', x: 1032, y: 482, r: 58, icon: 'fire' },
+  { id: 'roll', x: 1180, y: 424, r: 58, icon: 'dodge' },
 ];
 
-const discKey = (d: PadDef, on: boolean): string => `nr-pad-${d.id}-${on ? 1 : 0}`;
-
-/** Paints the pad's discs and labels (Boot, under the intro). */
+/** Paints the boss names (Boot, under the intro). */
 export function prebakeHud(scene: Phaser.Scene): void {
-  for (const d of PAD) {
-    for (const on of [false, true]) {
-      const s = d.r * 2 + 24;
-      bake(scene, discKey(d, on), s, s, (c) => {
-        const cx = s / 2, R = d.r;
-        const col = `#${d.color.toString(16).padStart(6, '0')}`;
-        c.save();
-        c.shadowColor = col; c.shadowBlur = on ? 22 : 10;
-        c.beginPath(); c.arc(cx, cx, R, 0, Math.PI * 2);
-        c.fillStyle = on ? 'rgba(30,14,50,0.85)' : 'rgba(10,6,22,0.55)'; c.fill();
-        c.restore();
-        c.lineWidth = on ? 5 : 3.5; c.strokeStyle = col;
-        c.beginPath(); c.arc(cx, cx, R - 2, 0, Math.PI * 2); c.stroke();
-        c.globalAlpha = 0.45; c.lineWidth = 1.5;
-        c.beginPath(); c.arc(cx, cx, R - 9, 0, Math.PI * 2); c.stroke();
-        c.globalAlpha = 1;
-        if (on) { const g = c.createRadialGradient(cx, cx, 0, cx, cx, R); g.addColorStop(0, `${col}66`); g.addColorStop(1, `${col}00`); c.fillStyle = g; c.beginPath(); c.arc(cx, cx, R, 0, Math.PI * 2); c.fill(); }
-      });
-    }
-    labelTexture(scene, t(d.label), BTN_LABEL);
-  }
   for (const k of ['lv_1-4', 'lv_2-4', 'lv_3-4', 'lv_4-4']) labelTexture(scene, upper(t(k)), BOSS_LABEL);
 }
 
-interface Btn { d: PadDef; disc: Phaser.GameObjects.Image; down: boolean; was: boolean; ptr: number; x: number; y: number }
+interface Btn { d: PadDef; face: TouchFace; zone: Phaser.GameObjects.Zone; down: boolean; was: boolean; ptr: number; x: number; y: number }
 
+/** The right thumb's buttons: house touch faces (a symbol, no word), every finger read. */
 export class TouchPad {
   private btns: Btn[] = [];
   private ring: Phaser.GameObjects.Graphics;
@@ -67,24 +45,22 @@ export class TouchPad {
     const ox = scene.scale.width - 1280, oy = scene.scale.height - 720;
     for (const d0 of PAD) {
       const d = { ...d0, x: d0.x + ox, y: d0.y + oy };
-      const disc = scene.add.image(d.x, d.y, discKey(d, false)).setScrollFactor(0).setDepth(9400).setAlpha(0.92);
-      const ic = scene.add.image(d.x, d.y - d.r * 0.2, icon(d.icon)).setScrollFactor(0).setDepth(9401);
-      ic.setScale((d.r * 0.82) / ic.height);
-      const lb = labelAt(scene, d.x, d.y + d.r * 0.42, t(d.label), BTN_LABEL).setScrollFactor(0).setDepth(9401);
-      if (lb.width > d.r * 1.7) lb.setScale((d.r * 1.7) / lb.width);
-      const b: Btn = { d, disc, down: false, was: false, ptr: -1, x: d.x, y: d.y };
-      disc.setInteractive(new Phaser.Geom.Circle(disc.width / 2, disc.height / 2, d.r + 10), Phaser.Geom.Circle.Contains);
-      disc.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.ptr = p.id; this.look(b); });
+      const face = new TouchFace(scene, d.x, d.y, { icon: d.icon, radius: d.r, depth: 9400 });
+      const R = d.r + 10;
+      const zone = scene.add.zone(d.x, d.y, R * 2, R * 2).setScrollFactor(0).setDepth(9403)
+        .setInteractive(new Phaser.Geom.Circle(R, R, R), Phaser.Geom.Circle.Contains);
+      const b: Btn = { d, face, zone, down: false, was: false, ptr: -1, x: d.x, y: d.y };
+      zone.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.ptr = p.id; this.look(b); });
       const up = (p: Phaser.Input.Pointer) => { if (p.id === b.ptr || !p.isDown) { b.down = false; b.ptr = -1; this.look(b); } };
-      disc.on('pointerup', up);
-      disc.on('pointerout', up);
+      zone.on('pointerup', up);
+      zone.on('pointerout', up);
       scene.input.on('pointerup', up);
       this.btns.push(b);
     }
     this.ring = scene.add.graphics().setScrollFactor(0).setDepth(9402);
   }
 
-  private look(b: Btn): void { b.disc.setTexture(discKey(b.d, b.down)); b.disc.setScale(b.down ? 0.94 : 1); }
+  private look(b: Btn): void { b.face.setHeld(b.down); }
 
   held(id: PadId): boolean { return this.btns.find((b) => b.d.id === id)!.down; }
   /** Pressed since the last call of `frame()`. */
@@ -98,11 +74,10 @@ export class TouchPad {
   }
 
   setVisible(v: boolean): void {
-    for (const b of this.btns) { b.disc.setVisible(v); if (!v) { b.down = false; b.ptr = -1; this.look(b); } }
-    // the icons and labels sit just above their discs
-    for (const o of this.scene.children.list) {
-      const d = (o as unknown as { depth: number }).depth;
-      if (d === 9401) (o as unknown as Phaser.GameObjects.Image).setVisible(v);
+    for (const b of this.btns) {
+      b.face.setVisible(v);
+      if (v) b.zone.setInteractive(); else b.zone.disableInteractive();
+      if (!v) { b.down = false; b.ptr = -1; this.look(b); }
     }
     this.ring.setVisible(v);
   }

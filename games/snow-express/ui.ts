@@ -2,7 +2,7 @@
 // the two powers), rounded buttons and glass panels in the core's modern look, banners, the power
 // buttons, and the Overlay that keeps badges over the cabins, the trains and the switches.
 import Phaser from 'phaser';
-import { txt, hudChip, HudChip, playSfx, labelAt, fitWidth } from '@core';
+import { txt, hudChip, HudChip, playSfx, labelAt, fitWidth, TouchFace } from '@core';
 import { bannerStyle, subStyle } from './labels';
 import { CSS, HEX, ICON, COLORS, type ColorId } from './defs';
 import type { Sim } from './sim';
@@ -223,56 +223,54 @@ export function banner(scene: Phaser.Scene, x: number, y: number, s: string, o: 
   return c;
 }
 
-/** A power button: a round glass button with the power's icon, a count and the key it answers to. */
+/** A power button: a house touch face with the power's own art (no word), a count and the key it answers to. */
 export class PowerButton extends Phaser.GameObjects.Container {
   private ring: Phaser.GameObjects.Graphics;
+  private face: TouchFace;
   private countChip: HudChip;
   private keyTag: Phaser.GameObjects.Text;
+  private keyBg: Phaser.GameObjects.Arc;
   private n = -1;
   private activeK = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, readonly kind: 'cocoa' | 'globe', label: string, key: string, private onTap: () => void) {
+  constructor(scene: Phaser.Scene, x: number, y: number, readonly kind: 'cocoa' | 'globe', key: string, private onTap: () => void) {
     super(scene, x, y);
     const R = 50;
-    const bg = scene.add.graphics();
-    bg.fillStyle(0x000000, 0.28).fillCircle(0, 6, R);
-    bg.fillStyle(kind === 'cocoa' ? 0x7a3a22 : 0x1f5f9a, 0.88).fillCircle(0, 0, R);
-    bg.fillStyle(0xffffff, 0.12).fillEllipse(0, -R * 0.45, R * 1.4, R * 0.7);
-    bg.lineStyle(3, 0xffffff, 0.5).strokeCircle(0, 0, R);
     this.ring = scene.add.graphics();
-    const icon = scene.add.image(0, -4, kind === 'cocoa' ? 'se-cocoa' : 'se-globe').setDisplaySize(70, 70);
-    const name = txt(scene, 0, R + 18, label, { title: true, size: 17, color: '#ffffff', strokeThickness: 5 });
+    // a house touch face with the power's own art, no word; the count in a chip on its shoulder
+    this.face = new TouchFace(scene, 0, 0, { texture: kind === 'cocoa' ? 'se-cocoa' : 'se-globe', color: kind === 'cocoa' ? 0x8a4428 : 0x2a6aa8, radius: R });
     this.keyTag = txt(scene, -R + 6, -R + 8, key, { title: true, size: 18, color: '#14204a', strokeThickness: 0, shadow: false });
-    const kbg = scene.add.circle(-R + 6, -R + 8, 15, 0xffffff, 0.95);
+    this.keyBg = scene.add.circle(-R + 6, -R + 8, 15, 0xffffff, 0.95);
     this.countChip = hudChip(scene, R - 6, -R + 8, { align: 'center', text: '0', size: 20, height: 34, minWidth: 34, depth: UI_DEPTH + 30 });
     this.countChip.setScrollFactor(0);
-    this.add([bg, this.ring, icon, name, kbg, this.keyTag]);
+    this.add([this.ring, this.face.root, this.keyBg, this.keyTag]);
     this.setSize(R * 2 + 20, R * 2 + 30).setInteractive({ useHandCursor: true });
-    this.on('pointerdown', () => { scene.tweens.add({ targets: this, scale: 0.92, duration: 70 }); this.onTap(); });
-    this.on('pointerup', () => scene.tweens.add({ targets: this, scale: 1, duration: 200, ease: 'Back.easeOut' }));
-    this.on('pointerout', () => scene.tweens.add({ targets: this, scale: 1, duration: 120 }));
+    this.on('pointerdown', () => { this.face.setHeld(true); this.onTap(); });
+    this.on('pointerup', () => this.face.setHeld(false));
+    this.on('pointerout', () => this.face.setHeld(false));
     this.setScrollFactor(0).setDepth(UI_DEPTH + 20);
     scene.add.existing(this);
     this.set(0, 0);
   }
 
-  showKey(on: boolean): void { this.keyTag.setVisible(on); (this.list[4] as Phaser.GameObjects.Arc).setVisible(on); }
+  showKey(on: boolean): void { this.keyTag.setVisible(on); this.keyBg.setVisible(on); }
 
-  /** Count, and how much of its effect is left (0..1). */
+  /** Count, and how much of its effect is left (0..1); with none left and none running it is dimmed. */
   set(n: number, active: number): void {
     if (n !== this.n) {
       const grew = n > this.n && this.n >= 0;
       this.n = n;
       this.countChip.setText(String(n));
-      this.setAlpha(n > 0 || active > 0 ? 1 : 0.55);
       if (grew) this.scene.tweens.add({ targets: this, scale: { from: 1.3, to: 1 }, duration: 380, ease: 'Back.easeOut' });
     }
+    const on = n > 0 || active > 0;
+    this.face.setAvailable(on);
     this.countChip.setPosition(this.x + 44, this.y - 42);
-    this.countChip.setAlpha(this.alpha).setVisible(this.visible);
+    this.countChip.setAlpha(on ? 1 : 0.55).setVisible(this.visible);
     if (active !== this.activeK) {
       this.activeK = active;
       const g = this.ring.clear();
-      if (active > 0) g.lineStyle(7, 0xffd23f, 1).beginPath().arc(0, 0, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * active).strokePath();
+      if (active > 0) g.lineStyle(7, 0xffd23f, 1).beginPath().arc(0, 0, 58, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * active).strokePath();
     }
   }
 }
