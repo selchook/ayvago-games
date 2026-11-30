@@ -353,10 +353,16 @@ holds.
   - **Icons, not words.** Every touch button shows a symbol from the house set, never a label:
     a pedal for GAS, a wide pedal for BRAKE, a bolt for NITRO / BOOST, a headlight for LIGHTS, a
     folded map for MAP, an arrow into a tray for COLLECT, a round arrow for RECOVER, a camera,
-    an up arrow for JUMP, cross hairs for FIRE, a speaker for HORN. The symbol sits on a solid
-    disc (or a rounded pedal) in the colour that says what the button does: green drives, red
-    stops, orange boosts, amber lights, blue shows the way, violet picks up, teal resets, slate
-    for the camera and the horn.
+    an up arrow for JUMP, cross hairs for FIRE, a speaker for HORN, a sword for ATTACK, an arrow
+    swerving aside for DODGE / ROLL, an arrow with speed lines for DASH / RUN, an arrow under a
+    bar for SLIDE, a sparkle for SPECIAL / SKILL, a bomb for BOMB / KEG / THROW, two arrows for
+    SWAP / RELOAD, a hand for USE (interact), two figures for ALLY (crew, companion), arrows for
+    LEFT and RIGHT, bubbles for BREATHE, an arm over waves for STROKE, a tipped skateboard for
+    MANUAL, a burst for STUN and an arrow let go for DROP. The symbol sits on a solid disc (or a
+    rounded pedal) in the colour that says what the button does: green drives, red stops, orange
+    boosts, amber lights, blue shows the way and moves, violet picks up and drops, teal resets,
+    slate for the camera and the horn, crimson hits, cyan dodges, indigo dashes, gold for a
+    special, lime stuns.
   - Use `AyvagoTouchButton.Create(parent, AyvagoTouchIcon.Gas, size, position)`: it draws exactly
     that, at **70% opacity at rest** (`AyvagoTouchIcons.RestAlpha`) and solid, slightly smaller,
     while held, with multi-touch and thumb sliding. The icons are the same drawings as the Phaser

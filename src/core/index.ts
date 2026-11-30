@@ -67,4 +67,6 @@ export {
 } from './steering';
 export { TOUCH_ICONS, TOUCH_COLORS, TOUCH_REST_ALPHA, isTouchIcon, paintTouchIcon, touchIconTexture } from './touch-icons';
 export type { TouchIcon } from './touch-icons';
+export { TouchFace, TOUCH_DIM_ALPHA } from './touch-button';
+export type { TouchFaceOptions } from './touch-button';
 export type { SteerMode, TiltResult, CarPadButton, CarPadOptions, CarSteeringOptions } from './steering';
