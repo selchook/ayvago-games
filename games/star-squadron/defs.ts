@@ -15,12 +15,52 @@ export const FIELD = {
   pBottom: 0.9,
   /** Where the ship starts and the bot likes to sit. */
   home: -1.2,
+  /**
+   * How much wider the field is than the portrait one: 1 in portrait (phones, the headless
+   * balance run), the frame's width ratio in landscape (desktops and tablets), where the same
+   * camera sees a field 3.16 times as wide. Set once per scene by `setFieldShape`.
+   */
+  xk: 1,
+  /** Landscape: below this depth the ship stays between `cornerL` and `cornerR`, clear of the hull and the powers in the bottom corners. */
+  cornerZ: Infinity,
+  cornerL: -Infinity,
+  cornerR: Infinity,
 };
 
-/** Half the visible width at depth z (the camera looks down at an angle, so the far end is wider). */
-export const visibleHalfWidth = (z: number): number => 4.15 + (1.8 - z) * 0.085;
+/** The portrait field's half width at depth z (the camera looks down at an angle, so the far end is wider). */
+const baseHalfWidth = (z: number): number => 4.15 + (1.8 - z) * 0.085;
+
+/**
+ * Fits the field to the frame: `aspect` is width / height. A landscape frame widens every lane,
+ * bound and swoop path; portrait keeps the original numbers exactly.
+ */
+export function setFieldShape(aspect: number): void {
+  FIELD.xk = Math.max(1, aspect / (720 / 1280));
+  FIELD.cornerZ = Infinity;
+  FIELD.cornerL = -Infinity;
+  FIELD.cornerR = Infinity;
+}
+
+/** Half the visible width at depth z. */
+export const visibleHalfWidth = (z: number): number => baseHalfWidth(z) * FIELD.xk;
 /** How far the player may go sideways at depth z. */
-export const playerHalfWidth = (z: number): number => Math.min(4.7, visibleHalfWidth(z) - 0.5);
+export const playerHalfWidth = (z: number): number => Math.min(4.7 * FIELD.xk, visibleHalfWidth(z) - 0.5);
+/** Where the ship may be sideways at depth z: the half width, and in landscape the bottom corners kept clear. */
+export function playerXRange(z: number): [number, number] {
+  const hw = playerHalfWidth(z);
+  return z > FIELD.cornerZ ? [Math.max(-hw, FIELD.cornerL), Math.min(hw, FIELD.cornerR)] : [-hw, hw];
+}
+/** The ship's x kept in its range at depth z. */
+export const clampPlayerX = (x: number, z: number): number => {
+  const [lo, hi] = playerXRange(z);
+  return Math.max(lo, Math.min(hi, x));
+};
+/** A portrait off-screen bound (|x| beyond it is gone), moved out to the wider field's edge. */
+export const outX = (x: number): number => x + (FIELD.xk - 1) * baseHalfWidth(FIELD.top);
+/** Where a sweep across the screen starts at depth z: just past the side edge. */
+export const edgeX = (z: number): number => 7.5 + (FIELD.xk - 1) * baseHalfWidth(z);
+/** Half the room the enemy lanes may use (portrait: FIELD.hw). */
+export const laneHalfWidth = (): number => FIELD.hw + (FIELD.xk - 1) * baseHalfWidth(-14);
 
 export type Mode = 'easy' | 'normal';
 

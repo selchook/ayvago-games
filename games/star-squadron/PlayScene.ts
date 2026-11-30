@@ -5,12 +5,12 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, showKeyHelp, type KeyHelpHint, txt, t, isEasy, playMusic, hudChip, HudChip, flash,
-  HUD_MARGIN, HUD_ROW2_Y, themeCard, themeLabel, themeText, overlayHeadingStyle, labelAt, fitWidth, Para,
+  HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, themeCard, themeLabel, themeText, overlayHeadingStyle, labelAt, fitWidth, Para,
 } from '@core';
 import { prebakePlay, scorePopup, critLine, floatStyle, S_HINT } from './labels';
 import { THREE, type World3D } from '@core/three';
 import { Sim, NO_INPUT, type Input, type SimEvent, type CardId, type Offer } from './sim';
-import { TUNING, FIELD, playerHalfWidth, type Mode, type PowerId, POWER_IDS } from './defs';
+import { TUNING, FIELD, clampPlayerX, setFieldShape, type Mode, type PowerId, POWER_IDS } from './defs';
 import { CARD, RARITY_COLOR } from './cards';
 import { View } from './view';
 import { Bot, SKILL } from './bot';
@@ -92,6 +92,8 @@ export class PlayScene extends ArcadeScene {
     prebakePlay(this);
     this.mode = isEasy() ? 'easy' : 'normal';
     this.meta = loadMeta();
+    // landscape (desktops, tablets): the field, the lanes and the ship's room fill the wide frame
+    setFieldShape(this.scale.width / this.scale.height);
     this.sim = new Sim(this.mode, Math.floor(Math.random() * 1e9), talentFx(this.meta.talents));
     this.drag = null;
     this.mouseHold = false;
@@ -142,7 +144,10 @@ export class PlayScene extends ArcadeScene {
     this.hud.setCenter(t('hudWave', { s: 1, n: 1, m: this.sim.wavesInSector }));
     this.creditChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: COIN, iconSize: 28, text: '0', color: '#ffd23f', minWidth: 96 });
     this.tray = new CardTray(this, this.creditChip.right, HUD_ROW2_Y, () => this.openCardList());
-    this.bossBar = new BossBar(this, width / 2 + 50, HUD_ROW2_Y);
+    // landscape: the HUD rows take a bigger share of the short frame, and row 2 would cover the
+    // boss, so its bar goes on row 1, right of the sector chip
+    const wide = this.scale.width > this.scale.height;
+    this.bossBar = new BossBar(this, wide ? width / 2 + 265 : width / 2 + 50, wide ? HUD_ROW_Y : HUD_ROW2_Y);
     const BAR_Y = this.scale.height - BAR_UP;
     this.hull = new HullBar(this, HUD_MARGIN, BAR_Y);
     const keys = !this.sys.game.device.input.touch;
@@ -157,6 +162,7 @@ export class PlayScene extends ArcadeScene {
     const land = this.scale.width > this.scale.height;
     const ox = land ? this.powerBtns[0].chip.x - R - 20 - OfferButton.R : Math.round((this.hull.chip.right + this.powerBtns[0].chip.x - R) / 2);
     this.offerBtn = new OfferButton(this, ox, BAR_Y - 14, keys, () => this.toggleBar());
+    if (land) this.keepCornersClear(this.hull.chip.right, ox - OfferButton.R, BAR_Y - 14 - R);
     this.overlay = this.add.graphics().setDepth(50).setScrollFactor(0);
     this.vignette = this.add.graphics().setDepth(60).setScrollFactor(0);
     this.ghost = this.add.graphics().setDepth(DRAFT_DEPTH + 2).setScrollFactor(0);
@@ -222,6 +228,20 @@ export class PlayScene extends ArcadeScene {
     this.want[id] = true;
   }
 
+  /**
+   * Landscape: the hull (bottom left) and the card and power buttons (bottom right) sit over the
+   * wide field, so the ship stays between them when it flies that low (FIELD.corner*).
+   */
+  private keepCornersClear(left: number, right: number, top: number): void {
+    const SHIP = 1.3;
+    const mid = this.ground(this.scale.width / 2, top);
+    const l = this.ground(left, top), r = this.ground(right, top);
+    if (!mid || !l || !r) return;
+    FIELD.cornerZ = mid.z - SHIP;
+    FIELD.cornerL = l.x + SHIP;
+    FIELD.cornerR = r.x - SHIP;
+  }
+
   /** Where a screen point meets the play plane. */
   private ground(px: number, py: number): { x: number; z: number } | null {
     const { width, height } = this.scale;
@@ -250,8 +270,7 @@ export class PlayScene extends ArcadeScene {
         let tx = this.drag.px + (g.x - this.drag.sx), tz = this.drag.pz + (g.z - this.drag.sz);
         const cz = Phaser.Math.Clamp(tz, FIELD.pTop, FIELD.pBottom);
         this.drag.sz += tz - cz; tz = cz;
-        const hw = playerHalfWidth(tz);
-        const cx = Phaser.Math.Clamp(tx, -hw, hw);
+        const cx = clampPlayerX(tx, tz);
         this.drag.sx += tx - cx; tx = cx;
         inp.tx = tx; inp.tz = tz;
       }
