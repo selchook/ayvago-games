@@ -117,7 +117,7 @@ export function scorecardChip(scene: Phaser.Scene, y: number): { chip: HudChip; 
 let lastCallout: Phaser.GameObjects.Container | null = null;
 
 /** A big call-out over the alley with an optional line under it (replaces the one showing). */
-export function callout(scene: Phaser.Scene, text: string, sub = '', color = '#ffd23f', size = 78, y = 420): void {
+export function callout(scene: Phaser.Scene, text: string, sub = '', color = '#ffd23f', size = 78, y = scene.scale.width > scene.scale.height ? 290 : 420): void {
   const cx = scene.scale.width / 2;
   if (lastCallout?.scene) { scene.tweens.killTweensOf([lastCallout, ...lastCallout.list]); lastCallout.destroy(); }
   const c = scene.add.container(cx, y).setDepth(PANEL_DEPTH - 5).setScrollFactor(0);

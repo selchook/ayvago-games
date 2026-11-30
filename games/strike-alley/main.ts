@@ -60,6 +60,14 @@ launch({
     a.mirrorBall.visible = false;
     scene.events.once('shutdown', () => bowler.dispose());
     world.followSun(new THREE.Vector3(0.1, 0, 1.9));
+    // landscape: PLAY and the how-to cover the middle, so the picture moves up and right (the
+    // bowler and the rack beside the logo) and the camera steps back a little
+    const land = scene.scale.width > scene.scale.height;
+    const back = land ? 0.9 : 0;
+    if (land) {
+      const cam = world.camera;
+      cam.setViewOffset(1000 * cam.aspect, 1000, -417, 375, 1000 * cam.aspect, 1000);
+    }
     drawScreen(a, { title: t('lane'), big: '300', sub: t('perfect'), color: '#ffd23f' });
     // the backdrop's darkening is the menu theme's (frame.dim in theme.ts): one full-screen layer
     const t0 = performance.now();
@@ -95,7 +103,7 @@ launch({
       a.neon.forEach((n, i) => n.mat.color.copy(n.base).offsetHSL(Math.sin(time * 0.7 + i) * 0.04, 0, 0));
       const sway = Math.sin(time * 0.25);
       // behind the bowler's left shoulder, the swinging arm on the right, down the lane to the rack
-      world.camera.position.set(-0.5 + sway * 0.1, 1.3 + Math.sin(time * 0.31) * 0.04, 7.3);
+      world.camera.position.set(-0.5 + sway * 0.1, 1.3 + Math.sin(time * 0.31) * 0.04, 7.3 + back);
       world.camera.lookAt(-0.05, 1.25, HEAD_Z * 0.7);
     };
   },
