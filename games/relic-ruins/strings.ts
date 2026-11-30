@@ -53,7 +53,7 @@ const S: Record<string, Pair> = {
   // tutorial (the first ruin)
   tut_move: ['Yürümek için ekranın solunda sürükle', 'Drag on the left of the screen to walk'],
   tut_moveKey: ['Yürümek için WASD ya da oklar', 'WASD or the arrows to walk'],
-  tut_act: ['EYLEM bir şeyi kullanır, boşta takla attırır', 'ACT uses things, or rolls when nothing is near'],
+  tut_act: ['El düğmesi bir şeyi kullanır; yakında bir şey yoksa takla attırır', 'The hand button uses things; with nothing near, it rolls'],
   tut_actKey: ['BOŞLUK ya da E bir şeyi kullanır, boşta takla attırır', 'SPACE or E uses things, or rolls when nothing is near'],
   // the keys (desktop key help)
   kh_walk: ['Yürü', 'Walk'],
@@ -97,16 +97,13 @@ const S: Record<string, Pair> = {
   pd_boots: ['Bir süre daha hızlı koşarsın', 'You run faster for a while'],
   pd_compass: ['Ok sana yolu gösteriyor', 'The arrow shows you the way'],
   pd_ghost: ['Tuzaklar ve yaratıklar içinden geçer', 'Traps and creatures pass through you'],
-  // ACT and FLARE
-  act: ['EYLEM', 'ACT'],
-  flare: ['FİŞEK', 'FLARE'],
+  // the prompts over what ACT would use
   v_relic: ['AL', 'TAKE'],
   v_lever: ['ÇEK', 'PULL'],
   v_light: ['YAK', 'LIGHT'],
   v_pot: ['KIR', 'BREAK'],
   v_bookcase: ['KAYDIR', 'SLIDE'],
   v_grab: ['TUT', 'GRAB'],
-  v_roll: ['TAKLA', 'ROLL'],
   // the map, the camp, the summary
   mapTitle: ['HARABELER', 'THE RUINS'],
   shopTitle: ['KAMP', 'CAMP'],
