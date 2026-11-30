@@ -8,13 +8,13 @@
 //   - Edge arrows point at loose monsters off screen, at the nearest pod while towing and at the
 //     exit once it opens; a monster that was hit shows its daze pips for a moment.
 //   - Touch: the core's floating stick on the left half; STUN, TOW / DROP, POWER and the held DASH
-//     under the right thumb, discs painted once, a little see-through at rest and solid while held;
-//     every finger is read, so walking, sprinting and shooting work together. STUN fills a ring
-//     while a charged shot builds.
+//     under the right thumb as house icons (core TouchFace: no words; POWER wears the carried
+//     power's art), see-through at rest and solid while held; every finger is read, so walking,
+//     sprinting and shooting work together. STUN fills a ring while a charged shot builds.
 import Phaser from 'phaser';
 import {
-  t, isLandscape, labelAt, labelTexture, bake, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge,
-  type Hud, type HudChip, type LabelStyle,
+  t, isLandscape, labelAt, labelTexture, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, TouchFace,
+  type Hud, type HudChip, type LabelStyle, type TouchIcon,
 } from '@core';
 import { ic, makeArt } from './art';
 import { INK, css } from './paint';
@@ -31,7 +31,6 @@ export const S_GOOD: LabelStyle = { size: 32, color: '#9affc0', stroke: INK, str
 export const S_POWER: LabelStyle = { size: 42, fill: ['#ffffff', '#ffe9a0'], stroke: INK, strokeWidth: 8 };
 export const S_HINT: LabelStyle = { size: 24, color: '#eaf4ff', stroke: INK, strokeWidth: 5, body: true };
 export const S_BOSS: LabelStyle = { size: 64, fill: ['#ffffff', '#ffd0d8', '#ff5a7a'], stroke: INK, strokeWidth: 10 };
-const S_BTN: LabelStyle = { size: 22, color: '#ffffff', stroke: INK, strokeWidth: 5 };
 const S_BOSSNAME: LabelStyle = { size: 18, color: '#ffd0d8', stroke: INK, strokeWidth: 4 };
 
 export const TOASTS = ['captured', 'spored', 'multi', 'grabbed', 'full', 'heavy', 'woke', 'escaped', 'evolveWarn', 'evolved', 'split', 'blinked', 'squawk', 'glance', 'glanceKey', 'snack', 'handsFull', 'unlocked', 'hacking',
@@ -59,49 +58,30 @@ export const bossName = (id: string): string => t('b_' + id.replace('-', ''));
 // ------------------------------------------------------------------ the touch pad
 
 export type PadId = 'stun' | 'tow' | 'power' | 'dash';
-interface PadDef { id: PadId; x: number; y: number; r: number; color: number; label: string; icon: string }
+interface PadDef { id: PadId; x: number; y: number; r: number }
 
 /** The right thumb's buttons, from the bottom-right corner, per orientation (game units). */
 export function padDefs(W: number, H: number): PadDef[] {
   if (W > H) return [
-    { id: 'stun', x: W - 112, y: H - 128, r: 80, color: 0x3ae0ff, label: 'btnStun', icon: 'combo' },
-    { id: 'tow', x: W - 282, y: H - 92, r: 64, color: 0x3ae0c8, label: 'btnTow', icon: 'pod' },
-    { id: 'power', x: W - 262, y: H - 262, r: 56, color: 0xc07aff, label: 'btnPower', icon: 'p-freeze' },
-    { id: 'dash', x: W - 104, y: H - 312, r: 58, color: 0xffb03a, label: 'btnDash', icon: 'energy' },
+    { id: 'stun', x: W - 112, y: H - 128, r: 80 },
+    { id: 'tow', x: W - 282, y: H - 92, r: 64 },
+    { id: 'power', x: W - 262, y: H - 262, r: 56 },
+    { id: 'dash', x: W - 104, y: H - 312, r: 58 },
   ];
   return [
-    { id: 'stun', x: W - 118, y: H - 160, r: 84, color: 0x3ae0ff, label: 'btnStun', icon: 'combo' },
-    { id: 'tow', x: W - 294, y: H - 118, r: 66, color: 0x3ae0c8, label: 'btnTow', icon: 'pod' },
-    { id: 'power', x: W - 276, y: H - 296, r: 58, color: 0xc07aff, label: 'btnPower', icon: 'p-freeze' },
-    { id: 'dash', x: W - 108, y: H - 350, r: 60, color: 0xffb03a, label: 'btnDash', icon: 'energy' },
+    { id: 'stun', x: W - 118, y: H - 160, r: 84 },
+    { id: 'tow', x: W - 294, y: H - 118, r: 66 },
+    { id: 'power', x: W - 276, y: H - 296, r: 58 },
+    { id: 'dash', x: W - 108, y: H - 350, r: 60 },
   ];
 }
 
-const discKey = (d: PadDef, on: boolean): string => `mrd-pad-${d.id}-${d.r}-${on ? 1 : 0}`;
+/** Each button's house icon; POWER shows the carried power's own art instead (`special` when none). */
+const PAD_ICON: Record<PadId, TouchIcon> = { stun: 'stun', tow: 'collect', power: 'special', dash: 'dash' };
+/** The POWER face's colour while it carries a power (the power's own art on it). */
+const POWER_FACE = 0x6a4ab8;
 
-function paintDisc(scene: Phaser.Scene, d: PadDef): void {
-  for (const on of [false, true]) {
-    const s = d.r * 2 + 24;
-    bake(scene, discKey(d, on), s, s, (c) => {
-      const cx = s / 2, R = d.r;
-      c.save();
-      c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 10; c.shadowOffsetY = 4;
-      c.beginPath(); c.arc(cx, cx, R, 0, Math.PI * 2);
-      const g = c.createRadialGradient(cx - R * 0.3, cx - R * 0.4, R * 0.1, cx, cx, R);
-      g.addColorStop(0, on ? 'rgba(60,80,120,0.95)' : 'rgba(40,52,80,0.85)'); g.addColorStop(1, on ? 'rgba(16,22,40,0.95)' : 'rgba(10,14,28,0.85)');
-      c.fillStyle = g; c.fill();
-      c.restore();
-      c.lineWidth = on ? 6 : 4; c.strokeStyle = css(d.color);
-      c.beginPath(); c.arc(cx, cx, R - 3, 0, Math.PI * 2); c.stroke();
-      c.globalAlpha = 0.35; c.lineWidth = 2; c.strokeStyle = '#ffffff';
-      c.beginPath(); c.arc(cx, cx, R - 11, Math.PI * 1.1, Math.PI * 1.75); c.stroke();
-      c.globalAlpha = 1;
-      if (on) { const gg = c.createRadialGradient(cx, cx, 0, cx, cx, R); gg.addColorStop(0, css(d.color, 0.45)); gg.addColorStop(1, css(d.color, 0)); c.fillStyle = gg; c.beginPath(); c.arc(cx, cx, R, 0, Math.PI * 2); c.fill(); }
-    });
-  }
-}
-
-interface Btn { d: PadDef; root: Phaser.GameObjects.Container; disc: Phaser.GameObjects.Image; icon: Phaser.GameObjects.Image; label: Phaser.GameObjects.Image; down: boolean; was: boolean; ptr: number }
+interface Btn { d: PadDef; face: TouchFace; down: boolean; was: boolean; ptr: number }
 
 export class TouchPad {
   private btns: Btn[] = [];
@@ -109,35 +89,24 @@ export class TouchPad {
   /** 0..1 while a charged shot builds (a ring on STUN). */
   charge = 0;
   private towDrop = false;
+  private power: string | null | undefined = undefined;
   private shown = true;
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene) {
     scene.input.addPointer(4);
     const W = scene.scale.width, H = scene.scale.height;
     for (const d of padDefs(W, H)) {
-      paintDisc(scene, d);
-      const root = scene.add.container(d.x, d.y).setScrollFactor(0).setDepth(9400);
-      const disc = scene.add.image(0, 0, discKey(d, false));
-      const icon = scene.add.image(0, -d.r * 0.18, ic(d.icon)).setDisplaySize(d.r * 0.82, d.r * 0.82);
-      const label = labelAt(scene, 0, d.r * 0.5, t(d.label), S_BTN);
-      if (label.width > d.r * 1.6) label.setScale((d.r * 1.6) / label.width);
-      root.add([disc, icon, label]);
-      root.setAlpha(0.7);
-      const b: Btn = { d, root, disc, icon, label, down: false, was: false, ptr: -1 };
-      disc.setInteractive(new Phaser.Geom.Circle(disc.width / 2, disc.height / 2, d.r + 12), Phaser.Geom.Circle.Contains);
-      disc.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.ptr = p.id; this.look(b); });
-      const up = (p: Phaser.Input.Pointer) => { if (p.id === b.ptr || !p.isDown) { b.down = false; b.ptr = -1; this.look(b); } };
-      disc.on('pointerup', up);
-      disc.on('pointerout', up);
+      const face = new TouchFace(scene, d.x, d.y, { icon: PAD_ICON[d.id], radius: d.r, depth: 9400 });
+      const b: Btn = { d, face, down: false, was: false, ptr: -1 };
+      face.disc.setInteractive(new Phaser.Geom.Circle(d.r, d.r, d.r + 12), Phaser.Geom.Circle.Contains);
+      face.disc.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.ptr = p.id; face.setHeld(true); });
+      const up = (p: Phaser.Input.Pointer) => { if (p.id === b.ptr || !p.isDown) { b.down = false; b.ptr = -1; face.setHeld(false); } };
+      face.disc.on('pointerup', up);
+      face.disc.on('pointerout', up);
       scene.input.on('pointerup', up);
       this.btns.push(b);
     }
     this.ring = scene.add.graphics().setScrollFactor(0).setDepth(9402);
-  }
-
-  private look(b: Btn): void {
-    b.disc.setTexture(discKey(b.d, b.down));
-    b.root.setScale(b.down ? 0.94 : 1);
   }
 
   private btn(id: PadId): Btn { return this.btns.find((b) => b.d.id === id)!; }
@@ -145,23 +114,19 @@ export class TouchPad {
   /** Pressed since the last call of `frame()`. */
   pressed(id: PadId): boolean { const b = this.btn(id); return b.down && !b.was; }
 
-  /** Call once per frame after reading the presses: the looks (alpha, the charge ring, the carried power). */
+  /** Call once per frame after reading the presses: the looks (the charge ring, the carried power, TOW / DROP). */
   frame(power: string | null, towDrop: boolean): void {
-    for (const b of this.btns) {
-      b.was = b.down;
-      const base = b.d.id === 'power' && !power ? 0.38 : 0.7;
-      b.root.setAlpha(b.down ? 1 : base);
+    for (const b of this.btns) b.was = b.down;
+    if (power !== this.power) {
+      // the carried power's own art on the face; with none, the house `special` star, dimmed
+      this.power = power;
+      const pw = this.btn('power').face;
+      if (power) pw.setTexture(ic('p-' + power)).setColor(POWER_FACE).setAvailable(true);
+      else pw.setIcon('special').setAvailable(false);
     }
-    const pw = this.btn('power');
-    const key = ic('p-' + (power ?? 'freeze'));
-    if (pw.icon.texture.key !== key) pw.icon.setTexture(key).setDisplaySize(pw.d.r * 0.82, pw.d.r * 0.82);
     if (towDrop !== this.towDrop) {
       this.towDrop = towDrop;
-      const tw = this.btn('tow');
-      tw.label.destroy();
-      tw.label = labelAt(this.scene, 0, tw.d.r * 0.5, t(towDrop ? 'btnDrop' : 'btnTow'), S_BTN);
-      if (tw.label.width > tw.d.r * 1.6) tw.label.setScale((tw.d.r * 1.6) / tw.label.width);
-      tw.root.add(tw.label);
+      this.btn('tow').face.setIcon(towDrop ? 'drop' : 'collect');
     }
     const s = this.btn('stun').d;
     this.ring.clear();
@@ -170,7 +135,7 @@ export class TouchPad {
 
   setVisible(v: boolean): void {
     this.shown = v;
-    for (const b of this.btns) { b.root.setVisible(v); if (!v) { b.down = false; b.ptr = -1; this.look(b); } }
+    for (const b of this.btns) { b.face.setVisible(v); if (!v) { b.down = false; b.ptr = -1; b.face.setHeld(false); } }
     this.ring.setVisible(v);
   }
 
@@ -192,8 +157,6 @@ export function prebakePlay(scene: Phaser.Scene): void {
   for (const k of HINTS) for (const line of splitLine(t(k))) labelTexture(scene, line, S_HINT);
   for (const p of POWER_IDS) labelTexture(scene, t('p_' + p), S_POWER);
   for (let n = 2; n <= 4; n++) labelTexture(scene, t('combo', { n }), S_POWER);
-  for (const k of ['btnStun', 'btnTow', 'btnDrop', 'btnPower', 'btnDash']) labelTexture(scene, t(k), S_BTN);
-  for (const d of [...padDefs(1280, 720), ...padDefs(720, 1280)]) paintDisc(scene, d);
 }
 
 // ------------------------------------------------------------------ the chips

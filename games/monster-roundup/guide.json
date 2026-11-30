@@ -9,12 +9,12 @@
       "tr": "BAŞLA'dan sonra görevine, silahına, özelliğine ve dört çubuğuna bakarak robotunu seç, sonra istasyon haritasında bir bölüm seç."
     },
     {
-      "en": "Tap STUN for your mech's quick shot until a monster falls dizzy; hold it for the charged shot, which also hits a bunny in the air.",
-      "tr": "Canavar sersemleyene kadar ŞOK tuşuna dokunarak robotunun hızlı atışını yap; basılı tutarsan dolu atış çıkar, havadaki tavşana da işler."
+      "en": "Tap the stun button for your mech's quick shot until a monster falls dizzy; hold it for the charged shot, which also hits a bunny in the air.",
+      "tr": "Canavar sersemleyene kadar şok düğmesine dokunarak robotunun hızlı atışını yap; basılı tutarsan dolu atış çıkar, havadaki tavşana da işler."
     },
     {
-      "en": "Next to a dizzy monster, press TOW and it floats behind you on the tractor beam. Walk into a pod's glowing ring to bank it before it wakes up.",
-      "tr": "Sersem bir canavarın yanında ÇEK tuşuna bas; çekici ışınla arkanda süzülür. Uyanmadan önce onu yakalamak için bir kapsülün parlayan halkasına gir."
+      "en": "Next to a dizzy monster, press the tow button and it floats behind you on the tractor beam. Walk into a pod's glowing ring to bank it before it wakes up.",
+      "tr": "Sersem bir canavarın yanında çekme düğmesine bas; çekici ışınla arkanda süzülür. Uyanmadan önce onu yakalamak için bir kapsülün parlayan halkasına gir."
     },
     {
       "en": "Bank the quota to open the exit lift, or every monster to end the level at once. Quick captures build a combo up to ×4.",
@@ -31,8 +31,8 @@
       "tr": "WASD ya da oklar yürütür, Shift koşturur, Boşluk ateş eder (basılı tut: dolar), E çeker ya da bırakır, Q gücü kullanır, Esc duraklatır. Robot seçiminde ←/→ robotu, ↑/↓ boyayı seçer, Enter göreve çıkarır."
     },
     "touch": {
-      "en": "Tap a mech and a paint, then DEPLOY. In play the stick on the left walks; STUN (hold to charge), TOW / DROP, POWER and the held DASH are on the right.",
-      "tr": "Bir robota ve boyaya dokun, sonra GÖREVE ÇIK. Oyunda soldaki çubuk yürütür; sağda ŞOK (basılı tut: dolar), ÇEK / BIRAK, GÜÇ ve basılı tutulan KOŞ var."
+      "en": "Tap a mech and a paint, then DEPLOY. In play the stick on the left walks; the stun button (hold to charge), tow / drop, power and the held dash button are on the right.",
+      "tr": "Bir robota ve boyaya dokun, sonra GÖREVE ÇIK. Oyunda soldaki çubuk yürütür; sağda şok (basılı tut: dolar), çek / bırak, güç ve basılı tutulan koşu düğmeleri var."
     },
     "gamepad": {
       "en": "Stick or D-pad walks; A fires (hold to charge), B tows and drops, LB uses the power, LT sprints, Start pauses. On the mech select the D-pad picks the mech and paint, A deploys.",
