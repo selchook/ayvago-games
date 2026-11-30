@@ -9,7 +9,7 @@
 // the crew is picked after PLAY, on its own screen (one place per choice).
 import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { RIGHTEOUS } from '@core/fonts/righteous';
-import { prebakeScreens, SCREEN_CARDS } from './screens';
+import { prebakeScreens, screenCards } from './screens';
 
 export const INK = '#170c3a';
 export const ORANGE = 0xff8a2a;
@@ -287,6 +287,7 @@ export const ASTRO_THEME: MenuTheme = {
   skin: spacePainter,
   frame: { border: HULL_BORDER, notes: paintGlass, vignette: 0.55, dim: 0.2 },
   overlays: { lose: '#ff8a7a', win: '#ffd84a', adColor: GREEN, titles: ['loseHero', 'loseDome', 'galaxySaved'] },
-  cards: SCREEN_CARDS,
+  // the sizes of this run's orientation (a getter: the theme is built before launch() decides it)
+  get cards() { return screenCards(); },
   prebake: (scene) => prebakeScreens(scene),
 };

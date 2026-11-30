@@ -15,7 +15,7 @@
 // core mapping lands on the same keys (A fires, B rolls, X skill, Y mech, Start pauses).
 import Phaser from 'phaser';
 import {
-  ArcadeScene, Controls, t, isEasy, hudChip, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, labelAt, labelTexture, fitWidth,
+  ArcadeScene, Controls, t, isEasy, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, labelAt, labelTexture, fitWidth,
   bakeFmt, glyphAtlas, FmtLine, GlyphText, isModalOpen, NUMERIC_GLYPHS, showKeyHelp, type HudChip, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import type { World3D } from '@core/three';
@@ -179,6 +179,8 @@ export class PlayScene extends ArcadeScene {
   private btnFire!: ActionButton;
   /** The buttons' corner (the edge arrows keep out of it). */
   private padBox = { left: 0, top: 0 };
+  /** The edge arrows' top line (under the HUD's rows). */
+  private arrowTop = 150;
   private btnDodge!: ActionButton;
   private btnSkill!: ActionButton;
   private btnMech!: ActionButton;
@@ -207,6 +209,8 @@ export class PlayScene extends ArcadeScene {
   private carry = 0;
   private lastEvents = new Set<string>();
   private touch = false;
+  /** A landscape frame (the game's orientation, decided at boot: landscape on desktops and tablets, portrait on phones). */
+  private land = true;
   /** Frame counters for the timing scripts. */
   perf = { frames: 0 };
 
@@ -238,6 +242,7 @@ export class PlayScene extends ArcadeScene {
     this.hpShown = -1;
     this.lastEvents = new Set();
     this.touch = this.sys.game.device.input.touch;
+    this.land = this.scale.width > this.scale.height;
     this.rnd = mulberry((Date.now() & 0xffffff) ^ 0xa57c);
     if (!crewOpen(this.meta, this.meta.crew)) this.meta.crew = 'frog';
     this.run = newRun(isEasy() ? 'easy' : 'normal', this.meta.crew, this.meta.ranks);
@@ -274,29 +279,43 @@ export class PlayScene extends ArcadeScene {
 
   // ---------------------------------------------------------------- the HUD
 
+  /**
+   * Landscape: one row of readouts under the score (health, level, the hive alert in the middle,
+   * crystals and cards on the right), the minimap under it on the left. Portrait has no room for
+   * them in one row: health and level stay on row two, crystals and cards drop to a third row on
+   * the right (clear of the pause button's corner) with the hive alert and the boss bar under them,
+   * the minimap on the left.
+   */
   private setupHud(): void {
-    const y = HUD_ROW2_Y;
+    const y = HUD_ROW2_Y, P = !this.land, row = HUD_ROW2_Y - HUD_ROW_Y;
+    const y3 = y + row, right3 = this.scale.width - HUD_MARGIN;
     this.hpBar = this.add.graphics();
     this.hpBar.setData('chipWidth', 150);
     this.hpChip = hudChip(this, HUD_MARGIN, y, { icon: 'ac-p-heart', iconSize: 30, text: '100', minWidth: 90, items: [this.hpBar] });
     this.xpBar = this.add.graphics();
     this.xpBar.setData('chipWidth', 90);
     this.xpChip = hudChip(this, this.hpChip.right + HUD_GAP, y, { icon: 'ac-p-xp', iconSize: 30, text: t('lvl') + ' 1', items: [this.xpBar] });
-    this.cardChip = hudChip(this, hudRightEdge(this), y, { align: 'right', icon: 'ac-p-card', iconSize: 30, text: '×0', minWidth: 80 });
-    this.crystalChip = hudChip(this, this.cardChip.left - HUD_GAP, y, { align: 'right', icon: 'ac-p-crystal', iconSize: 30, text: '0', minWidth: 90 });
+    this.cardChip = hudChip(this, P ? right3 : hudRightEdge(this), P ? y3 : y, { align: 'right', icon: 'ac-p-card', iconSize: 30, text: '×0', minWidth: 80 });
+    this.crystalChip = hudChip(this, this.cardChip.left - HUD_GAP, P ? y3 : y, { align: 'right', icon: 'ac-p-crystal', iconSize: 30, text: '0', minWidth: 90 });
     this.bossBar = this.add.graphics();
-    this.bossBar.setData('chipWidth', 300);
-    this.bossChip = hudChip(this, this.scale.width / 2, y + 58, { align: 'center', icon: 'ac-p-skull', iconSize: 34, items: [this.bossBar] });
+    this.bossBar.setData('chipWidth', P ? 250 : 300);
+    this.bossChip = P
+      ? hudChip(this, right3, y3 + row * 2, { align: 'right', icon: 'ac-p-skull', iconSize: 34, items: [this.bossBar] })
+      : hudChip(this, this.scale.width / 2, y + 58, { align: 'center', icon: 'ac-p-skull', iconSize: 34, items: [this.bossBar] });
     this.bossChip.setVisible(false);
     this.hud.centerChip.setIcon('ac-p-nest', undefined, 30);
     // the hive alert: a bar filling up (or the countdown to the next attack on the dome)
     this.threatBar = this.add.graphics();
     this.threatBar.setData('chipWidth', 120);
-    this.threatChip = hudChip(this, this.scale.width / 2, y, { align: 'center', icon: 'ac-p-alert', iconSize: 30, text: '', items: [this.threatBar] });
+    this.threatChip = P
+      ? hudChip(this, right3, y3 + row, { align: 'right', icon: 'ac-p-alert', iconSize: 30, text: '', items: [this.threatBar] })
+      : hudChip(this, this.scale.width / 2, y, { align: 'center', icon: 'ac-p-alert', iconSize: 30, text: '', items: [this.threatBar] });
     // the minimap: the planet in a round glass chip, north up
     this.mapG = this.add.graphics();
     this.mapG.setData('chipWidth', 156);
     this.mapChip = hudChip(this, HUD_MARGIN, y + 22 + 12 + 86, { height: 172, minWidth: 172, text: '', items: [this.mapG] });
+    /** The edge arrows keep below the readouts. */
+    this.arrowTop = P ? this.mapChip.y + 86 + 40 : 150;
     this.arrows = [ARROW, ARROW, ARROW_CYAN, ARROW_RED].map((key) => {
       const img = this.add.image(0, 0, key).setDepth(9000).setScrollFactor(0).setVisible(false).setDisplaySize(48, 48);
       const dist = new GlyphText(this, 0, 0, '0m', S_DIST, 0.5, DIST_GLYPHS).setDepth(9001).setScrollFactor(0).setVisible(false);
@@ -498,13 +517,13 @@ export class PlayScene extends ArcadeScene {
       const a = this.arrows[i];
       if (!p) { a.img.setVisible(false); a.dist.setVisible(false); return; }
       const sp = this.view.screen(p.x, 1.2, p.z);
-      const inside = sp.x > 60 && sp.x < width - 60 && sp.y > 140 && sp.y < height - 60;
+      const inside = sp.x > 60 && sp.x < width - 60 && sp.y > this.arrowTop - 10 && sp.y < height - 60;
       if (inside) { a.img.setVisible(false); a.dist.setVisible(false); return; }
       // aim from the screen's middle along the ground direction (the screen point of far things can flip)
       const dx = p.x - h.x, dz = p.z - h.z;
       const ang = Math.atan2(dz * 0.8, dx);
       // above the hint line while one shows
-      const mx = 54, top = 150, bottom = this.toastImg ? 112 : 60;
+      const mx = 54, top = this.arrowTop, bottom = this.toastImg ? 112 : 60;
       const kx = (Math.cos(ang) > 0 ? width - mx - cx : cx - mx) / Math.max(1e-3, Math.abs(Math.cos(ang)));
       const ky = (Math.sin(ang) > 0 ? height - bottom - cy : cy - top) / Math.max(1e-3, Math.abs(Math.sin(ang)));
       const kk = Math.min(kx, ky);
@@ -881,32 +900,44 @@ export class PlayScene extends ArcadeScene {
   private banner(s: string, style: LabelStyle = S_BANNER): void {
     if (this.quiet) return;
     const { width } = this.scale;
-    const img = labelAt(this, width / 2, 238, s, style).setDepth(9100).setScrollFactor(0);
-    fitWidth(img, width - 260);
+    const y = this.bannerY();
+    const img = labelAt(this, width / 2, y, s, style).setDepth(9100).setScrollFactor(0);
+    fitWidth(img, width - (this.land ? 260 : 60));
     const sc = img.scale;
     img.setScale(sc * 0.3).setAlpha(0);
     this.tweens.add({ targets: img, scale: sc, alpha: 1, duration: 260, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: img, alpha: 0, y: 206, delay: 1150, duration: 380, onComplete: () => img.destroy() });
+    this.tweens.add({ targets: img, alpha: 0, y: y - 32, delay: 1150, duration: 380, onComplete: () => img.destroy() });
   }
 
   /** A banner with values ("Attack 2/5"); with `head`, that word instead (the open hive alert). */
   private fmtBanner(key: string, vals: Record<string, number>, head?: string): void {
     if (this.quiet) return;
     if (head) { this.banner(head); return; }
-    const line = new FmtLine(this, this.scale.width / 2, 238, S_BANNER).set(key, vals).setDepth(9100).setScrollFactor(0);
+    const y = this.bannerY();
+    const line = new FmtLine(this, this.scale.width / 2, y, S_BANNER).set(key, vals).setDepth(9100).setScrollFactor(0);
     line.setScale(0.3).setAlpha(0);
     this.add.existing(line);
     this.tweens.add({ targets: line, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: line, alpha: 0, y: 206, delay: 1150, duration: 380, onComplete: () => line.destroy() });
+    this.tweens.add({ targets: line, alpha: 0, y: y - 32, delay: 1150, duration: 380, onComplete: () => line.destroy() });
   }
 
 
-  /** A line over the bottom middle (hints, warnings). */
+  /** Banners: in the band above the hero (landscape), below the minimap (portrait). */
+  private bannerY(): number { return this.land ? 238 : 380; }
+
+  /**
+   * A line over the bottom middle (hints, warnings): left of the buttons in landscape, above them
+   * in portrait (the narrow frame has no room beside them).
+   */
   private toast(s: string, hold = 1.2): void {
     if (this.quiet) return;
     this.toastImg?.destroy();
-    const img = labelAt(this, this.scale.width / 2 - 120, this.scale.height - 60 - (this.keyHintOn ? KEY_HINT_LIFT : 0), s, S_TOAST).setDepth(9050);
-    fitWidth(img, this.scale.width - 560);
+    const { width, height } = this.scale;
+    const img = this.land
+      ? labelAt(this, width / 2 - 120, height - 60 - (this.keyHintOn ? KEY_HINT_LIFT : 0), s, S_TOAST)
+      : labelAt(this, width / 2, this.padBox.top - 34, s, S_TOAST);
+    img.setDepth(9050);
+    fitWidth(img, this.land ? width - 560 : width - 50);
     this.toastImg = img;
     const sc = img.scale;
     img.setScale(sc * 0.6);

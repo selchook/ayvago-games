@@ -23,6 +23,12 @@ import type { Spot } from './world';
 const HERO_SCALE = 0.62;
 /** The camera: up and back from its focus (the hero, a little ahead). */
 const CAM_UP = 12, CAM_BACK = 13.6;
+/**
+ * The game is adaptive: landscape (desktops and tablets) is the camera above; portrait (phones)
+ * keeps the vertical field, so the narrow frame would see little round the hero: the camera
+ * stands this much farther back there.
+ */
+const CAM_PORTRAIT = 1.32;
 const MECH_SCALE = 0.74;
 const SHOT_COLOR: Record<string, number> = { bubble: 0x7affb0, sting: 0xffe04a, laser: 0xff6ad8, ember: 0xff8a2a, cannon: 0xfff0a0, drone: 0x7ae0ff, spit: 0x9aff3a, orb: 0xffffff };
 /** How fat each shot is drawn (of its hit radius): stingers and lasers are slim streaks. */
@@ -115,9 +121,15 @@ export class View {
   private built = '';
   /** A close-up camera for the screenshot scripts: [offset from the hero, look-at offset] (null: the game's). */
   shotCam: [number[], number[]] | null = null;
+  /** The follow camera's distance factor: 1 in landscape, farther back in portrait. */
+  private camK: number;
+  /** A landscape frame (the game's orientation, decided at boot). */
+  readonly land: boolean;
 
   constructor(private scene: Phaser.Scene, o: { hero: HeroId; theme?: Theme }) {
     this.heroId = o.hero;
+    this.land = scene.scale.width > scene.scale.height;
+    this.camK = this.land ? 1 : CAM_PORTRAIT;
     this.world = new World3D(scene, { fov: 40, background: 0x05040e, shadows: true, far: 260 });
     const w = this.world;
     this.hemi = new THREE.HemisphereLight(0xfff0e0, 0x6a3a2a, 1.7);
@@ -958,9 +970,10 @@ export class View {
   follow(sim: Mission, dt: number, snap: boolean): void {
     if (snap) this.aimFocus(sim, dt, true);
     const F = this.focus;
-    const want = this.v.set(F.x, groundY(F.x, F.z) + CAM_UP, F.z + CAM_BACK);
+    const k = this.camK, up = CAM_UP * k, back = CAM_BACK * k;
+    const want = this.v.set(F.x, groundY(F.x, F.z) + up, F.z + back);
     if (snap) this.camPos.copy(want); else this.camPos.lerp(want, 1 - Math.exp(-8 * dt));
-    this.camLook.set(this.camPos.x, this.camPos.y - CAM_UP, this.camPos.z - CAM_BACK - 2.5);
+    this.camLook.set(this.camPos.x, this.camPos.y - up, this.camPos.z - back - 2.5 * k);
     this.shake = Math.max(0, this.shake - dt * 2.4);
     const s = this.shake * this.shake * 0.5;
     const cam = this.world.camera;
