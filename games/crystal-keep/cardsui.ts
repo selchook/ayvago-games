@@ -141,18 +141,20 @@ export class DraftScreen {
     this.root = scene.add.container(0, 0).setScrollFactor(0, 0, true).setDepth(DRAFT_DEPTH);
     const dim = scene.add.rectangle(0, 0, width, height, 0x070a14, 0.66).setOrigin(0).setInteractive();
     const four = o.offer.length > 3;
-    const ty = four ? 176 : 290;
+    // landscape: the title over one row of cards, the buttons under it; portrait: three in a row or two by two
+    const land = width > height;
+    const ty = land ? 74 : four ? 176 : 290;
     // the menu theme's labels and buttons (screens.ts), painted under the Ayvago intro
     const title = themeLabel(scene, width / 2, ty, t('chooseCard'), SCR.GOLD_TITLE);
     const ts = Math.min(1, 640 / title.width);
     const sub = new FmtLine(scene, width / 2, ty + 54, SCR.DRAFT_SUB).set('draftSub', { n: o.wave });
     if (sub.textWidth > 660) sub.setScale(660 / sub.textWidth);
-    const by = four ? 1120 : 920;
+    const by = land ? height - 104 : four ? 1120 : 920;
     const D = SCR.DRAFT_BTN;
     this.takeBtn = new SkinButton(scene, width / 2 + 130, by, t('take'), () => { if (this.focus >= 0) this.pick(this.focus); },
       { width: D.w, height: D.h, size: SCR.BTN.draft, color: EMERALD, baked: true, sfx: '' });
     this.takeBtn.setEnabled(false);
-    const hint = themeLabel(scene, width / 2, by + 78, o.input === 'keys' ? t('draftKeys') : o.input === 'touch' ? t('draftTouch') : t('draftMouse'), SCR.HINT);
+    const hint = themeLabel(scene, width / 2, by + (land ? 70 : 78), o.input === 'keys' ? t('draftKeys') : o.input === 'touch' ? t('draftTouch') : t('draftMouse'), SCR.HINT);
     hint.setScale(Math.min(1, 660 / hint.width));
     this.root.add([dim, title, sub, this.takeBtn, hint]);
     if (this.rerolls > 0) {
@@ -171,14 +173,15 @@ export class DraftScreen {
 
   /** Lays out a hand of cards face down and flips them one after another. */
   private deal(offer: CardId[], delay: number): void {
-    const { width } = this.scene.scale;
-    const four = offer.length > 3;
+    const { width, height } = this.scene.scale;
+    const land = width > height;
+    const four = offer.length > 3 && !land;
     const W = CardFace.W, H = CardFace.H;
     this.busy = true;
     this.o.sfx('cardFan', 0.6);
     offer.forEach((id, i) => {
       const x = four ? width / 2 + (i % 2 ? 1 : -1) * (W / 2 + 12) : width / 2 + (i - (offer.length - 1) / 2) * (W + 18);
-      const y = four ? 470 + Math.floor(i / 2) * (H + 26) : 650;
+      const y = land ? 352 : four ? 470 + Math.floor(i / 2) * (H + 26) : 650;
       const c = new CardFace(this.scene, x, y + 500, id, this.o.sim);
       c.setData('y0', y).setData('ix', i);
       this.root.add(c);
@@ -226,7 +229,8 @@ export class DraftScreen {
   key(code: string): void {
     if (this.busy || this.done) return;
     const n = this.cards.length;
-    const four = n > 3;
+    // two by two only in portrait (landscape deals one row)
+    const four = n > 3 && this.scene.scale.height > this.scene.scale.width;
     const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: four ? -2 : 0, ArrowDown: four ? 2 : 0 };
     if (code in step && step[code]) {
       const f = this.focus < 0 ? 0 : (this.focus + step[code] + n) % n;
@@ -432,7 +436,8 @@ export class CardList {
     });
     const need = 150 + rows.reduce((a, r) => a + r.h, 0);
     const h = SCR.LIST_H.find((b) => b >= need) ?? need;
-    const panel = scene.add.container(width / 2, height / 2 - 40);
+    const land = width > height;
+    const panel = scene.add.container(width / 2, land ? height / 2 : height / 2 - 40);
     panel.add(skinImage(scene, 0, 0, 'board', SCR.LIST_W, h));
     const title = themeLabel(scene, 0, -h / 2 + 52, t('cardsTitle'), SCR.LIST_TITLE);
     title.setScale(Math.min(1, 560 / title.width));
@@ -458,7 +463,7 @@ export class CardList {
     panel.add(themeLabel(scene, 0, h / 2 - 34, t('cardsClose'), SCR.LIST_HINT));
     this.root.add([dim, panel]);
     this.root.setScrollFactor(0, 0, true);
-    const fit = Math.min(1, 1140 / h);
+    const fit = Math.min(1, (land ? height - 40 : 1140) / h);
     panel.setScale(0.85 * fit).setAlpha(0);
     scene.tweens.add({ targets: panel, scale: fit, alpha: 1, duration: 220, ease: 'Back.easeOut' });
   }
