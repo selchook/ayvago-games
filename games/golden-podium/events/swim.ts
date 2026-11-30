@@ -11,6 +11,7 @@ import { judgeStyle } from '../callouts';
 import { rivalMark, type EventId } from '../scoring';
 import { secs, num } from '../strings';
 import type { PadButton } from '../pad';
+import { L, ly } from '../layout';
 import type { Shot } from '../portraits';
 import { HIP, celebrate } from '../athlete';
 
@@ -67,8 +68,8 @@ export class Swim extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'B', label: t('b_breath'), x: 150, y: 590, color: 0x22c3b5, keys: ['ArrowUp', 'KeyW', 'ShiftLeft', 'ShiftRight'] },
-      { id: 'S', label: t('b_stroke'), x: 1130, y: 590, color: 0xff6b4a, keys: ['Space', 'ArrowRight', 'KeyD', 'Enter'] },
+      { id: 'B', label: t('b_breath'), x: L().padL, y: L().padY, color: 0x22c3b5, keys: ['ArrowUp', 'KeyW', 'ShiftLeft', 'ShiftRight'] },
+      { id: 'S', label: t('b_stroke'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['Space', 'ArrowRight', 'KeyD', 'Enter'] },
     ];
   }
 
@@ -107,9 +108,9 @@ export class Swim extends SportEvent {
       this.plans[i] = racePlan(mark - this.reacts[i] - DIVE, POOL_LEN - DIVE_X, 0, 1.2);
     }
     this.strip = new RaceStrip(s, s.entrants);
-    this.airMeter = new Meter(s, 640, 636, 300, t('air'), [0x3ee6ff, 0x3ee6ff, 0xff6b4a]);
+    this.airMeter = new Meter(s, L().cx, L().meterY, L().meterW - 40, t('air'), [0x3ee6ff, 0x3ee6ff, 0xff6b4a]);
     this.ring = s.add.graphics().setDepth(9000);
-    this.judgeText = s.add.image(1110, 246, '__DEFAULT').setDepth(9001).setAlpha(0);
+    this.judgeText = s.add.image(L().land ? 1110 : L().W - 150, L().land ? 246 : 430, '__DEFAULT').setDepth(9001).setAlpha(0);
     s.ui.add([this.strip.root, this.airMeter.root, this.ring, this.judgeText]);
     this.calls = new StartCalls(s, (st) => {
       // on the blocks, then bent forward ready to dive
@@ -302,7 +303,7 @@ export class Swim extends SportEvent {
     this.warnT -= rdt;
     if (this.air < 0.22 && this.warnT <= 0) {
       this.warnT = 1.3;
-      s.call(t('noAir'), '#ff6b4a', { y: 420, size: 34, hold: 500 });
+      s.call(t('noAir'), '#ff6b4a', { y: ly(420), size: 34, hold: 500 });
       s.sfx('warn', { volume: 0.35 });
     }
     // strokes
@@ -341,7 +342,7 @@ export class Swim extends SportEvent {
   private drawRing(now: number): void {
     const g = this.ring;
     const tn = this.tune;
-    const cx = 1110, cy = 382, r0 = 40;
+    const cx = L().land ? 1110 : L().W - 140, cy = L().land ? 382 : 570, r0 = 40;
     const phase = ((now - this.entry) / tn.beat) % 1;     // 0 just after a beat … 1 at the next
     const r = r0 + (1 - phase) * 70;
     g.clear();

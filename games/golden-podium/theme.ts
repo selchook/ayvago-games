@@ -6,7 +6,7 @@
 // painted once on a canvas (the core caches it under the Ayvago intro); nothing here runs in play.
 import { shadeColor, labelTexture, overlayHeadingStyle, t, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { RUSSO_ONE } from '@core/fonts/russo-one';
-import { prebakePodium, BOARD_CARD, EVENT_CARD } from './panels';
+import { prebakePodium, boardCard, eventCard } from './panels';
 import { prebakeCallouts } from './callouts';
 import { ordinal } from './strings';
 
@@ -263,7 +263,7 @@ export const PODIUM_THEME: MenuTheme = {
   frame: { border: LAUREL_BORDER, notes: certificate, vignette: 0.45, dim: 0.28 },
   overlays: { lose: '#2453b4', titles: ['champion'] },
   // the event card, the results board and the medal table (panels.ts)
-  cards: [EVENT_CARD, BOARD_CARD],
+  get cards() { return [eventCard(), boardCard()]; },
   prebake: (scene) => {
     prebakePodium(scene);
     prebakeCallouts(scene);

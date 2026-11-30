@@ -85,9 +85,13 @@ launch({
     scene.events.once('shutdown', () => athletes.forEach((a) => a.dispose()));
     const confetti = new Confetti(v.track, pod.clone(), 6, 160);
     confetti.start();
-    // the podium stands on the left, beside PLAY and above the how-to text
-    world.camera.position.set(pod.x + 10.8, 3.6, pod.z + 22);
-    world.camera.lookAt(pod.x + 10.8, 3.25, pod.z);
+    // landscape: the podium stands on the left, beside PLAY and above the how-to text; portrait:
+    // in the middle, in the band of grass between the how-to card and the bottom row (the camera
+    // looks up so the podium sits low in the tall frame)
+    const land = scene.scale.width > scene.scale.height;
+    const camX = land ? 10.8 : 0, camZ = land ? 22 : 36, lookY = land ? 3.25 : 3.6 + camZ * Math.tan(0.21);
+    world.camera.position.set(pod.x + camX, 3.6, pod.z + camZ);
+    world.camera.lookAt(pod.x + camX, lookY, pod.z);
     // the stadium's darkening is the menu theme's (frame.dim in theme.ts): one full-screen layer
     const t0 = performance.now() / 1000;
     world.onFrame = (dt) => {
@@ -101,7 +105,7 @@ launch({
       athletes[2].play(Math.floor(tt / 2.2 + 0.5) % 2 ? 'emote-yes' : 'idle', { fade: 0.3 });
       for (const a of athletes) a.update(dt);
       for (const c of v.crowds) c.crowd.cheer(0.6);
-      world.camera.position.x = pod.x + 10.8 + Math.sin(time * 0.25) * 0.3;
+      world.camera.position.x = pod.x + camX + Math.sin(time * 0.25) * 0.3;
     };
   },
   // podium steps, a laurel garland round the screen, a gold medal behind the logo (theme.ts)

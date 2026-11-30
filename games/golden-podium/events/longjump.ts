@@ -12,6 +12,7 @@ import { rivalMark, type EventId } from '../scoring';
 import { metres, num } from '../strings';
 import { box } from '../look';
 import type { PadButton } from '../pad';
+import { L, ly } from '../layout';
 import type { Shot } from '../portraits';
 
 export const LONGJUMP_TUNE = {
@@ -56,8 +57,8 @@ export class LongJump extends SportEvent {
 
   buttons(): PadButton[] {
     return [
-      { id: 'RUN', label: t('b_run'), x: 150, y: 590, color: 0x22c3b5, keys: ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'] },
-      { id: 'J', label: t('b_jump'), x: 1130, y: 590, color: 0xff6b4a, keys: ['Space', 'ArrowUp', 'KeyW', 'Enter'] },
+      { id: 'RUN', label: t('b_run'), x: L().padL, y: L().padY, color: 0x22c3b5, keys: ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'] },
+      { id: 'J', label: t('b_jump'), x: L().padR, y: L().padY, color: 0xff6b4a, keys: ['Space', 'ArrowUp', 'KeyW', 'Enter'] },
     ];
   }
 
@@ -99,12 +100,12 @@ export class LongJump extends SportEvent {
 
   begin(): void {
     const s = this.s;
-    this.meter = new Meter(s, 640, 636, 340, t('speed'));
+    this.meter = new Meter(s, L().cx, L().meterY, L().meterW, t('speed'));
     this.gauge = s.add.graphics().setDepth(9000);
-    this.gaugeText = new GlyphText(s, 640, 330, '', S_ANGLE, 0.5, angleChars()).setDepth(9001);
+    this.gaugeText = new GlyphText(s, L().cx, ly(330), '', S_ANGLE, 0.5, angleChars()).setDepth(9001);
     this.board = new ChipBoard(s, t('best'), s.entrants, '–');
     this.boardRows = this.board.values;
-    this.attemptChip = hudChip(s, 640, HUD_ROW2_Y, { align: 'center' });
+    this.attemptChip = hudChip(s, L().cx, HUD_ROW2_Y, { align: 'center' });
     s.ui.add([this.meter.root, this.gauge, this.gaugeText, this.board.root, this.attemptChip]);
     this.attempt = 0;
     this.mine = [];
@@ -302,7 +303,7 @@ export class LongJump extends SportEvent {
 
   private drawGauge(): void {
     const g = this.gauge;
-    const cx = 640, cy = 300, r = 120;
+    const cx = L().cx, cy = ly(300), r = 120;
     g.clear();
     const D = Phaser.Math.DegToRad;
     g.fillStyle(0x0b1028, 0.7).slice(cx, cy, r + 14, D(-90), D(0), false).fillPath();
