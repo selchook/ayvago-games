@@ -7,10 +7,12 @@
 // It wears the menu theme (theme.ts): the road round the screen, districts and vehicles on
 // shipping labels, cardboard buttons with packing tape, every heading in Bungee. Everything it
 // shows is painted under the Ayvago intro (`prebakeMap`, from main.ts), so opening it or switching
-// a tab only places images.
+// a tab only places images. The game is adaptive: portrait (phones) stacks the districts and the
+// garage's sections; landscape sets the three districts side by side over a wide Endless Rush
+// strip, and the garage in two columns (vehicles and paints left, upgrades right).
 import Phaser from 'phaser';
 import {
-  t, upper, playSfx, getBest, burst, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara,
+  t, upper, playSfx, getBest, isLandscape, burst, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara,
   glyphAtlas, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, type LabelStyle,
 } from '@core';
 import { frameBorder } from '@core/menu-theme';
@@ -25,8 +27,42 @@ interface Cell { x: number; y: number; w: number; h: number; act: () => void; bo
 
 const DIST_COLORS = [0x2f5f9a, 0x1f7a6e, 0x6a4f9a];
 const RUSH_RED = 0xc8402a, USING = 0x2f9f5a, OWNED = 0x3a9a5a;
-const CW = 670, CH = 252, RUSH_H = 150, VW = 204, VH = 210, UW = 660, UH = 80;
+const VW = 204, VH = 210, UH = 80;
 const TILE_W = 184, TILE_H = 62;
+
+/** Where everything sits, per orientation (decided before the game starts). */
+interface MapLayout {
+  title: [number, number]; titleW: number; wallet: [number, number]; tabsY: number; backY: number; backH: number;
+  /** The district cards: their size, centres, and the shift tiles inside (columns, spacing, first row). */
+  cw: number; ch: number; dist: (di: number, W: number) => [number, number];
+  cols: number; tileDX: number; tileX0: number; tileY0: number; tileDY: number; tileHitH: number;
+  /** The Endless Rush card: centre y, size, band, the description's place and width. */
+  rushY: number; rushW: number; rushH: number; rushBand: number; descY: number; descW: number; goY: number;
+  /** The garage: section headings, vehicle cards, upgrade plates, paint swatches. */
+  sec: { vehicles: [number, number]; upgrades: [number, number]; paints: [number, number] };
+  vehicle: (i: number, W: number) => [number, number]; uw: number; upgrade: (i: number, W: number) => [number, number];
+  paint: (i: number, W: number) => [number, number];
+}
+const PORTRAIT: MapLayout = {
+  title: [360, 54], titleW: 600, wallet: [360, 112], tabsY: 186, backY: 1218, backH: 72,
+  cw: 670, ch: 252, dist: (di, W) => [W / 2, 360 + di * 262],
+  cols: 3, tileDX: 210, tileX0: -210, tileY0: -30, tileDY: 98, tileHitH: 96,
+  rushY: 1098, rushW: 670, rushH: 150, rushBand: 50, descY: -12, descW: 420, goY: 30,
+  sec: { vehicles: [40, 250], upgrades: [40, 522], paints: [40, 970] },
+  vehicle: (i, W) => [W / 2 - 220 + i * 220, 380], uw: 660, upgrade: (i, W) => [W / 2, 584 + i * 92],
+  paint: (i, W) => [W / 2 - 270 + i * 90, 1040],
+};
+const LANDSCAPE: MapLayout = {
+  title: [330, 54], titleW: 520, wallet: [960, 54], tabsY: 130, backY: 654, backH: 64,
+  cw: 396, ch: 306, dist: (di, W) => [W / 2 + (di - 1) * 412, 330],
+  cols: 2, tileDX: 200, tileX0: -100, tileY0: -58, tileDY: 77, tileHitH: 77,
+  rushY: 552, rushW: 1220, rushH: 110, rushBand: 44, descY: 4, descW: 820, goY: 22,
+  sec: { vehicles: [40, 190], upgrades: [685, 190], paints: [40, 452] },
+  vehicle: (i, W) => [W / 2 - 300 + (i - 1) * 210, 318], uw: 560, upgrade: (i, W) => [W / 2 + 325, 250 + i * 92],
+  paint: (i, W) => [W / 2 - 300 + (i - 3) * 88, 532],
+};
+let layoutNow: MapLayout | null = null;
+const LAY = (): MapLayout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
 
 // the styles (shared with the prebake, so the painted keys match); Bungee is set in capitals
 const TITLE: LabelStyle = { size: 56, fill: ['#fff6d0', '#ffd23f', '#ff8a1a'], stroke: INK, strokeWidth: 9 };
@@ -62,17 +98,18 @@ export function prebakeMap(scene: Phaser.Scene): void {
   bakeButton(scene, 'button', 300, 68, ORANGE, false, true);
   bakeButton(scene, 'plate', 460, 60, KRAFT);
   // shifts
+  const L = LAY();
   DISTRICTS.forEach((d, di) => {
-    cardTexture(scene, CW, CH, DIST_COLORS[di]);
+    cardTexture(scene, L.cw, L.ch, DIST_COLORS[di]);
     labelTexture(scene, upper(t('d' + d.id)), BAND);
     if (d.need) labelTexture(scene, needKey(di), NEED);
   });
   for (const s of SHIFTS) labelTexture(scene, upper(t('shiftN', { n: s.id })), TILE);
   bakeButton(scene, 'button', TILE_W, TILE_H, KRAFT, true);
   bakeButton(scene, 'button', TILE_W, TILE_H, ORANGE, false, true);
-  cardTexture(scene, CW, RUSH_H, RUSH_RED, 50);
+  cardTexture(scene, L.rushW, L.rushH, RUSH_RED, L.rushBand);
   labelTexture(scene, upper(t('rush')), BAND);
-  bakePara(scene, t('rushDesc'), BODY, 420);
+  bakePara(scene, t('rushDesc'), BODY, L.descW);
   bakeFmt(scene, 'rushBest', ['n'], BEST);
   labelTexture(scene, upper(t('start')), BTN);
   bakeButton(scene, 'button', 180, 62, ORANGE);
@@ -87,7 +124,7 @@ export function prebakeMap(scene: Phaser.Scene): void {
   }
   for (const k of ['inUse', 'use']) labelTexture(scene, upper(t(k)), V_BTN);
   for (const c of [OWNED, ORANGE, KRAFT]) bakeButton(scene, 'button', 160, 42, c, true);
-  bakeButton(scene, 'plate', UW, UH, KRAFT);
+  bakeButton(scene, 'plate', L.uw, UH, KRAFT);
   for (const u of UPGRADES) {
     labelTexture(scene, upper(t('up_' + u.id)), U_NAME);
     labelTexture(scene, t('upd_' + u.id), U_DESC);
@@ -98,7 +135,7 @@ export function prebakeMap(scene: Phaser.Scene): void {
   for (const p of PAINTS) { labelTexture(scene, money(p.price), P_PRICE); labelTexture(scene, t('p_' + p.id), P_NAME); }
   labelTexture(scene, upper(t('notEnough')), TIP);
   labelTexture(scene, upper(t('back')), BTN);
-  bakeButton(scene, 'button', 300, 72, KRAFT);
+  bakeButton(scene, 'button', 300, L.backH, KRAFT);
 }
 
 /** The screen behind the map: dusk asphalt blue (a small gradient, scaled up). */
@@ -200,12 +237,13 @@ export class MapScene extends Phaser.Scene {
     this.closed = false;
     makeArt(this);
     const { width, height } = this.scale;
+    const L = LAY();
     this.root = this.add.container(0, 0);
     this.root.add(this.add.image(0, 0, bgTexture(this)).setOrigin(0).setDisplaySize(width, height).setInteractive());
     this.root.add(frameBorder(this));
-    this.root.add(fitWidth(labelAt(this, width / 2, 54, upper(t('mapTitle')), TITLE), width - 120));
-    // wallet and stars on a cardboard plate
-    const row = this.add.container(width / 2, 112);
+    // the title, the wallet and stars on a cardboard plate under it (portrait) or beside it (landscape)
+    this.root.add(fitWidth(labelAt(this, L.title[0], L.title[1], upper(t('mapTitle')), TITLE), L.titleW));
+    const row = this.add.container(L.wallet[0], L.wallet[1]);
     row.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'plate', 460, 60, 'up', KRAFT)));
     const cash = new GlyphText(this, 0, 0, '', WALLET, 0);
     const starTxt = new GlyphText(this, 0, 0, `${totalStars(this.meta)}/54`, WALLET, 0);
@@ -226,11 +264,11 @@ export class MapScene extends Phaser.Scene {
     this.events.on('cash', layoutRow);
     // tabs: the open one orange with a yellow ring, the other plain cardboard
     this.tabs = [
-      new KitButton(this, width / 2 - 160, 186, { w: 300, h: 68, color: KRAFT, label: upper(t('tabShifts')), style: TAB, sfx: null }, () => this.setTab('shifts')),
-      new KitButton(this, width / 2 + 160, 186, { w: 300, h: 68, color: KRAFT, label: upper(t('tabGarage')), style: TAB, sfx: null }, () => this.setTab('garage')),
+      new KitButton(this, width / 2 - 160, L.tabsY, { w: 300, h: 68, color: KRAFT, label: upper(t('tabShifts')), style: TAB, sfx: null }, () => this.setTab('shifts')),
+      new KitButton(this, width / 2 + 160, L.tabsY, { w: 300, h: 68, color: KRAFT, label: upper(t('tabGarage')), style: TAB, sfx: null }, () => this.setTab('garage')),
     ];
     this.root.add(this.tabs);
-    const back = new KitButton(this, width / 2, 1218, { w: 300, h: 72, color: KRAFT, label: upper(t('back')), style: BTN }, () => this.close());
+    const back = new KitButton(this, width / 2, L.backY, { w: 300, h: L.backH, color: KRAFT, label: upper(t('back')), style: BTN }, () => this.close());
     this.root.add(back);
     this.page = this.add.container(0, 0);
     this.root.add(this.page);
@@ -275,29 +313,32 @@ export class MapScene extends Phaser.Scene {
 
   private buildShifts(): void {
     const { width } = this.scale;
+    const L = LAY(), CW = L.cw, CH = L.ch;
+    // a narrow card (landscape) shares its band between the name and what opens it
+    const narrow = CW < 500;
     DISTRICTS.forEach((d, di) => {
-      const y = 360 + di * 262;
+      const [bx, y] = L.dist(di, width);
       const open = districtOpen(this.meta, d.id);
-      const box = this.add.container(width / 2, y);
+      const box = this.add.container(bx, y);
       const face = card(this, 0, 0, CW, CH, DIST_COLORS[di]);
       if (!open) face.setTint(0xc8c0b4);
       box.add(face);
       const hy = -CH / 2 + 28;
-      box.add(fitWidth(labelAt(this, -CW / 2 + 24, hy, upper(t('d' + d.id)), BAND, 0), 330));
+      box.add(fitWidth(labelAt(this, -CW / 2 + 24, hy, upper(t('d' + d.id)), BAND, 0), narrow ? (open ? CW - 170 : 168) : 330));
       const list = SHIFTS.filter((s) => s.district === d.id);
       const got = list.reduce((s, q) => s + (this.meta.stars[q.id] ?? 0), 0);
       if (open) {
         box.add(this.add.image(CW / 2 - 108, hy, 'icon-star').setDisplaySize(28, 28).setTint(0xffd23f));
         box.add(new GlyphText(this, CW / 2 - 88, hy, `${got}/18`, BAND_NUM, 0));
       } else {
-        const need = fitWidth(labelAt(this, CW / 2 - 24, hy, needKey(di), NEED, 1), 260);
+        const need = fitWidth(labelAt(this, CW / 2 - 24, hy, needKey(di), NEED, 1), narrow ? 150 : 260);
         box.add(need);
         box.add(this.add.image(need.x - need.displayWidth - 22, hy, 'icon-locked').setDisplaySize(26, 26));
       }
       this.page.add(box);
       list.forEach((s, k) => {
-        const col = k % 3, rowI = Math.floor(k / 3);
-        const x = width / 2 - 210 + col * 210, yy = y - 30 + rowI * 98;
+        const col = k % L.cols, rowI = Math.floor(k / L.cols);
+        const x = bx + L.tileX0 + col * L.tileDX, yy = y + L.tileY0 + rowI * L.tileDY;
         const sOpen = open && shiftOpen(this.meta, s.id);
         const cur = this.meta.mode === 'shift' && this.meta.shift === s.id;
         const act = () => this.pickShift(s.id, sOpen, tile);
@@ -308,25 +349,25 @@ export class MapScene extends Phaser.Scene {
         const st = this.meta.stars[s.id] ?? 0;
         for (let q = 0; q < 3; q++) tile.add(this.add.image(-24 + q * 24, 43, 'icon-star').setDisplaySize(22, 22).setTint(q < st ? 0xf2b81c : 0xcdbf9f));
         tile.setData('cur', cur);
-        tile.setHit(196, 96, 0, 12);
+        tile.setHit(196, L.tileHitH, 0, 12);
         this.page.add(tile);
         this.cells.push({ x, y: yy, w: 200, h: 76, act, box: tile });
       });
     });
     // the Endless Rush
-    const ry = 1098;
+    const ry = L.rushY, RW = L.rushW, RUSH_H = L.rushH, band = L.rushBand;
     const rush = this.add.container(width / 2, ry);
-    rush.add(card(this, 0, 0, CW, RUSH_H, RUSH_RED, 50));
-    if (this.meta.mode === 'rush') rush.add(this.add.graphics().lineStyle(5, 0xffd23f, 1).strokeRoundedRect(-CW / 2 - 4, -RUSH_H / 2 - 4, CW + 8, RUSH_H + 8, 16));
-    rush.add(fitWidth(labelAt(this, -CW / 2 + 24, -RUSH_H / 2 + 25, upper(t('rush')), BAND, 0), 380));
-    rush.add(new FmtLine(this, CW / 2 - 24, -RUSH_H / 2 + 26, BEST, 1).set('rushBest', { n: money(getBest('delivery-dash')) }));
-    rush.add(new Para(this, -CW / 2 + 24, -12, t('rushDesc'), BODY, 420, 0, 23));
+    rush.add(card(this, 0, 0, RW, RUSH_H, RUSH_RED, band));
+    if (this.meta.mode === 'rush') rush.add(this.add.graphics().lineStyle(5, 0xffd23f, 1).strokeRoundedRect(-RW / 2 - 4, -RUSH_H / 2 - 4, RW + 8, RUSH_H + 8, 16));
+    rush.add(fitWidth(labelAt(this, -RW / 2 + 24, -RUSH_H / 2 + band / 2, upper(t('rush')), BAND, 0), 380));
+    rush.add(new FmtLine(this, RW / 2 - 24, -RUSH_H / 2 + band / 2 + 1, BEST, 1).set('rushBest', { n: money(getBest('delivery-dash')) }));
+    rush.add(new Para(this, -RW / 2 + 24, L.descY, t('rushDesc'), BODY, L.descW, 0, 23));
     const goAct = () => this.pickRush();
-    const go = new KitButton(this, CW / 2 - 110, 30, { w: 180, h: 62, color: ORANGE, label: upper(t('start')), style: BTN, sfx: null }, goAct);
+    const go = new KitButton(this, RW / 2 - 110, L.goY, { w: 180, h: 62, color: ORANGE, label: upper(t('start')), style: BTN, sfx: null }, goAct);
     rush.add(go);
     rush.setData('cur', this.meta.mode === 'rush');
     this.page.add(rush);
-    this.cells.push({ x: width / 2 + CW / 2 - 110, y: ry + 30, w: 196, h: 76, act: goAct, box: rush });
+    this.cells.push({ x: width / 2 + RW / 2 - 110, y: ry + L.goY, w: 196, h: 76, act: goAct, box: rush });
   }
 
   private pickShift(id: number, open: boolean, box: Phaser.GameObjects.Container): void {
@@ -363,11 +404,12 @@ export class MapScene extends Phaser.Scene {
   private buildGarage(): void {
     const { width } = this.scale;
     const m = this.meta;
-    const section = (y: number, key: string) => this.page.add(labelAt(this, 40, y, upper(t(key)), SECTION, 0));
+    const L = LAY(), UW = L.uw;
+    const section = (at: [number, number], key: string) => this.page.add(labelAt(this, at[0], at[1], upper(t(key)), SECTION, 0));
     // vehicles
-    section(250, 'vehicles');
+    section(L.sec.vehicles, 'vehicles');
     VEHICLES.forEach((v, i) => {
-      const x = width / 2 - 220 + i * 220, y = 380;
+      const [x, y] = L.vehicle(i, width);
       const owned = m.vehicles.includes(v.id), using = m.vehicle === v.id;
       const act = () => this.vehicleAct(v.id, box);
       const box = this.add.container(x, y);
@@ -385,35 +427,37 @@ export class MapScene extends Phaser.Scene {
       this.cells.push({ x, y, w: 212, h: 218, act, box });
     });
     // upgrades
-    section(522, 'upgrades');
+    section(L.sec.upgrades, 'upgrades');
+    // inside a plate, from its edges: the name and line on the left, the pips, the price on the right
+    const nameX = -UW / 2 + 24, pipX = UW / 2 - 272, btnX = UW / 2 - 82, nameW = UW - 330;
     UPGRADES.forEach((u, i) => {
-      const y = 584 + i * 92;
+      const [ux, y] = L.upgrade(i, width);
       const lvl = m.up[u.id];
       const act = () => this.upgradeAct(u.id, box);
-      const box = this.add.container(width / 2, y);
+      const box = this.add.container(ux, y);
       box.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'plate', UW, UH, 'up', KRAFT)));
-      box.add(fitWidth(labelAt(this, -306, -14, upper(t('up_' + u.id)), U_NAME, 0), 330));
-      box.add(fitWidth(labelAt(this, -306, 18, t('upd_' + u.id), U_DESC, 0), 330));
+      box.add(fitWidth(labelAt(this, nameX, -14, upper(t('up_' + u.id)), U_NAME, 0), nameW));
+      box.add(fitWidth(labelAt(this, nameX, 18, t('upd_' + u.id), U_DESC, 0), nameW));
       const pips = this.add.graphics();
       for (let q = 0; q < u.max; q++) {
-        pips.fillStyle(0x3a2410, 0.55).fillRoundedRect(58 + q * 30, -11 + 3, 22, 22, 5);
-        pips.fillStyle(q < lvl ? 0xffd23f : 0x8a6440, 1).fillRoundedRect(58 + q * 30, -11, 22, 22, 5);
-        pips.lineStyle(2, 0x3a2410, 0.9).strokeRoundedRect(58 + q * 30, -11, 22, 22, 5);
+        pips.fillStyle(0x3a2410, 0.55).fillRoundedRect(pipX + q * 30, -11 + 3, 22, 22, 5);
+        pips.fillStyle(q < lvl ? 0xffd23f : 0x8a6440, 1).fillRoundedRect(pipX + q * 30, -11, 22, 22, 5);
+        pips.lineStyle(2, 0x3a2410, 0.9).strokeRoundedRect(pipX + q * 30, -11, 22, 22, 5);
       }
       box.add(pips);
       const max = lvl >= u.max;
-      const btn = new KitButton(this, 248, 0, { w: 140, h: 50, color: ORANGE, label: max ? upper(t('maxed')) : money(u.cost[lvl]), style: U_BTN, sfx: null, tapWhenOff: true }, act);
+      const btn = new KitButton(this, btnX, 0, { w: 140, h: 50, color: ORANGE, label: max ? upper(t('maxed')) : money(u.cost[lvl]), style: U_BTN, sfx: null, tapWhenOff: true }, act);
       if (max) btn.setEnabled(false);
       box.add(btn);
       box.setSize(UW, UH).setInteractive({ useHandCursor: true });
       box.on('pointerup', act);
       this.page.add(box);
-      this.cells.push({ x: width / 2 + 248, y, w: 150, h: 62, act, box });
+      this.cells.push({ x: ux + btnX, y, w: 150, h: 62, act, box });
     });
     // paints
-    section(970, 'paints');
+    section(L.sec.paints, 'paints');
     PAINTS.forEach((p, i) => {
-      const x = width / 2 - 270 + i * 90, y = 1040;
+      const [x, y] = L.paint(i, width);
       const owned = m.paints.includes(i), using = m.paint === i;
       const act = () => this.paintAct(i, box);
       const box = this.add.container(x, y);

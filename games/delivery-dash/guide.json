@@ -98,8 +98,8 @@
         "tr": "Telefonda oynanır mı?"
       },
       "a": {
-        "en": "Yes. It is played upright, with the steering on the left and the pedals on the right. Tilt steering uses the phone's motion sensor.",
-        "tr": "Evet, telefon dik tutularak oynanır; direksiyon solda, pedallar sağdadır. Eğimle sürüş telefonun hareket sensörünü kullanır."
+        "en": "Yes. On a phone it is played upright, on a tablet or a computer in landscape, with the steering on the left and the pedals on the right. Tilt steering uses the phone's motion sensor.",
+        "tr": "Evet; telefonda dik, tablet ve bilgisayarda yatay ekranda oynanır; direksiyon solda, pedallar sağdadır. Eğimle sürüş telefonun hareket sensörünü kullanır."
       }
     }
   ]
