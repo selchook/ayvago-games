@@ -3,15 +3,16 @@
 //   Top row: the score (core), the hearts (full, half and empty: the pack's own heart models), the
 //   stage and its clock in the centre, the stars found and the coins on the right (clear of the
 //   pause button). Second row: keys held and the running powers with their seconds left.
-//   Touch: the stick anywhere on the left half (core Controls), JUMP (big) and DASH on the right.
+//   Touch: the stick anywhere on the left half (core Controls), the jump (big) and dash buttons on
+//   the right: house icons (core TouchFace), no words.
 import Phaser from 'phaser';
 import {
-  t, labelTexture, labelAt, fitWidth, skinTexture, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, HUD_CHIP_H, hudRightEdge,
-  type Hud, type HudChip, type LabelStyle,
+  t, labelTexture, labelAt, fitWidth, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, HUD_CHIP_H, hudRightEdge, TouchFace,
+  type Hud, type HudChip, type LabelStyle, type TouchIcon,
 } from '@core';
 import { ICON_SHEET, iconFrame } from './icons';
 import { makeArt } from './art';
-import { INK, ORANGE, BLUE } from './paint';
+import { INK } from './paint';
 import { STAGE_COUNT, worldOf, inWorldOf } from './levels';
 import { POWER_IDS, WORLD_IDS, type PowerId } from './defs';
 import type { Sim } from './sim';
@@ -22,7 +23,6 @@ export const S_SUBBANNER: LabelStyle = { size: 30, color: '#ffffff', stroke: INK
 export const S_TOAST: LabelStyle = { size: 30, color: '#fff6d8', stroke: INK, strokeWidth: 6 };
 export const S_POWER: LabelStyle = { size: 46, fill: ['#ffffff', '#fff3a0'], stroke: INK, strokeWidth: 9 };
 export const S_HINT: LabelStyle = { size: 26, color: '#ffffff', stroke: INK, strokeWidth: 6 };
-export const S_BTN: LabelStyle = { size: 22, color: '#ffffff', stroke: INK, strokeWidth: 5 };
 export const S_KEY: LabelStyle = { size: 15, color: '#1b2a4a', stroke: null, shadow: false, body: true };
 
 const TOASTS = ['checkpoint', 'needKey', 'gateOpen', 'chestOpen', 'gotKey', 'gotStar', 'gotHeart', 'shieldPop', 'fell',
@@ -40,31 +40,29 @@ export function prebakePlay(scene: Phaser.Scene): void {
   labelTexture(scene, t('loseHearts'), S_BANNER);
   for (const k of TOASTS) labelTexture(scene, t(k), k.startsWith('tut_') ? S_HINT : S_TOAST);
   for (const p of POWER_IDS) labelTexture(scene, t('p_' + p), S_POWER);
-  for (const k of ['jump', 'dash']) labelTexture(scene, t(k), S_BTN);
   for (const k of ['Space', 'Shift']) labelTexture(scene, k, S_KEY);
-  for (const r of [56, 76, 88]) for (const c of [ORANGE, BLUE]) for (const st of ['up', 'down', 'off'] as const) skinTexture(scene, 'round', r * 2, r * 2, st, c);
 }
 
 // ------------------------------------------------------------------ the touch buttons
 
-/** A round action button: a toy face, an icon, its word, a ring for the dash's recharge. */
+/**
+ * A round action button in the house style (core TouchFace): the symbol on a solid disc, no word,
+ * a ring for the dash's recharge (dimmed until it is back), a little pop on each press.
+ */
 export class ActionButton {
   readonly root: Phaser.GameObjects.Container;
-  private face: Phaser.GameObjects.Image;
+  private face: TouchFace;
   private ring: Phaser.GameObjects.Graphics;
   private zone: Phaser.GameObjects.Zone;
   private holdId = -1;
   presses = 0;
   private pop = 0;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, iconKey: string, label: string, private color: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, readonly r: number, icon: TouchIcon) {
     this.root = scene.add.container(x, y).setScrollFactor(0).setDepth(9050);
-    this.face = scene.add.image(0, 0, skinTexture(scene, 'round', r * 2, r * 2, 'up', color));
-    const ic = scene.add.image(0, -r * 0.12, iconKey).setDisplaySize(r * 0.9, r * 0.9);
+    this.face = new TouchFace(scene, 0, 0, { icon, radius: r });
     this.ring = scene.add.graphics();
-    const lab = fitWidth(labelAt(scene, 0, r * 0.5, label, S_BTN), r * 1.6);
-    this.root.add([this.face, this.ring, ic, lab]);
-    this.root.setAlpha(0.92);
+    this.root.add([this.face.root, this.ring]);
     const R = r * 1.2;
     this.zone = scene.add.zone(x, y, R * 2, R * 2).setScrollFactor(0).setDepth(9060).setInteractive(new Phaser.Geom.Circle(R, R, R), Phaser.Geom.Circle.Contains);
     this.zone.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
@@ -90,9 +88,8 @@ export class ActionButton {
   draw(k: number, dt: number): void {
     this.pop = Math.max(0, this.pop - dt);
     const g = this.ring.clear();
-    if (k < 1) g.lineStyle(7, 0x1b2a4a, 0.55).strokeCircle(0, -2, this.r + 6).lineStyle(7, 0xffffff, 0.95).beginPath().arc(0, -2, this.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k).strokePath();
-    const tex = skinTexture(this.scene, 'round', this.r * 2, this.r * 2, this.held ? 'down' : k < 1 ? 'off' : 'up', this.color);
-    if (this.face.texture.key !== tex) this.face.setTexture(tex);
+    if (k < 1) g.lineStyle(7, 0x1b2a4a, 0.55).strokeCircle(0, 0, this.r + 8).lineStyle(7, 0xffffff, 0.95).beginPath().arc(0, 0, this.r + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k).strokePath();
+    this.face.setHeld(this.held).setAvailable(k >= 1);
     this.root.setScale(1 + this.pop);
   }
 }

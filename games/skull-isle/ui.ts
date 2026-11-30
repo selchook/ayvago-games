@@ -2,7 +2,7 @@
 // bar, the power-up chips with their timer rings, the special meter, the touch action buttons,
 // the boss bar and the banners. Every always-visible readout sits in a core HUD chip.
 import Phaser from 'phaser';
-import { txt, t, hudChip, HudChip, labelAt, fitWidth, wrapLines, type LabelStyle } from '@core';
+import { txt, t, hudChip, HudChip, labelAt, fitWidth, wrapLines, TouchFace, type LabelStyle, type TouchIcon } from '@core';
 import { HEART, SKULL, SHIP } from './art';
 
 export const UI_DEPTH = 9100;
@@ -302,10 +302,10 @@ export class SailLever {
     const W = SailLever.W, H = SailLever.H;
     this.root = scene.add.container(x, y).setScrollFactor(0).setDepth(9520);
     this.g = scene.add.graphics();
-    const cap = txt(scene, 0, -H / 2 - 26, t('sailShort'), { title: true, size: 20, strokeThickness: 5 });
+    // no caption: the drawn sails on the notches say what the lever sets
     this.knobG = scene.add.graphics();
     this.knob = scene.add.container(0, this.notchY(2), [this.knobG]);
-    this.root.add([this.g, cap, this.knob]);
+    this.root.add([this.g, this.knob]);
     // the track and notches
     const g = this.g;
     g.fillStyle(0x000000, 0.28).fillRoundedRect(-W / 2, -H / 2 + 6, W, H, W / 2);
@@ -409,27 +409,35 @@ export class BossBar {
 export interface ActionButton {
   x: number; y: number; r: number;
   root: Phaser.GameObjects.Container;
+  /** The house face (src/core/touch-button.ts): the symbol on a solid disc, no word. */
+  face: TouchFace;
+  /** Rings round the face (special pips, reload, cooldown, readiness), drawn over it. */
   g: Phaser.GameObjects.Graphics;
-  label: Phaser.GameObjects.Text;
   badge: Phaser.GameObjects.Text | null;
+  icon: TouchIcon;
   down: boolean;
   pressed: boolean;
   zone: Phaser.GameObjects.Zone | null;
 }
 
-/** A round action button drawn by the game (the core's A/B circles do the hit testing for ATTACK and DODGE). */
-export function actionButton(scene: Phaser.Scene, x: number, y: number, r: number, label: string, own: boolean, o: { badge?: boolean; size?: number } = {}): ActionButton {
+/**
+ * A round action button in the house style: a symbol on a solid disc in its colour. The core's
+ * A/B circles do the hit testing for ATTACK and DODGE; `own` gives a button its own touch zone.
+ * `badge` adds a count at the top right (the kegs).
+ */
+export function actionButton(scene: Phaser.Scene, x: number, y: number, r: number, icon: TouchIcon, own: boolean, o: { badge?: boolean } = {}): ActionButton {
   const root = scene.add.container(x, y).setScrollFactor(0).setDepth(9520);
+  const face = new TouchFace(scene, 0, 0, { icon, radius: r });
   const g = scene.add.graphics();
-  const lab = txt(scene, 0, 0, label, { title: true, size: o.size ?? 20, strokeThickness: 4 });
-  if (lab.width > r * 1.8) lab.setScale((r * 1.8) / lab.width);
-  root.add([g, lab]);
+  root.add([face.root, g]);
   let badge: Phaser.GameObjects.Text | null = null;
   if (o.badge) {
-    badge = txt(scene, r * 0.72, -r * 0.72, '', { title: true, size: 22, color: '#1a0c08', strokeThickness: 0, shadow: false });
-    root.add(badge);
+    // the count on a small parchment disc, hidden at zero
+    const bg = scene.add.circle(0, 0, 17, 0xfff2cc, 1).setStrokeStyle(3, 0x1a0c08, 0.9);
+    badge = txt(scene, 0, 0, '', { title: true, size: 22, color: '#1a0c08', strokeThickness: 0, shadow: false });
+    root.add(scene.add.container(r * 0.72, -r * 0.72, [bg, badge]).setVisible(false));
   }
-  const b: ActionButton = { x, y, r, root, g, label: lab, badge, down: false, pressed: false, zone: null };
+  const b: ActionButton = { x, y, r, root, face, g, badge, icon, down: false, pressed: false, zone: null };
   if (own) {
     const zone = b.zone = scene.add.zone(x, y, r * 2.3, r * 2.3).setScrollFactor(0).setDepth(9519).setInteractive(new Phaser.Geom.Circle(r * 1.15, r * 1.15, r * 1.15), Phaser.Geom.Circle.Contains);
     zone.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.pressed = true; });
@@ -447,22 +455,18 @@ export function showButton(b: ActionButton, on: boolean): void {
   b.down = false; b.pressed = false;
 }
 
-/** Relabels a button (FIRE at sea, ATTACK ashore). */
-export function relabel(b: ActionButton, label: string): void {
-  if (b.label.text === label) return;
-  b.label.setText(label).setScale(1);
-  if (b.label.width > b.r * 1.8) b.label.setScale((b.r * 1.8) / b.label.width);
+/** Swaps a button's symbol (fire at sea, the sword ashore). */
+export function setButtonIcon(b: ActionButton, icon: TouchIcon): void {
+  if (b.icon === icon) return;
+  b.icon = icon;
+  b.face.setIcon(icon);
 }
 
-/** Draws a button: its colour, pressed state, an optional ring (0–1 per segment) and readiness. */
-export function drawButton(b: ActionButton, color: number, o: { held?: boolean; ring?: number[]; ready?: boolean; dim?: boolean; time?: number } = {}): void {
+/** Draws a button's state: held, dim (cannot be used now), an optional ring (0–1 per segment) and readiness. */
+export function drawButton(b: ActionButton, o: { held?: boolean; ring?: number[]; ready?: boolean; dim?: boolean; time?: number } = {}): void {
+  b.face.setHeld(!!o.held).setAvailable(!o.dim);
   const g = b.g.clear();
   const r = b.r;
-  const a = o.dim ? 0.28 : o.held ? 0.85 : 0.55;
-  g.fillStyle(0x000000, 0.25).fillCircle(0, 5, r);
-  g.fillStyle(color, a).fillCircle(0, 0, r);
-  g.fillStyle(0xffffff, o.dim ? 0.04 : 0.14).fillCircle(0, -r * 0.3, r * 0.62);
-  g.lineStyle(4, 0xffffff, o.dim ? 0.25 : 0.65).strokeCircle(0, 0, r);
   if (o.ring?.length) {
     const n = o.ring.length, gap = n > 1 ? 0.18 : 0;
     for (let i = 0; i < n; i++) {
@@ -479,8 +483,8 @@ export function drawButton(b: ActionButton, color: number, o: { held?: boolean; 
     const k = 0.5 + Math.sin((o.time ?? 0) * 8) * 0.5;
     g.lineStyle(4, 0xffd23f, 0.4 + k * 0.5).strokeCircle(0, 0, r + 17 + k * 3);
   }
-  b.label.setAlpha(o.dim ? 0.55 : 1);
-  if (b.badge) b.badge.setAlpha(o.dim ? 0.6 : 1);
+  const box = b.badge?.parentContainer;
+  if (box) box.setVisible(b.badge!.text !== '').setAlpha(o.dim ? 0.6 : 1);
 }
 
 // ------------------------------------------------------------------ banners

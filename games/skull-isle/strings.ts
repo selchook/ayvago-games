@@ -56,15 +56,13 @@ const tr: S = {
   hintSpecialTouch: 'ÖZEL\'e dokun: tabanca atışı', hintSpecialKeys: 'L: tabanca atışı', hintKegTouch: 'FIÇI\'ya dokun ve fırlat', hintKegKeys: 'E: fıçıyı fırlat',
   hintBarrage: 'İki dolu özel = top yağmuru!', hintChest: 'Sandığa vur, aç!', hintShark: 'Köpekbalıkları sığlıktan saldırır: su kenarından uzak dur, çırpınırken vur!',
   hintTentacle: 'Dokunaç yere vurunca ona vur!', hintTide: 'Mavi daireler sular basınca acıtır!',
-  // buttons
-  btnAttack: 'SALDIR', btnDodge: 'YUVARLAN', btnSpecial: 'ÖZEL', btnKeg: 'FIÇI',
   // the keys (desktop key help)
   kh_move: 'Yürü · denizde yelken', kh_attack: 'Saldır · top ateşle', kh_dodge: 'Yuvarlan · kaç', kh_special: 'Özel saldırı', kh_keg: 'Fıçı fırlat',
   // tutorial
   tutTitle: 'EĞİTİM', skip: 'GEÇ',
   tut_move_touch: 'Sol yarıda başparmağını sürükleyerek yürü', tut_move_keys: 'WASD ya da ok tuşlarıyla yürü',
-  tut_combo_touch: 'SALDIR\'a üst üste dokun: 3 vuruşluk kombo!', tut_combo_keys: 'J ya da Boşluk\'a üst üste bas: 3 vuruşluk kombo!',
-  tut_dodge_touch: 'Kırmızı daire patlamadan YUVARLAN ile dışarı çık!', tut_dodge_keys: 'Kırmızı daire patlamadan K ya da Shift ile yuvarlan!',
+  tut_combo_touch: 'Kılıç düğmesine üst üste dokun: 3 vuruşluk kombo!', tut_combo_keys: 'J ya da Boşluk\'a üst üste bas: 3 vuruşluk kombo!',
+  tut_dodge_touch: 'Kırmızı daire patlamadan kıvrık oklu düğmeyle yuvarlanıp dışarı çık!', tut_dodge_keys: 'Kırmızı daire patlamadan K ya da Shift ile yuvarlan!',
   tut_power: 'Güçlendirmeyi topla: rom seni hızlandırır', tut_done: 'Hazırsın! Adayı yağmala!', tutStep: '{n}/4',
   // result
   defeated: 'YENİLDİN', runStats: 'Ada: {i} · Düşman: {k} · Altın: {g}', fallenTo: 'Seni deviren: {who}',
@@ -80,7 +78,7 @@ const tr: S = {
   sp_wind: 'Pupa Rüzgârı', sp_chain: 'Zincirli Gülle', sp_mermaid: 'Deniz Kızının Lütfu', sp_fire: 'Ateşli Gülle', sp_spyglass: 'Dürbün',
   spd_wind: 'Hız ve çeviklik!', spd_chain: 'Her bordada üç gülle, düşman yavaşlar', spd_mermaid: 'Gövde onarılıyor', spd_fire: 'Yakıcı gülleler', spd_spyglass: 'Önündeki tehlike ve ganimet görünür',
   fl_barrel: '+{n} altın', fl_crate: '+{n} gövde', fl_chest: 'SANDIK! +{n} altın', rockHit: 'Kaya!',
-  btnFire: 'ATEŞ', btnEvade: 'KAÇ', sailShort: 'YELKEN',
+  sailShort: 'YELKEN',
   tabCrew: 'TAYFA', tabShip: 'GEMİ', shopKeys2: 'Oklar: seç  ·  Enter: al  ·  Tab: sekme',
   sh_hull: 'Sağlam Gövde', sh_cannon: 'Ağır Toplar', sh_sails: 'Yeni Yelkenler', sh_net: 'Kurtarma Ağı', sh_figurehead: 'Pruva Heykeli', sh_swim: 'Usta Yüzücü', sh_repair: 'Gemi Ustası',
   shd_hull: 'Daha dayanıklı gövde', shd_cannon: 'Sert ve hızlı bordalar', shd_sails: 'Hızlı ve çevik gemi', shd_net: 'Ganimeti uzaktan toplar',
@@ -93,8 +91,8 @@ const tr: S = {
   f_hunter: 'Köpekbalığı',
   // the first voyage
   seaTutTitle: 'DENİZDE', seaTutOk: 'ANLADIM',
-  seaTut_steer_touch: 'Solda sürükle: dümen. Sağdaki YELKEN kolu hızı seçer: 1 camadan, 2 yarım, 3 tam yelken', seaTut_steer_keys: 'A/D ya da ←/→: dümen  ·  W/S ya da ↑/↓: yelken (camadan, yarım, tam)',
-  seaTut_fire_touch: 'ATEŞ: düşmana bakan borda ateşlenir; KAÇ: yana kaç', seaTut_fire_keys: 'J ya da Boşluk: düşmana bakan borda ateşlenir; K: yana kaç',
+  seaTut_steer_touch: 'Solda sürükle: dümen. Sağdaki yelken kolu hızı seçer: 1 camadan, 2 yarım, 3 tam yelken', seaTut_steer_keys: 'A/D ya da ←/→: dümen  ·  W/S ya da ↑/↓: yelken (camadan, yarım, tam)',
+  seaTut_fire_touch: 'Nişangâhlı düğme: düşmana bakan borda ateşlenir; kıvrık ok: yana kaç', seaTut_fire_keys: 'J ya da Boşluk: düşmana bakan borda ateşlenir; K: yana kaç',
   seaTut_loot: 'Fıçı, sandık ve şişelerin üstünden geçerek topla; kırmızı uyarılardan kaç!',
 };
 
@@ -145,13 +143,12 @@ const en: S = {
   hintSpecialTouch: 'Tap SPECIAL: a pistol shot', hintSpecialKeys: 'L: a pistol shot', hintKegTouch: 'Tap KEG to throw it', hintKegKeys: 'E: throw the keg',
   hintBarrage: 'Two full charges = cannon barrage!', hintChest: 'Hit the chest to open it!', hintShark: 'Sharks strike from the shallows: keep back from the water\'s edge, hit them while they thrash!',
   hintTentacle: 'Hit the tentacle once it slams down!', hintTide: 'Blue circles hurt when the tide floods in!',
-  btnAttack: 'ATTACK', btnDodge: 'DODGE', btnSpecial: 'SPECIAL', btnKeg: 'KEG',
   // the keys (desktop key help)
   kh_move: 'Move · sails at sea', kh_attack: 'Attack · fire', kh_dodge: 'Dodge · evade', kh_special: 'Special', kh_keg: 'Throw a keg',
   tutTitle: 'TRAINING', skip: 'SKIP',
   tut_move_touch: 'Drag your thumb on the left half to walk', tut_move_keys: 'Walk with WASD or the arrow keys',
-  tut_combo_touch: 'Tap ATTACK in a row: a 3-hit combo!', tut_combo_keys: 'Press J or Space in a row: a 3-hit combo!',
-  tut_dodge_touch: 'Roll out of the red circle with DODGE before it blows!', tut_dodge_keys: 'Roll out of the red circle with K or Shift before it blows!',
+  tut_combo_touch: 'Tap the sword button in a row: a 3-hit combo!', tut_combo_keys: 'Press J or Space in a row: a 3-hit combo!',
+  tut_dodge_touch: 'Roll out of the red circle with the curved-arrow button before it blows!', tut_dodge_keys: 'Roll out of the red circle with K or Shift before it blows!',
   tut_power: 'Grab the power-up: rum makes you fast', tut_done: 'Ready! Raid the island!', tutStep: '{n}/4',
   defeated: 'DEFEATED', runStats: 'Islands: {i} · Foes: {k} · Gold: {g}', fallenTo: 'Felled by: {who}',
   doubloonsEarned: '+{n} doubloons', purse: 'In the chest: {n} doubloons', barbFreed: 'Captain Barbarossa joins you!', easyHalf: 'Easy: half doubloons',
@@ -165,7 +162,7 @@ const en: S = {
   sp_wind: 'Fair Wind', sp_chain: 'Chain Shot', sp_mermaid: 'Mermaid\'s Blessing', sp_fire: 'Fire Shot', sp_spyglass: 'Spyglass',
   spd_wind: 'Speed and agility!', spd_chain: 'Three balls a volley, foes slowed', spd_mermaid: 'Your hull is mended', spd_fire: 'Burning cannonballs', spd_spyglass: 'Shows the threats and loot ahead',
   fl_barrel: '+{n} gold', fl_crate: '+{n} hull', fl_chest: 'CHEST! +{n} gold', rockHit: 'Rocks!',
-  btnFire: 'FIRE', btnEvade: 'EVADE', sailShort: 'SAIL',
+  sailShort: 'SAIL',
   tabCrew: 'CREW', tabShip: 'SHIP', shopKeys2: 'Arrows: pick  ·  Enter: buy  ·  Tab: switch tab',
   sh_hull: 'Sturdy Hull', sh_cannon: 'Heavy Cannons', sh_sails: 'New Sails', sh_net: 'Salvage Net', sh_figurehead: 'Figurehead', sh_swim: 'Strong Swimmer', sh_repair: 'Shipwright',
   shd_hull: 'A tougher hull', shd_cannon: 'Harder, faster broadsides', shd_sails: 'A faster, nimbler ship', shd_net: 'Salvage from further off',
@@ -176,8 +173,8 @@ const en: S = {
   current: 'The current pushes you back!', isletFound: 'HIDDEN TREASURE!',
   f_hunter: 'Shark',
   seaTutTitle: 'AT SEA', seaTutOk: 'GOT IT',
-  seaTut_steer_touch: 'Drag on the left to steer. The SAIL lever on the right sets the speed: 1 reefed, 2 half, 3 full sail', seaTut_steer_keys: 'A/D or ←/→: steer  ·  W/S or ↑/↓: sails (reefed, half, full)',
-  seaTut_fire_touch: 'FIRE: the side facing a foe fires; EVADE: dash aside', seaTut_fire_keys: 'J or Space: the side facing a foe fires; K: dash aside',
+  seaTut_steer_touch: 'Drag on the left to steer. The sail lever on the right sets the speed: 1 reefed, 2 half, 3 full sail', seaTut_steer_keys: 'A/D or ←/→: steer  ·  W/S or ↑/↓: sails (reefed, half, full)',
+  seaTut_fire_touch: 'Crosshair button: the side facing a foe fires; curved arrow: dash aside', seaTut_fire_keys: 'J or Space: the side facing a foe fires; K: dash aside',
   seaTut_loot: 'Sail over barrels, crates and bottles to salvage them; keep out of the red warnings!',
 };
 

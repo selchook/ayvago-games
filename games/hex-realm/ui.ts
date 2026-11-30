@@ -3,7 +3,7 @@
 // rings, the touch action buttons with icons and cooldown rings, the boss bar and the banners.
 // Every always-visible readout sits in a core HUD chip.
 import Phaser from 'phaser';
-import { txt, t, hudChip, HudChip, labelAt, labelTexture, fitWidth, shadeColor, glyphAtlas, type LabelStyle } from '@core';
+import { txt, t, hudChip, HudChip, labelAt, labelTexture, fitWidth, shadeColor, glyphAtlas, TouchFace, type LabelStyle, type TouchIcon } from '@core';
 import { icon } from './art';
 import { FOE, POWER_IDS, POWER_COLOR, BOSS_KINDS, MINIBOSS_KINDS, PLACE_IDS } from './defs';
 
@@ -254,9 +254,10 @@ export class BossBar {
 export interface ActionButton {
   x: number; y: number; r: number;
   root: Phaser.GameObjects.Container;
+  /** The house face (src/core/touch-button.ts): a symbol or the game's own art on a solid disc. */
+  face: TouchFace;
+  /** Rings round the face (charge, cooldown, readiness), drawn at full strength over it. */
   g: Phaser.GameObjects.Graphics;
-  label: Phaser.GameObjects.Text;
-  icon: Phaser.GameObjects.Image | null;
   badge: Phaser.GameObjects.Text | null;
   down: boolean;
   pressed: boolean;
@@ -264,32 +265,35 @@ export interface ActionButton {
 }
 
 /**
- * A round action button drawn by the game (the core's A/B circles do the hit testing for ATTACK and DODGE).
- * `own` gives it its own touch zone: the battle reads `pressed` each frame; a menu button (the map's
- * HERO and MAP) passes `onTap`, called when a press is released on the button.
+ * A round action button in the house style: a symbol (`icon`, a house TouchIcon) or the game's
+ * own art (`texture`: a skill, the potion, the hero) on a solid disc, no word. The core's A/B
+ * circles do the hit testing for ATTACK and DODGE; `own` gives a button its own touch zone: the
+ * battle reads `pressed` each frame; a map button (HERO, MAP) passes `onTap`, called when a press
+ * is released on the button.
  */
-export function actionButton(scene: Phaser.Scene, x: number, y: number, r: number, label: string, own: boolean, o: { badge?: boolean; size?: number; icon?: string; onTap?: () => void } = {}): ActionButton {
+export function actionButton(scene: Phaser.Scene, x: number, y: number, r: number, own: boolean, o: { icon?: TouchIcon; texture?: string; color?: number; badge?: boolean; onTap?: () => void } = {}): ActionButton {
   const root = scene.add.container(x, y).setScrollFactor(0).setDepth(9520);
+  const face = new TouchFace(scene, 0, 0, { icon: o.icon, texture: o.texture, color: o.color, radius: r });
   const g = scene.add.graphics();
-  const ic = o.icon ? scene.add.image(0, label ? -r * 0.18 : 0, o.icon).setDisplaySize(r * (label ? 1.05 : 1.4), r * (label ? 1.05 : 1.4)) : null;
-  const lab = txt(scene, 0, ic ? r * 0.5 : 0, label, { title: true, size: o.size ?? 20, strokeThickness: 4 });
-  if (lab.width > r * 1.8) lab.setScale((r * 1.8) / lab.width);
-  root.add(ic ? [g, ic, lab] : [g, lab]);
+  root.add([face.root, g]);
   let badge: Phaser.GameObjects.Text | null = null;
   if (o.badge) {
-    badge = txt(scene, r * 0.72, -r * 0.72, '', { title: true, size: 22, color: '#1a0c08', strokeThickness: 0, shadow: false });
-    root.add(badge);
+    // the count on a small parchment disc at the top right
+    const bg = scene.add.circle(0, 0, 17, 0xfff2cc, 1).setStrokeStyle(3, 0x1a0c08, 0.9);
+    badge = txt(scene, 0, 0, '', { title: true, size: 22, color: '#1a0c08', strokeThickness: 0, shadow: false });
+    root.add(scene.add.container(r * 0.72, -r * 0.72, [bg, badge]));
   }
-  const b: ActionButton = { x, y, r, root, g, label: lab, icon: ic, badge, down: false, pressed: false, zone: null };
+  const b: ActionButton = { x, y, r, root, face, g, badge, down: false, pressed: false, zone: null };
   if (own) {
     const zone = b.zone = scene.add.zone(x, y, r * 2.3, r * 2.3).setScrollFactor(0).setDepth(9519).setInteractive(new Phaser.Geom.Circle(r * 1.15, r * 1.15, r * 1.15), Phaser.Geom.Circle.Contains);
-    zone.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.pressed = true; });
+    zone.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => { ev?.stopPropagation?.(); b.down = true; b.pressed = true; if (o.onTap) face.setHeld(true); });
     zone.on('pointerup', () => {
       const tap = b.down;
       b.down = false;
+      if (o.onTap) face.setHeld(false);
       if (tap && o.onTap) { scene.tweens.add({ targets: root, scale: { from: 0.9, to: 1 }, duration: 160, ease: 'Back.easeOut' }); o.onTap(); }
     });
-    zone.on('pointerout', () => { b.down = false; });
+    zone.on('pointerout', () => { b.down = false; if (o.onTap) face.setHeld(false); });
   }
   return b;
 }
@@ -302,22 +306,15 @@ export function showButton(b: ActionButton, on: boolean): void {
   b.down = false; b.pressed = false;
 }
 
-/** Relabels a button (FIRE at sea, ATTACK ashore). */
-export function relabel(b: ActionButton, label: string): void {
-  if (b.label.text === label) return;
-  b.label.setText(label).setScale(1);
-  if (b.label.width > b.r * 1.8) b.label.setScale((b.r * 1.8) / b.label.width);
-}
-
-/** Draws a button: its colour, pressed state, an optional ring (0–1 per segment) and readiness. */
-export function drawButton(b: ActionButton, color: number, o: { held?: boolean; ring?: number[]; ready?: boolean; dim?: boolean; time?: number } = {}): void {
+/**
+ * Draws a button's state: held (solid, a little smaller), dim (cannot be used now), an optional
+ * ring (0–1 per segment), readiness (a pulsing gold halo) and, when given, a new face colour.
+ */
+export function drawButton(b: ActionButton, o: { color?: number; held?: boolean; ring?: number[]; ready?: boolean; dim?: boolean; time?: number } = {}): void {
+  if (o.color !== undefined) b.face.setColor(o.color);
+  b.face.setHeld(!!o.held).setAvailable(!o.dim);
   const g = b.g.clear();
   const r = b.r;
-  const a = o.dim ? 0.28 : o.held ? 0.85 : 0.55;
-  g.fillStyle(0x000000, 0.25).fillCircle(0, 5, r);
-  g.fillStyle(color, a).fillCircle(0, 0, r);
-  g.fillStyle(0xffffff, o.dim ? 0.04 : 0.14).fillCircle(0, -r * 0.3, r * 0.62);
-  g.lineStyle(4, 0xffffff, o.dim ? 0.25 : 0.65).strokeCircle(0, 0, r);
   if (o.ring?.length) {
     const n = o.ring.length, gap = n > 1 ? 0.18 : 0;
     for (let i = 0; i < n; i++) {
@@ -334,9 +331,7 @@ export function drawButton(b: ActionButton, color: number, o: { held?: boolean; 
     const k = 0.5 + Math.sin((o.time ?? 0) * 8) * 0.5;
     g.lineStyle(4, 0xffd23f, 0.4 + k * 0.5).strokeCircle(0, 0, r + 17 + k * 3);
   }
-  b.label.setAlpha(o.dim ? 0.55 : 1);
-  b.icon?.setAlpha(o.dim ? 0.5 : 1);
-  if (b.badge) b.badge.setAlpha(o.dim ? 0.6 : 1);
+  b.badge?.parentContainer?.setAlpha(o.dim ? 0.6 : 1);
 }
 
 // ------------------------------------------------------------------ banners

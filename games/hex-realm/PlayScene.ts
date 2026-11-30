@@ -16,7 +16,7 @@ import Phaser from 'phaser';
 import { isLandscape,
   ArcadeScene, Controls, t, isEasy, hudChip, HudChip, shake, flash, playMusic, storage,
   HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, themeCard, overlayHeadingStyle, labelAt, fitWidth, Para, FmtLine, GlyphText, KitButton,
-  labelTexture, bakePara, bakeFmt, glyphAtlas, showKeyHelp, type LabelStyle, type KeyHelpHint,
+  labelTexture, bakePara, bakeFmt, glyphAtlas, showKeyHelp, TOUCH_COLORS, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import type { World3D, THREE } from '@core/three';
 import { Battle, NO_INPUT, type Input, type BattleEvent } from './battle';
@@ -64,7 +64,7 @@ const KEYS_BOTTOM = 92;
 interface Layout {
   bottomY: number;
   btn: Record<'a' | 'b' | 's1' | 's2' | 'pot' | 'hero' | 'map', [number, number]>;
-  r: { a: number; b: number; s: number; pot: number; hero: number; map: number; scale: number; size: number };
+  r: { a: number; b: number; s: number; pot: number; hero: number; map: number; scale: number };
   bannerY: number; tutY: number; placeY: number;
   /** The quest / wave chip's row and the boss bar's. */
   infoY: number; bossY: number;
@@ -74,7 +74,7 @@ interface Layout {
 const LANDSCAPE: Layout = {
   bottomY: 672,
   btn: { a: [1150, 592], b: [984, 642], s1: [1006, 486], s2: [1146, 414], pot: [1226, 296], hero: [1196, 638], map: [1064, 656] },
-  r: { a: 84, b: 62, s: 56, pot: 46, hero: 56, map: 48, scale: 1.15, size: 22 },
+  r: { a: 84, b: 62, s: 56, pot: 46, hero: 56, map: 48, scale: 1.15 },
   bannerY: 236, tutY: 226, placeY: 560,
   infoY: HUD_ROW2_Y + 6, bossY: HUD_ROW_Y,
   skipY: 196,
@@ -82,7 +82,7 @@ const LANDSCAPE: Layout = {
 const PORTRAIT: Layout = {
   bottomY: 1214,
   btn: { a: [598, 1110], b: [446, 1188], s1: [622, 924], s2: [476, 1012], pot: [650, 790], hero: [640, 1180], map: [520, 1194] },
-  r: { a: 78, b: 58, s: 54, pot: 42, hero: 50, map: 44, scale: 1.06, size: 21 },
+  r: { a: 78, b: 58, s: 54, pot: 42, hero: 50, map: 44, scale: 1.06 },
   bannerY: 420, tutY: 360, placeY: 860,
   infoY: HUD_ROW3_Y + 6, bossY: HUD_ROW3_Y + 74,
   skipY: HUD_ROW3_Y + 74,
@@ -303,19 +303,17 @@ export class PlayScene extends ArcadeScene {
         else if (o instanceof Phaser.GameObjects.Text) o.setVisible(false);
       }
       const cls = CLASS[this.camp.s.cls];
-      this.btn.attack = actionButton(this, B.a[0], B.a[1], L.r.a, t('btnAttack'), false, { size: L.r.size });
-      this.btn.dodge = actionButton(this, B.b[0], B.b[1], L.r.b, t('btnDodge'), false, { size: L.r.size - 2 });
-      this.btn.s1 = actionButton(this, B.s1[0], B.s1[1], L.r.s, '', true, { icon: icon('sk-' + cls.skills[0].id) });
-      this.btn.s2 = actionButton(this, B.s2[0], B.s2[1], L.r.s, '', true, { icon: icon('sk-' + cls.skills[1].id) });
-      this.btn.pot = actionButton(this, B.pot[0], B.pot[1], L.r.pot, '', true, { icon: icon('potion'), badge: true });
+      this.btn.attack = actionButton(this, B.a[0], B.a[1], L.r.a, false, { icon: 'attack' });
+      this.btn.dodge = actionButton(this, B.b[0], B.b[1], L.r.b, false, { icon: 'dodge' });
+      this.btn.s1 = actionButton(this, B.s1[0], B.s1[1], L.r.s, true, { texture: icon('sk-' + cls.skills[0].id), color: cls.skills[0].color });
+      this.btn.s2 = actionButton(this, B.s2[0], B.s2[1], L.r.s, true, { texture: icon('sk-' + cls.skills[1].id), color: cls.skills[1].color });
+      this.btn.pot = actionButton(this, B.pot[0], B.pot[1], L.r.pot, true, { texture: icon('potion'), color: 0xc83a4a, badge: true });
     }
     // map buttons (touch and mouse): the hero screen and the world map. 1.2.1: they open their
     // screens on a tap (before, their zones only set a `pressed` flag that nothing read), wear a
     // disc like the battle's buttons and name what they open under the mouse
-    this.btn.hero = actionButton(this, B.hero[0], B.hero[1], L.r.hero, t('btnHero'), true, { icon: icon('hero'), size: 14, onTap: () => this.openHero() });
-    this.btn.map = actionButton(this, B.map[0], B.map[1], L.r.map, t('btnMap'), true, { icon: icon('map'), size: 14, onTap: () => this.openMapScreen() });
-    drawButton(this.btn.hero, 0x2c4a9a);
-    drawButton(this.btn.map, 0x7a5a2a);
+    this.btn.hero = actionButton(this, B.hero[0], B.hero[1], L.r.hero, true, { texture: icon('hero'), color: 0x2c4a9a, onTap: () => this.openHero() });
+    this.btn.map = actionButton(this, B.map[0], B.map[1], L.r.map, true, { icon: 'map', onTap: () => this.openMapScreen() });
     if (!this.controls.touchUi) { this.tooltip(this.btn.hero, 'tipHero'); this.tooltip(this.btn.map, 'tipMap'); }
     this.heroDot = this.add.circle(40, -40, 11, 0xff3a3a).setStrokeStyle(3, 0xfff2cc).setVisible(false);
     this.btn.hero.root.add(this.heroDot);
@@ -601,8 +599,8 @@ export class PlayScene extends ArcadeScene {
   /** The skill buttons' icons follow the class. */
   private relabelSkills(): void {
     const cls = CLASS[this.camp.s.cls];
-    if (this.btn.s1?.icon) this.btn.s1.icon.setTexture(icon('sk-' + cls.skills[0].id));
-    if (this.btn.s2?.icon) this.btn.s2.icon.setTexture(icon('sk-' + cls.skills[1].id));
+    this.btn.s1?.face.setTexture(icon('sk-' + cls.skills[0].id)).setColor(cls.skills[0].color);
+    this.btn.s2?.face.setTexture(icon('sk-' + cls.skills[1].id)).setColor(cls.skills[1].color);
     this.skillChips.forEach((chip, i) => { const img = chip.getData('icon') as Phaser.GameObjects.Image | undefined; img?.setTexture(icon('sk-' + cls.skills[i].id)).setDisplaySize(40, 40); });
   }
 
@@ -680,11 +678,11 @@ export class PlayScene extends ArcadeScene {
     const ring = (k: 0 | 1) => [Math.max(0, 1 - h.skillCd[k] / (cls.skills[k].cd * (1 - b.st.cdr)))];
     // the heavy finisher's charge fills a ring round ATTACK (gold and pulsing when it is ready)
     const charge = h.state === 'charge' ? Math.min(1, h.chargeT / (CHARGE_T * (b.has('quick') ? 0.5 : 1))) : 0;
-    if (this.btn.attack) drawButton(this.btn.attack, h.state === 'charge' ? 0xe0702a : 0xc8463a, { held: this.controls.a || h.state === 'charge', ring: charge > 0 ? [charge] : undefined, ready: h.charged, time: this.elapsed });
-    if (this.btn.dodge) drawButton(this.btn.dodge, 0x3a7ab8, { held: this.controls.b, ring: [Math.max(0, 1 - h.dodgeCd / 1.17)], dim: h.dodgeCd > 0 });
-    if (this.btn.s1) drawButton(this.btn.s1, cls.skills[0].color, { ring: ring(0), ready: h.skillCd[0] <= 0, dim: h.skillCd[0] > 0, time: this.elapsed, held: this.btn.s1.down });
-    if (this.btn.s2) drawButton(this.btn.s2, cls.skills[1].color, { ring: ring(1), ready: h.skillCd[1] <= 0, dim: h.skillCd[1] > 0, time: this.elapsed, held: this.btn.s2.down });
-    if (this.btn.pot) drawButton(this.btn.pot, 0xc83a4a, { dim: h.potions <= 0, held: this.btn.pot.down });
+    if (this.btn.attack) drawButton(this.btn.attack, { color: h.state === 'charge' ? 0xe0702a : TOUCH_COLORS.attack, held: this.controls.a || h.state === 'charge', ring: charge > 0 ? [charge] : undefined, ready: h.charged, time: this.elapsed });
+    if (this.btn.dodge) drawButton(this.btn.dodge, { held: this.controls.b, ring: [Math.max(0, 1 - h.dodgeCd / 1.17)], dim: h.dodgeCd > 0 });
+    if (this.btn.s1) drawButton(this.btn.s1, { ring: ring(0), ready: h.skillCd[0] <= 0, dim: h.skillCd[0] > 0, time: this.elapsed, held: this.btn.s1.down });
+    if (this.btn.s2) drawButton(this.btn.s2, { ring: ring(1), ready: h.skillCd[1] <= 0, dim: h.skillCd[1] > 0, time: this.elapsed, held: this.btn.s2.down });
+    if (this.btn.pot) drawButton(this.btn.pot, { dim: h.potions <= 0, held: this.btn.pot.down });
     this.skillChips.forEach((chip, i) => {
       const g = chip.getData('ring') as Phaser.GameObjects.Graphics;
       const k = ring(i as 0 | 1)[0];

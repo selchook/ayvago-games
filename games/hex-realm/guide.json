@@ -27,8 +27,8 @@
       "tr": "Harita: oklar ya da WASD yürütür, Enter içeri girer, + / - yakınlaştırır, M harita, I kahraman. Savaş: WASD ya da oklar hareket ettirir, J ya da Boşluk saldırır (ağır bitiriş için J'yi basılı tut), K ya da Shift yuvarlar, L ve U yetenek, E ya da Q iksir."
     },
     "touch": {
-      "en": "Map: tap a hex to walk, drag to look around, pinch to zoom. Battle: drag on the left to move; ATTACK, ROLL, two skills and POTION are on the right.",
-      "tr": "Harita: yürümek için altıgene dokun, bakınmak için sürükle, yakınlaştırmak için iki parmağını aç. Savaş: solda sürükleyerek yürü; SALDIR, KAÇIŞ, iki yetenek ve İKSİR sağda."
+      "en": "Map: tap a hex to walk, drag to look around, pinch to zoom. Battle: drag on the left to move; the sword (attack), the curved arrow (roll), two skills and the potion are on the right.",
+      "tr": "Harita: yürümek için altıgene dokun, bakınmak için sürükle, yakınlaştırmak için iki parmağını aç. Savaş: solda sürükleyerek yürü; kılıç (saldırı), kıvrık ok (kaçış), iki yetenek ve iksir sağda."
     },
     "mouse": {
       "en": "The mouse walks, drags and zooms the map and handles the village and hero screens; fights are played on the keyboard.",

@@ -9,8 +9,8 @@
     "en": "Cute monsters have escaped from a space station's containment lab! Pick one of four mechs at the start of every run: Mike's rapid twin blaster, Leela's piercing charge beam, Stan's spread shot or George's plasma lobber. Walk room by room, stun the monsters, drag them on the tractor beam and drop them into a pod's glowing ring. Hopping frogs, bunnies that leap over quick shots, runners, birbs that spook the others, fish that split in two, ninjas that vanish, spiky cactoros, punching yetis and orcs, aliens that lob orbs and mushroom kings that puff spore clouds; the ones left loose eat snacks and evolve. Laser gates, sweeping turrets, locked doors, conveyor belts, ice and teleporters. Twenty levels in four sectors, each ending with a giant boss. Powers, hangar upgrades and paints unlocked with stars. Easy or Normal."
   },
   "howTo": {
-    "tr": "Klavye: WASD/oklar yürü, Shift koş, Boşluk ateş (basılı tut: robotun dolu atışı), E çek/bırak, Q güç. Dokunmatik: solda çubuk; sağda ŞOK, ÇEK, GÜÇ ve basılı tutulan KOŞ.",
-    "en": "Keyboard: WASD/arrows walk, Shift sprint, Space fire (hold for your mech's charged shot), E tow/drop, Q power. Touch: the stick on the left; STUN, TOW, POWER and the held DASH on the right."
+    "tr": "Klavye: WASD/oklar yürü, Shift koş, Boşluk ateş (basılı tut: robotun dolu atışı), E çek/bırak, Q güç. Dokunmatik: solda çubuk; sağda şok, çekme, güç ve basılı tutulan koşu düğmeleri.",
+    "en": "Keyboard: WASD/arrows walk, Shift sprint, Space fire (hold for your mech's charged shot), E tow/drop, Q power. Touch: the stick on the left; the stun, tow, power and held dash buttons on the right."
   },
   "genres": [
     "action",
@@ -22,7 +22,7 @@
     "keyboard",
     "gamepad"
   ],
-  "version": "1.1.1",
+  "version": "1.1.2",
   "credits": [
     "3D models: Quaternius Ultimate Modular Sci-Fi, Animated Mech Pack, Ultimate Monsters (CC0) — quaternius.com",
     "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Sci-fi Sounds (CC0) — kenney.nl",
