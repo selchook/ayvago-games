@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { launch, loadAudio, loadSfx, type GameMeta } from '@core';
+import { launch, loadAudio, loadSfx, isLandscape, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene, lastRunTokens, prebakePlay } from './PlayScene';
 import { ShopScene, prebakeShop, prebakeFork } from './shop';
@@ -117,7 +117,8 @@ launch({
         scene.scene.pause();
         scene.scene.launch('Shop', { from: scene.scene.key });
       };
-      const { refresh } = shopButton(scene, x, y + 6, open, () => loadMeta().tokens);
+      // (landscape: a little higher, clear of the how-to card under it)
+      const { refresh } = shopButton(scene, x, y + (isLandscape() ? -6 : 6), open, () => loadMeta().tokens);
       scene.events.on('shop-closed', refresh);
       scene.input.keyboard?.on('keydown-M', open);
       scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('shop-closed', refresh));

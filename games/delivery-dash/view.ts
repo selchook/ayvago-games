@@ -9,6 +9,12 @@
 // needs (keepPrograms).
 import Phaser from 'phaser';
 import { World3D, THREE, model, modelClips } from '@core/three';
+import { isLandscape } from '@core';
+/**
+ * The game is adaptive and the vertical field stays, so landscape sees much wider: there the
+ * chase camera comes a little closer (this share of the portrait distance and height).
+ */
+const CAM_LAND = 0.88;
 import { S, LEVEL_H, LANE, WALK, HEADING, DX, DZ, opp, clamp, lerp, wrapAngle, Rng, SHOP_COLOR, VIP_COLOR, PAINTS, vehicle, type VehicleId } from './defs';
 import { TILE, fitTurns, turnsFor } from './tiles';
 import { cx, cz, BUMP_H, BUMP_HALF, type Town, type Bay, type Lot } from './town';
@@ -784,8 +790,9 @@ export class View {
     const sp = clamp(sim.v, 0, 22);
     const yaw = this.camYaw;
     const bx = Math.sin(yaw), bz = Math.cos(yaw);
-    let dist = (this.menu ? 16 : 9.2) + sp * 0.2;
-    let h = (this.menu ? 19 : 11.2) + sp * 0.1;
+    const ck = !this.menu && isLandscape() ? CAM_LAND : 1;
+    let dist = ((this.menu ? 16 : 9.2) + sp * 0.2) * ck;
+    let h = ((this.menu ? 19 : 11.2) + sp * 0.1) * ck;
     const y0 = sim.y + 1.1;
     look.set(sim.x + Math.sin(sim.h) * (3 + sp * 0.25), sim.y + 0.6, sim.z + Math.cos(sim.h) * (3 + sp * 0.25));
     // a delivery: the camera turns towards the door and steps back a little

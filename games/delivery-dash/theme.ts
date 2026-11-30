@@ -7,7 +7,7 @@
 // Bungee is all capitals (its lower-case letters are capitals too, a lower-case i without a dot),
 // so every text set in it here is upper-cased the Turkish way (`upper`).
 import Phaser from 'phaser';
-import { t, txt, upper, SkinButton, shadeColor, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, upper, SkinButton, shadeColor, isLandscape, STEERING_PIECES, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { BUNGEE } from '@core/fonts/bungee';
 import { loadMeta } from './meta';
 import { shift } from './shifts';
@@ -15,8 +15,13 @@ import { shift } from './shifts';
 /** The shift's stars card (PlayScene.finish). */
 export const STARS_W = 620, STARS_H = 470;
 /** The town map button at the top of the menu. */
-const MAP_W = 470, MAP_H = 80;
-export const MAP_Y = 88;
+/**
+ * The town map button: at the top over the logo in portrait; in landscape the logo needs the top,
+ * so the button sits on the bottom row between the sound button and the Ayvago logo, a little lower.
+ */
+const MAP = () => (isLandscape()
+  ? { x: 302, y: -62, w: 360, h: 66, size: 24, labelY: -10, subY: 17, subSize: 15 }
+  : { x: 0, y: 88, w: 470, h: 80, size: 30, labelY: -11, subY: 22, subSize: 18 });
 
 export const ORANGE = 0xff8a1a, KRAFT = 0xb98552, INK = '#3a2410';
 const YELLOW = 0xffd23f;
@@ -328,7 +333,7 @@ export const DELIVERY_THEME: MenuTheme = {
   },
   skin: cardboardPainter,
   // the map button and the steering switch (touch screens) in the same skin
-  pieces: [{ kind: 'button', w: MAP_W, h: MAP_H }, ...STEERING_PIECES],
+  get pieces() { return [{ kind: 'button' as const, w: MAP().w, h: MAP().h }, ...STEERING_PIECES]; },
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: ROAD_BORDER, notes: shippingLabel, vignette: 0.5, dim: 0.38 },
   overlays: { lose: '#d2421e', titles: ['rushOver', 'timeUp'] },
@@ -337,14 +342,17 @@ export const DELIVERY_THEME: MenuTheme = {
 
 /** The town map button at the top (M on the keyboard): the shift or Endless Rush, "tap for the map" under it. */
 export function mapButton(scene: Phaser.Scene, open: () => void): { refresh: () => void; button: SkinButton } {
-  const btn = new SkinButton(scene, scene.scale.width / 2, MAP_Y, '', open, { width: MAP_W, height: MAP_H, size: 30 });
-  const sub = txt(scene, 0, 22, '', { size: 18, color: '#fff4e0', strokeThickness: 4, shadow: false });
+  const M = MAP(), land = isLandscape();
+  const { width, height } = scene.scale;
+  const btn = new SkinButton(scene, land ? M.x : width / 2, land ? height + M.y : M.y, '', open, { width: M.w, height: M.h, size: M.size });
+  const sub = txt(scene, 0, M.subY, '', { size: M.subSize, color: '#fff4e0', strokeThickness: 4, shadow: false });
   btn.add(sub);
   const refresh = () => {
     const m = loadMeta();
-    btn.setText(upper(m.mode === 'rush' ? t('menuRush') : t('menuShift', { n: m.shift, d: t('d' + shift(m.shift).district) }))).fitLabel(MAP_W - 90);
-    btn.setLabelY(-11);
+    btn.setText(upper(m.mode === 'rush' ? t('menuRush') : t('menuShift', { n: m.shift, d: t('d' + shift(m.shift).district) }))).fitLabel(M.w - (land ? 60 : 90));
+    btn.setLabelY(M.labelY);
     sub.setText(t('menuSub'));
+    if (sub.width > M.w - 30) sub.setScale((M.w - 30) / sub.width);
   };
   refresh();
   scene.time.delayedCall(1700, () => scene.tweens.add({ targets: btn, scale: { from: 1, to: 1.03 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));

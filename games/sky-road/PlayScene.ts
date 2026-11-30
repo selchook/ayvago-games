@@ -1,4 +1,4 @@
-import { Phaser, ArcadeScene, Controls, CarSteering, shake, flash, t, rng, showKeyHelp, type KeyHelpHint } from '@core';
+import { Phaser, ArcadeScene, Controls, CarSteering, shake, flash, t, rng, showKeyHelp, isLandscape, type KeyHelpHint } from '@core';
 import { pop, S_LEVEL, S_COIN, S_HEART, COIN_POP, HEART_POP } from './callouts';
 import { World3D, THREE, model, grounded } from '@core/three';
 
@@ -26,6 +26,14 @@ const STEER_SLOW = 0.85;
 const TILT_LOCK = 26;
 /** Seconds the keys and arrows take to full lock: shorter than a racing game's, for lane changes. */
 const STEER_RAMP = 0.12;
+/**
+ * The chase camera: height and distance behind the car. The game is adaptive and the vertical
+ * field stays, so landscape sees much wider; there the camera comes a little closer (CAM_LAND of
+ * the distance) so the car stays readable.
+ */
+const CAM_H = 3.4;
+const CAM_BACK = 5.6;
+const CAM_LAND = 0.84;
 
 type ObjKind = 'coin' | 'crate' | 'spikes' | 'heart';
 
@@ -81,6 +89,8 @@ export class PlayScene extends ArcadeScene {
   private keyHint: KeyHelpHint | null = null;
   /** Sideways speed at full lock (exposed for tests). */
   steerSpeed = STEER_SPEED;
+  /** The camera's distance factor: 1 in portrait, CAM_LAND in landscape. */
+  private camK = 1;
 
   createGame(): void {
     this.rows = new Map();
@@ -100,6 +110,7 @@ export class PlayScene extends ArcadeScene {
     this.respawnAt = 0;
     this.upWasDown = false;
     this.steerSpeed = STEER_SPEED;
+    this.camK = isLandscape() ? CAM_LAND : 1;
 
     this.world = new World3D(this, { fov: 62, background: 0x8fd3ff, fog: { color: 0xbfe6ff, near: 26, far: 70 } });
     this.world.addLights({ sky: 0xeaf6ff, ground: 0x8a7a64, ambient: 1.7, intensity: 2.4, dir: [-0.6, 1, 0.35], extent: 16 });
@@ -314,7 +325,8 @@ export class PlayScene extends ArcadeScene {
       this.level = lvl;
       this.hud.setLevel(lvl);
       this.sfx('level', { exact: true });
-      pop(this, this.scale.width / 2, 260, t('levelUp'), S_LEVEL);
+      // in the sky band above the road: a fifth down in portrait, a little higher in landscape
+      pop(this, this.scale.width / 2, Math.round(this.scale.height * (isLandscape() ? 0.28 : 0.2)), t('levelUp'), S_LEVEL);
     }
 
     // steering
@@ -480,7 +492,8 @@ export class PlayScene extends ArcadeScene {
 
   private placeCamera(dt: number): void {
     const cam = this.world.camera;
-    const want = new THREE.Vector3(this.x * 0.55, 3.4 + Math.max(0, this.y) * 0.35, this.z + 5.6);
+    const k = this.camK;
+    const want = new THREE.Vector3(this.x * 0.55, CAM_H * k + Math.max(0, this.y) * 0.35, this.z + CAM_BACK * k);
     cam.position.lerp(want, Math.min(1, dt * 6));
     cam.lookAt(this.x * 0.7, 0.4 + Math.max(0, this.y) * 0.3, this.z - 7);
     const fov = 60 + (this.speed - 11) * 0.55;

@@ -98,8 +98,8 @@
         "tr": "Telefonda oynanır mı?"
       },
       "a": {
-        "en": "Yes, held sideways. Tilt steering uses the motion sensor; on phones that ask for permission the game shows a TURN TILT ON button first.",
-        "tr": "Evet, telefonu yan tutarak. Eğimle sürüş hareket sensörünü kullanır; izin isteyen telefonlarda oyun önce EĞİMİ AÇ düğmesini gösterir."
+        "en": "Yes, held upright: on a phone the whole arena stands on the tall screen (tablets and computers show it in landscape). Tilt steering uses the motion sensor; on phones that ask for permission the game shows a TURN TILT ON button first.",
+        "tr": "Evet, telefonu dik tutarak: telefonda pistin tamamı uzun ekrana sığar (tablet ve bilgisayarda yatay ekranda açılır). Eğimle sürüş hareket sensörünü kullanır; izin isteyen telefonlarda oyun önce EĞİMİ AÇ düğmesini gösterir."
       }
     }
   ]

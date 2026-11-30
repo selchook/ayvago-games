@@ -1,4 +1,4 @@
-import { Phaser, ArcadeScene, Controls, CarSteering, RAMP_TIME, shake, flash, t, loc, storage, labelAt, fitWidth, Para, type LabelStyle, isEasy, hudChip, HudChip, HUD_MARGIN, iconButton, tilt, showKeyHelp, keyHelpDue, type CarPadButton, type KeyHelpHint } from '@core';
+import { Phaser, ArcadeScene, Controls, CarSteering, RAMP_TIME, shake, flash, t, loc, storage, labelAt, fitWidth, Para, type LabelStyle, isEasy, hudChip, HudChip, HUD_MARGIN, iconButton, tilt, showKeyHelp, isLandscape, keyHelpDue, type CarPadButton, type KeyHelpHint } from '@core';
 import { World3D, THREE, model, grounded } from '@core/three';
 import { LAYOUTS, Track } from './tracks';
 import { buildArena, type Arena } from './scenery';
@@ -55,15 +55,31 @@ const TUNING = {
 };
 type Tuning = typeof TUNING.normal;
 const FOV = 38;
+/**
+ * The overview camera. The game is adaptive: landscape looks across the arena's long side (x);
+ * portrait turns the camera a quarter round so the long side runs up the tall screen. The same
+ * lens on a narrow screen needs about twice the distance for the arena's short side to fill the
+ * width (the arena shows at the same scale), so the fog moves back with it. `camVec` turns a
+ * landscape offset (the intro's flight) the same way.
+ */
 const CAM_POS = new THREE.Vector3(0, 47, 30.5);
 const CAM_LOOK = new THREE.Vector3(0, 0, 1.6);
+// (the look point sits toward the near end, so the arena rides up clear of the touch pad)
+const CAM_POS_PORTRAIT = new THREE.Vector3(-70, 98, 0);
+const CAM_LOOK_PORTRAIT = new THREE.Vector3(-11.5, 0, 0);
+const FOG = { near: 70, far: 150 };
+const FOG_PORTRAIT = { near: 130, far: 220 };
+const camVec = (v: THREE.Vector3, portrait: boolean) => (portrait ? new THREE.Vector3(-v.z, v.y, v.x) : v.clone());
 const PLAYER_COLOR = 0x2f7dff;
-/** The right-thumb pedals and NITRO on touch screens (the steering is the core CarPad's). */
-const GAS = { x: 1180, y: 566, w: 150, h: 220 };
-const BRAKE = { x: 1018, y: 610, w: 132, h: 132 };
-const NITRO = { x: 1018, y: 448, r: 64 };
-/** Where the first-race hint about the pedals sits. */
-const PEDALS_HINT = { x: 1050, y: NITRO.y - NITRO.r - 6 };
+/**
+ * The right-thumb pedals and NITRO on touch screens (the steering is the core CarPad's), placed
+ * from the bottom-right corner: GAS in the corner, BRAKE left of it, NITRO over BRAKE. Portrait
+ * packs them a little tighter on the narrow screen.
+ */
+const PEDALS = {
+  landscape: { gas: { dx: 100, dy: 154, w: 150, h: 220 }, brake: { dx: 262, dy: 110, w: 132, h: 132 }, nitro: { dx: 262, dy: 272, r: 64 } },
+  portrait: { gas: { dx: 90, dy: 150, w: 136, h: 210 }, brake: { dx: 230, dy: 110, w: 120, h: 124 }, nitro: { dx: 230, dy: 262, r: 58 } },
+};
 /** Storage key: the controls hint has been shown once (first race only). */
 const HINT_KEY = 'mud-rally:controlsHint';
 /** Storage key: the chosen camera view ('classic' or 'cockpit'). */
@@ -71,12 +87,17 @@ const CAM_KEY = 'mud-rally:camera';
 /** Storage key: the camera button's hint has been shown once. */
 const CAM_HINT_KEY = 'mud-rally:cameraHint';
 /** The camera button: a round glass button under the pause button. */
-const CAM_BTN = { x: 1228, y: 140 };
+const CAM_BTN = { dx: 52, y: 140 };
 /** Seconds of the blend between the two views. */
 const VIEW_BLEND = 0.3;
-/** In-car view: where the "this way" and "rival" chips sit on the screen edges. */
-const DIR_Y = 236;
-const RIVAL_Y = 316;
+/** In-car view: where the "this way" and "rival" chips sit on the screen edges (portrait: under the mirror). */
+const DIR_Y = { landscape: 236, portrait: 296 };
+const RIVAL_Y = { landscape: 316, portrait: 376 };
+/**
+ * The banners and shouts (y of the banner's title, its line, a shout). Portrait: the race card in
+ * the windscreen just under the mirror, the shouts in their own band lower down, above the dash.
+ */
+const BANNER_Y = { landscape: [250, 320, 300], portrait: [360, 425, 540] };
 type View = 'classic' | 'cockpit';
 const RIVALS: { model: TruckModel; color: number; name: string }[] = [
   { model: 'pickup', color: 0xe8402f, name: 'driverRed' },
@@ -165,6 +186,16 @@ export class PlayScene extends ArcadeScene {
   /** The steering shown on the 3D wheel. */
   private wheelVis = 0;
   private mudAcc = 0;
+  /** Portrait (phones): the overview camera turned a quarter round, the portrait dash. */
+  private portrait = false;
+  private camPos = CAM_POS;
+  private camLook = CAM_LOOK;
+  /** Where the first-race hint about the pedals sits (over NITRO). */
+  private pedalsHint = { x: 0, y: 0 };
+  /** The race card (title and track name) while it shows. */
+  private bannerObjs: Phaser.GameObjects.Image[] = [];
+  /** When the first-race hint has faded out (seconds of play). */
+  private hintGone = 0;
 
   createGame(): void {
     this.trucks = [];
@@ -179,6 +210,8 @@ export class PlayScene extends ArcadeScene {
     this.aiDelay = new Map();
     this.aiSteer = new Map();
     this.hint = null;
+    this.bannerObjs = [];
+    this.hintGone = 0;
     // the first-race hints stay out from under the pause and result overlays
     const hideHints = () => { this.hint?.setVisible(false); this.camHint?.setVisible(false); };
     const showHints = () => { this.hint?.setVisible(true); this.camHint?.setVisible(true); };
@@ -216,16 +249,26 @@ export class PlayScene extends ArcadeScene {
     this.dirSide = 1;
     this.wheelVis = 0;
     this.mudAcc = 0;
+    this.portrait = !isLandscape();
+    this.camPos = this.portrait ? CAM_POS_PORTRAIT : CAM_POS;
+    this.camLook = this.portrait ? CAM_LOOK_PORTRAIT : CAM_LOOK;
 
-    this.world = new World3D(this, { fov: FOV, background: 0x9fd0ff, fog: { color: 0xb9dcf5, near: 70, far: 150 } });
+    this.world = new World3D(this, { fov: FOV, background: 0x9fd0ff, fog: { color: 0xb9dcf5, ...(this.portrait ? FOG_PORTRAIT : FOG) } });
     const sun = this.world.addLights({ sky: 0xeaf6ff, ground: 0x8a6a4a, ambient: 1.55, intensity: 2.5, dir: [-0.45, 1, 0.5], extent: 40 });
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.far = 140;
-    this.world.camera.position.copy(CAM_POS);
-    this.world.camera.lookAt(CAM_LOOK);
+    this.world.camera.position.copy(this.camPos);
+    this.world.camera.lookAt(this.camLook);
     // keys from the core (arrows / WASD, Space / Z / Enter); on touch screens the scene draws its
     // own car controls (steer left / right, GAS, BRAKE, NITRO) instead of the stick
     this.controls = new Controls(this, {});
+    const { width: W, height: H } = this.scale;
+    const P = PEDALS[this.portrait ? 'portrait' : 'landscape'];
+    const GAS = { x: W - P.gas.dx, y: H - P.gas.dy, w: P.gas.w, h: P.gas.h };
+    const BRAKE = { x: W - P.brake.dx, y: H - P.brake.dy, w: P.brake.w, h: P.brake.h };
+    const NITRO = { x: W - P.nitro.dx, y: H - P.nitro.dy, r: P.nitro.r };
+    // (portrait: up in the windscreen band above the dash, clear of the gauges and the pad)
+    this.pedalsHint = this.portrait ? { x: W - 190, y: 740 } : { x: W - 200, y: NITRO.y - NITRO.r - 6 };
     const buttons: CarPadButton[] = [
       { id: 'gas', shape: 'pedal', ...GAS, color: 0x2fae5a, label: t('gas'), labelY: -40, hit: { left: 8, top: 20, right: Infinity, bottom: Infinity } },
       { id: 'brake', shape: 'pedal', ...BRAKE, color: 0xe8402f, label: t('brake'), labelY: -22, hit: { left: 30, top: 16, right: Infinity, bottom: Infinity } },
@@ -250,7 +293,7 @@ export class PlayScene extends ArcadeScene {
     for (const tr of this.trucks) this.world.scene.add(tr.root, tr.blob);
 
     // the in-car view: the cockpit rides with the player's truck; its mirror is drawn first
-    this.cockpit = new Cockpit(PLAYER_COLOR);
+    this.cockpit = new Cockpit(PLAYER_COLOR, this.portrait);
     this.cockpit.onSound = (key, cfg) => this.sfx(key, cfg);
     this.world.scene.add(this.cockpit.rig);
     this.world.onFrame = () => this.cockpit.renderMirror(this.world.renderer, this.world.scene);
@@ -399,8 +442,8 @@ export class PlayScene extends ArcadeScene {
     this.count = 0;
     this.hud.setLevel(this.raceNo);
     this.setCenter('');
-    this.world.camera.position.set(CAM_POS.x - 26, CAM_POS.y - 22, CAM_POS.z + 20);
-    this.world.camera.lookAt(CAM_LOOK);
+    this.world.camera.position.copy(this.camPos).add(camVec(new THREE.Vector3(-26, -22, 20), this.portrait));
+    this.world.camera.lookAt(this.camLook);
     this.banner(t('raceN', { n: this.raceNo }), loc(layout.name));
     if (this.raceNo === 1 && !storage.get<boolean>(HINT_KEY, false)) this.showHint();
     if (this.raceNo === 1 && !storage.get<boolean>(CAM_HINT_KEY, false)) this.showCamHint();
@@ -419,9 +462,9 @@ export class PlayScene extends ArcadeScene {
         .lineStyle(2, 0xffffff, 0.25).strokeRoundedRect(x - w / 2, y - h / 2, w, h, h / 2);
     const pad = this.steering.pad;
     if (pad) {
-      const a = { steer: pad.steerAnchor, pedals: PEDALS_HINT };
+      const a = { steer: pad.steerAnchor, pedals: this.pedalsHint };
       const steer = labelAt(this, a.steer.x, a.steer.y - 34, t('hintSteer'), S_HINT_HEAD);
-      const ped = new Para(this, a.pedals.x, 0, t('hintPedals'), S_HINT_BODY, 400, 0.5, 27);
+      const ped = new Para(this, a.pedals.x, 0, t('hintPedals'), S_HINT_BODY, this.portrait ? 320 : 340, 0.5, 27);
       ped.y = a.pedals.y - 50 - ped.textHeight / 2;
       c.add([pill(a.steer.x, a.steer.y - 34, steer.width + 30, 52), steer, pill(a.pedals.x, a.pedals.y - 50, Math.max(...(ped.list as Phaser.GameObjects.Image[]).map((l) => l.width)) + 36, ped.textHeight + 22), ped]);
       pad.pulse();
@@ -449,8 +492,9 @@ export class PlayScene extends ArcadeScene {
       const widths = groups.map(([keys], i) => keys.reduce<number>((w, k) => w + capW(k) + 6, 0) + 8 + labels[i].width);
       const gap = 44;
       const total = widths.reduce((a, b) => a + b, 0) + gap * (groups.length - 1);
-      c.add(pill(640, y + 2, total + 64, 96));
-      let x = 640 - total / 2;
+      const cx = this.scale.width / 2;
+      c.add(pill(cx, y + 2, total + 64, 96));
+      let x = cx - total / 2;
       groups.forEach(([keys], i) => {
         for (const k of keys) {
           const w = capW(k);
@@ -462,6 +506,9 @@ export class PlayScene extends ArcadeScene {
         c.add(labels[i]);
         x += 8 + labels[i].width + gap;
       });
+      // a narrow (portrait) screen: the whole row shrinks round its centre to fit
+      const k = Math.min(1, (this.scale.width - 40) / (total + 64));
+      if (k < 1) c.setScale(k).setPosition(cx * (1 - k), y * (1 - k));
     }
     c.setAlpha(0);
     this.tweens.add({ targets: c, alpha: 1, duration: 300, delay: 600 });
@@ -472,14 +519,18 @@ export class PlayScene extends ArcadeScene {
     const c = this.hint;
     if (!c) return;
     this.hint = null;
+    this.hintGone = this.elapsed + 1.4;
     storage.set(HINT_KEY, true);
     this.tweens.add({ targets: c, alpha: 0, duration: 400, delay: 900, onComplete: () => c.destroy() });
   }
 
   private banner(title: string, sub: string): void {
     const { width } = this.scale;
-    const a = fitWidth(labelAt(this, width / 2, 250, title, S_BANNER), width - 160).setDepth(7000);
-    const b = fitWidth(labelAt(this, width / 2, 320, sub, S_BANNER_SUB), width - 200).setDepth(7000);
+    this.dropBanner();
+    const [ya, yb] = BANNER_Y[this.portrait ? 'portrait' : 'landscape'];
+    const a = fitWidth(labelAt(this, width / 2, ya, title, S_BANNER), width - 160).setDepth(7000);
+    const b = fitWidth(labelAt(this, width / 2, yb, sub, S_BANNER_SUB), width - 200).setDepth(7000);
+    this.bannerObjs = [a, b];
     for (const [o, d] of [[a, 0], [b, 120]] as const) {
       const sc = o.scale;
       o.setScale(sc * 0.6).setAlpha(0);
@@ -488,9 +539,15 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  /** The race card still showing goes at once (the countdown never draws over it). */
+  private dropBanner(): void {
+    for (const o of this.bannerObjs) { this.tweens.killTweensOf(o); o.destroy(); }
+    this.bannerObjs = [];
+  }
+
   private shout(s: string, style: LabelStyle, hold = 520): void {
     const { width } = this.scale;
-    const o = fitWidth(labelAt(this, width / 2, 300, s, style), width - 120).setDepth(7000);
+    const o = fitWidth(labelAt(this, width / 2, BANNER_Y[this.portrait ? 'portrait' : 'landscape'][2], s, style), width - 120).setDepth(7000);
     const sc = o.scale;
     o.setScale(sc * 1.8).setAlpha(0);
     this.tweens.add({ targets: o, scale: sc, alpha: 1, duration: 220, ease: 'Back.easeOut' });
@@ -513,12 +570,13 @@ export class PlayScene extends ArcadeScene {
 
     if (this.phase === 'intro') {
       const k = Phaser.Math.Easing.Cubic.InOut(Math.min(1, this.phaseT / 1.7));
-      this.world.camera.position.set(CAM_POS.x - 26 * (1 - k), CAM_POS.y - 22 * (1 - k), CAM_POS.z + 20 * (1 - k));
-      this.world.camera.lookAt(CAM_LOOK);
+      this.world.camera.position.copy(this.camPos).add(camVec(new THREE.Vector3(-26, -22, 20), this.portrait).multiplyScalar(1 - k));
+      this.world.camera.lookAt(this.camLook);
       if (this.phaseT >= 1.9) {
         this.phase = 'count';
         this.phaseT = 0;
         this.count = 0;
+        this.dropBanner();
       }
     }
     if (this.phase === 'count') {
@@ -917,7 +975,7 @@ export class PlayScene extends ArcadeScene {
       const p = price(u, lvl);
       if (lvl >= MAX_LEVEL || this.bank < p) {
         this.sfx('nope', { volume: 0.6 });
-        if (lvl < MAX_LEVEL) pop(this, 640, 210, t('noMoney'), popStyle('noMoney'));
+        if (lvl < MAX_LEVEL) pop(this, this.scale.width / 2, this.portrait ? 150 : 210, t('noMoney'), popStyle('noMoney'));
         return false;
       }
       this.bank -= p;
@@ -1149,7 +1207,8 @@ export class PlayScene extends ArcadeScene {
     const cam = this.world.camera;
     this.camShake *= Math.exp(-dt * 7);
     const a = this.camShake;
-    cam.position.set(CAM_POS.x + (Math.random() - 0.5) * a, CAM_POS.y + (Math.random() - 0.5) * a, CAM_POS.z + (Math.random() - 0.5) * a);
+    const cp = this.camPos, cl = this.camLook;
+    cam.position.set(cp.x + (Math.random() - 0.5) * a, cp.y + (Math.random() - 0.5) * a, cp.z + (Math.random() - 0.5) * a);
     // nitro: a short widening of the lens, eased back while the boost lasts
     this.fovKick *= Math.exp(-dt * (this.player.nitroT > 0 ? 1.2 : 4));
     const fov = FOV + this.fovKick * 2.2;
@@ -1157,7 +1216,7 @@ export class PlayScene extends ArcadeScene {
       cam.fov = fov;
       cam.updateProjectionMatrix();
     }
-    cam.lookAt(CAM_LOOK.x + (Math.random() - 0.5) * a * 0.5, CAM_LOOK.y, CAM_LOOK.z + (Math.random() - 0.5) * a * 0.5);
+    cam.lookAt(cl.x + (Math.random() - 0.5) * a * 0.5, cl.y, cl.z + (Math.random() - 0.5) * a * 0.5);
   }
 
   // ---------------------------------------------------------------- camera views
@@ -1169,8 +1228,9 @@ export class PlayScene extends ArcadeScene {
   private screenOf(x: number, y: number, z: number): { x: number; y: number } {
     const p = this.world.toScreen(new THREE.Vector3(x, y, z));
     if (!this.inCar) return p;
-    const ok = p.visible && p.x > 40 && p.x < this.scale.width - 40 && p.y > 80 && p.y < 500;
-    return ok ? p : { x: this.scale.width / 2, y: 420 };
+    const dash = this.cockpit.layout.dashY;
+    const ok = p.visible && p.x > 40 && p.x < this.scale.width - 40 && p.y > 80 && p.y < dash;
+    return ok ? p : { x: this.scale.width / 2, y: dash - 80 };
   }
 
   /** The views can be switched from the grid until the finish (not on the result or garage screens). */
@@ -1185,7 +1245,7 @@ export class PlayScene extends ArcadeScene {
     storage.set(CAM_KEY, this.view);
     (this.camBtn.getData('icon') as Phaser.GameObjects.Image).setTexture(this.viewIcon()).setDisplaySize(72 * 0.62, 72 * 0.62);
     this.sfx('move', { volume: 0.4, rate: 0.85 });
-    pop(this, this.scale.width / 2, 196, t(this.view === 'cockpit' ? 'camCockpit' : 'camClassic'), popStyle('view'));
+    pop(this, this.scale.width / 2, this.portrait ? 260 : 196, t(this.view === 'cockpit' ? 'camCockpit' : 'camClassic'), popStyle('view'));
     this.tweens.add({ targets: this.camBtn, scale: { from: 1.18, to: 1 }, duration: 260, ease: 'Back.easeOut' });
     this.dropCamHint();
   }
@@ -1232,7 +1292,7 @@ export class PlayScene extends ArcadeScene {
       g.generateTexture('mr-rival', 44, 28);
       g.destroy();
     }
-    this.camBtn = iconButton(this, CAM_BTN.x, CAM_BTN.y, this.viewIcon(), () => this.toggleView(), 72);
+    this.camBtn = iconButton(this, width - CAM_BTN.dx, CAM_BTN.y, this.viewIcon(), () => this.toggleView(), 72);
     this.camBtn.setScrollFactor(0).setDepth(9600).setData('label', t('camBtn'));
     if (!this.steering.pad) {
       // desktop: the key on a small cap in the button's corner
@@ -1243,15 +1303,16 @@ export class PlayScene extends ArcadeScene {
     // C switches the view; a key event, so even a very short tap counts (listeners go with the scene)
     this.input.keyboard?.on('keydown-C', (ev: KeyboardEvent) => { if (!ev.repeat) this.toggleView(); });
 
+    const o = this.portrait ? 'portrait' : 'landscape';
     const arrowR = this.add.image(0, 0, 'mr-arrow').setFlipX(true).setScale(0.7);
     this.dirChips = [
-      hudChip(this, HUD_MARGIN, DIR_Y, { icon: 'mr-arrow', iconSize: 28, text: t('thisWay'), color: '#ffd23f' }),
-      hudChip(this, width - HUD_MARGIN, DIR_Y, { align: 'right', text: t('thisWay'), color: '#ffd23f', items: [arrowR] }),
+      hudChip(this, HUD_MARGIN, DIR_Y[o], { icon: 'mr-arrow', iconSize: 28, text: t('thisWay'), color: '#ffd23f' }),
+      hudChip(this, width - HUD_MARGIN, DIR_Y[o], { align: 'right', text: t('thisWay'), color: '#ffd23f', items: [arrowR] }),
     ];
     const truckR = this.add.image(0, 0, 'mr-rival').setScale(0.8);
     this.rivalChips = [
-      hudChip(this, HUD_MARGIN, RIVAL_Y, { icon: 'mr-rival', iconSize: 22, text: t('rivalBehind'), size: 22 }),
-      hudChip(this, width - HUD_MARGIN, RIVAL_Y, { align: 'right', text: t('rivalBehind'), size: 22, items: [truckR] }),
+      hudChip(this, HUD_MARGIN, RIVAL_Y[o], { icon: 'mr-rival', iconSize: 22, text: t('rivalBehind'), size: 22 }),
+      hudChip(this, width - HUD_MARGIN, RIVAL_Y[o], { align: 'right', text: t('rivalBehind'), size: 22, items: [truckR] }),
     ];
     this.rivalIcons = [this.rivalChips[0].icon!, truckR];
     for (const c of [...this.dirChips, ...this.rivalChips]) c.setVisible(false);
@@ -1265,7 +1326,7 @@ export class PlayScene extends ArcadeScene {
     const s = t((this.steering.pad ? 'camHintTouch' : 'camHintKeys') + (this.view === 'cockpit' ? 'Out' : ''));
     const label = labelAt(this, 0, 0, s, S_HINT_BODY, 1);
     const w = label.width + 36;
-    const x = CAM_BTN.x - 50;
+    const x = this.scale.width - CAM_BTN.dx - 50;
     const pill = this.add.graphics().fillStyle(0x0b1020, 0.72).fillRoundedRect(-w + 8, -22, w, 44, 22)
       .lineStyle(2, 0xffd23f, 0.6).strokeRoundedRect(-w + 8, -22, w, 44, 22);
     label.setX(-10);
@@ -1349,8 +1410,10 @@ export class PlayScene extends ArcadeScene {
 
     // HUD: the dashboard shows nitro in the car; the chips that only the in-car view needs
     if (ph !== 'results' && ph !== 'shop') this.nitroIcon.setVisible(!pad && !inCar);
-    this.updateDirChip(dt, inCar && ph === 'race' && !tr.finished);
-    this.updateRivalChip(inCar && (ph === 'race' || ph === 'finish'));
+    // (not while the first-race hints are still up: they share the windscreen's edges)
+    const hints = !!this.hint || this.elapsed < this.hintGone;
+    this.updateDirChip(dt, inCar && ph === 'race' && !tr.finished && !hints);
+    this.updateRivalChip(inCar && (ph === 'race' || ph === 'finish') && !hints);
     this.drawSpeedLines(inCar && tr.nitroT > 0 && ph !== 'results' && ph !== 'shop');
   }
 
@@ -1383,7 +1446,7 @@ export class PlayScene extends ArcadeScene {
     if (on) {
       const p = this.track.pointAt(tr.s + 14);
       const sc = this.world.toScreen(new THREE.Vector3(p.x, this.arena!.terrain.heightAt(p.x, p.z) + 0.5, p.z));
-      const seen = sc.visible && sc.x > 70 && sc.x < this.scale.width - 70 && sc.y > 70 && sc.y < 520;
+      const seen = sc.visible && sc.x > 70 && sc.x < this.scale.width - 70 && sc.y > 70 && sc.y < this.cockpit.layout.dashY + 20;
       need = !seen || this.wrongT > 0.5;
       if (need) {
         const a = Math.atan2(p.z - tr.z, p.x - tr.x) - tr.heading;
@@ -1433,13 +1496,15 @@ export class PlayScene extends ArcadeScene {
     const g = this.speedLines;
     g.clear();
     if (!on) return;
-    const cx = this.scale.width / 2, cy = 330;
+    const cx = this.scale.width / 2, cy = this.cockpit.layout.eyeY, bottom = this.cockpit.layout.dashY;
+    // an ellipse as wide as the windscreen: flat in landscape, round in portrait
+    const k = this.portrait ? 0.5 : 1, sy = this.portrait ? 1.3 : 0.62;
     for (let i = 0; i < 26; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r0 = 300 + Math.random() * 160, r1 = r0 + 90 + Math.random() * 200;
-      const x0 = cx + Math.cos(a) * r0, y0 = cy + Math.sin(a) * r0 * 0.62;
-      const x1 = cx + Math.cos(a) * r1, y1 = cy + Math.sin(a) * r1 * 0.62;
-      if (y1 > 500 || y0 > 500 || y1 < 96 || y0 < 96) continue;
+      const r0 = (300 + Math.random() * 160) * k, r1 = r0 + (90 + Math.random() * 200) * k;
+      const x0 = cx + Math.cos(a) * r0, y0 = cy + Math.sin(a) * r0 * sy;
+      const x1 = cx + Math.cos(a) * r1, y1 = cy + Math.sin(a) * r1 * sy;
+      if (y1 > bottom || y0 > bottom || y1 < 96 || y0 < 96) continue;
       g.lineStyle(2 + Math.random() * 3, Math.random() < 0.3 ? 0xffd9a0 : 0xffffff, 0.18 + Math.random() * 0.3);
       g.lineBetween(x0, y0, x1, y1);
     }

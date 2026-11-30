@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, txt, t, isEasy, hudChip, HudChip, flash, burst, getLang, themeCard, themeLabel, overlayHeadingStyle,
-  HUD_MARGIN, HUD_ROW2_Y, HUD_CHIP_H, labelAt, labelTexture, showKeyHelp, type LabelStyle, type KeyHelpHint,
+  HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_CHIP_H, HUD_GAP, isLandscape, labelAt, labelTexture, showKeyHelp, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import type { World3D } from '@core/three';
 import { Sim, NO_INPUT, type Input, type SimEvent } from './sim';
@@ -55,8 +55,26 @@ export const fmt = (n: number): string => Math.round(n).toString().replace(/\B(?
 export let lastRunTokens = 0;
 
 const STEP = 1 / 60;
-/** The first-time keys sit above the speed panel at the bottom (desktop: y 1196, 78 high). */
+/** The first-time keys sit above the speed panel at the bottom (desktop: 84 up from the bottom, 78 high). */
 const KEY_HELP_BOTTOM = 140;
+
+/**
+ * Where the ride's words go, per orientation. Portrait has room above and below the train;
+ * landscape keeps the cards and banners in the band above it and the words around it, clear of
+ * the speed panel and the pedals at the bottom.
+ */
+interface PlayLayout {
+  /** The speed panel's centre with and without the touch pad. */
+  speedTouch: number; speedKeys: number;
+  banner: number; tut: number; hint: number; fork: number;
+  /** The camera word, the launch and fare words, the tutorial's "nice". */
+  camWord: number; midWord: number; nice: number;
+  /** The words over the train stay in this band. */
+  wordMin: number; wordMax: number;
+}
+const playLayout = (H: number): PlayLayout => isLandscape()
+  ? { speedTouch: H - 66, speedKeys: H - 66, banner: 360, tut: 214, hint: 214, fork: 530, camWord: 560, midWord: 470, nice: 300, wordMin: 300, wordMax: 540 }
+  : { speedTouch: 968, speedKeys: 1196, banner: 480, tut: 290, hint: 300, fork: 760, camWord: 860, midWord: 620, nice: 400, wordMin: 430, wordMax: 880 };
 const TUT = ['lift', 'coast', 'brake', 'station'] as const;
 type Lesson = typeof TUT[number];
 
@@ -78,6 +96,8 @@ export class PlayScene extends ArcadeScene {
   private happyChip!: HudChip;
   private seatChip!: HudChip;
   private speed!: SpeedPanel;
+  /** The words' places in this orientation. */
+  private lay!: PlayLayout;
   private powerBar!: PowerBar;
   private vignette!: Phaser.GameObjects.Image;
   private tint!: Phaser.GameObjects.Image;
@@ -161,15 +181,20 @@ export class PlayScene extends ArcadeScene {
     // HUD: score (core), tokens and hearts (right), area flag (centre), happiness and seats (row 2),
     // power-ups (row 3), the speed panel at the bottom
     const { width: W, height: H } = this.scale;
+    const lay = this.lay = playLayout(H);
     this.hud.setRight('0', TOKEN_ICON);
     this.hud.setLives(this.sim.hearts, this.sim.maxHearts);
     this.hud.setLevel(1);
+    // landscape has the width for one row: happiness right of the score, the seats left of the
+    // hearts (placed in layoutHud), the power-ups on the second row
+    const land = isLandscape();
     this.happyChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: happyKey(3), iconSize: 34, text: '70%', minWidth: 132 });
     this.seatChip = hudChip(this, W - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', icon: SEAT_ICON, iconSize: 30, text: '0/0', minWidth: 120 });
-    this.powerBar = new PowerBar(this, W - HUD_MARGIN, HUD_ROW2_Y + HUD_CHIP_H + 20);
-    this.speed = new SpeedPanel(this, W / 2, this.pad ? 968 : 1196, t('kmh'), t('lean'));
+    this.powerBar = new PowerBar(this, W - HUD_MARGIN, land ? HUD_ROW2_Y : HUD_ROW2_Y + HUD_CHIP_H + 20);
+    this.layoutHud();
+    this.speed = new SpeedPanel(this, W / 2, this.pad ? lay.speedTouch : lay.speedKeys, t('kmh'), t('lean'));
     this.lines = this.add.graphics().setDepth(40).setScrollFactor(0);
-    this.banners = new Banners(this, W / 2, 480);
+    this.banners = new Banners(this, W / 2, lay.banner);
     this.vignette = this.add.image(W / 2, H / 2, VIGNETTE).setDisplaySize(W, H).setScrollFactor(0).setDepth(37).setTint(0x000000).setAlpha(0);
     this.tint = this.add.image(W / 2, H / 2, VIGNETTE).setDisplaySize(W, H).setScrollFactor(0).setDepth(38).setTint(0x9a7aff).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
 
@@ -254,7 +279,7 @@ export class PlayScene extends ArcadeScene {
     this.meta.rideCam = this.view.rideCam;
     saveMeta(this.meta);
     this.sfx('tick', { volume: 0.4 });
-    popWord(this, this.scale.width / 2, 860, t(this.view.rideCam ? 'camRide' : 'camChase'), '#ffffff', 26);
+    popWord(this, this.scale.width / 2, this.lay.camWord, t(this.view.rideCam ? 'camRide' : 'camChase'), '#ffffff', 26);
   }
 
   // ------------------------------------------------------------------ events
@@ -262,9 +287,10 @@ export class PlayScene extends ArcadeScene {
   /** Where the train is on screen (for words), kept clear of the HUD. */
   private at(dy = 1.4): { x: number; y: number } {
     const c = this.view.train.centres[0];
-    if (!c) return { x: this.scale.width / 2, y: 600 };
+    const L = this.lay;
+    if (!c) return { x: this.scale.width / 2, y: (L.wordMin + L.wordMax) / 2 };
     const p = this.view.toScreen(c.clone().setY(c.y + dy));
-    return { x: clamp(p.x, 170, this.scale.width - 170), y: clamp(p.y, 430, 880) };
+    return { x: clamp(p.x, 170, this.scale.width - 170), y: clamp(p.y, L.wordMin, L.wordMax) };
   }
 
   private onEvent(ev: SimEvent): void {
@@ -341,7 +367,7 @@ export class PlayScene extends ArcadeScene {
         break;
       case 'launch':
         this.sfx('launch', { volume: 0.6 });
-        popWord(this, W / 2, 620, t('launch'), '#7fe0ff', 34);
+        popWord(this, W / 2, this.lay.midWord, t('launch'), '#7fe0ff', 34);
         break;
       case 'boost': this.sfx('boost', { volume: 0.5 }); break;
       case 'brakeHarsh': {
@@ -359,7 +385,7 @@ export class PlayScene extends ArcadeScene {
         this.sfx('cheer', { volume: 0.55 });
         if (ev.fare > 0) this.time.delayedCall(350, () => this.sfx('fare', { volume: 0.5 }));
         this.banners.show(word, { color: ev.quality === 'perfect' ? '#ffd23f' : '#7dffa0', size: 56, hold: 1.4, sub: t('fareLine', { off: ev.off, on: ev.on, fare: ev.fare }) }, 2);
-        this.time.delayedCall(500, () => popWord(this, W / 2, 620, '+' + fmt(ev.pts * (golden ? 1 : 1)), '#ffffff', 32));
+        this.time.delayedCall(500, () => popWord(this, W / 2, this.lay.midWord, '+' + fmt(ev.pts * (golden ? 1 : 1)), '#ffffff', 32));
         burst(this, W / 2, 470, [0xffd23f, 0x7dffa0, 0xff8ae6, 0x7fe0ff], 34, 420);
         this.tutorialEvent('station');
         break;
@@ -400,6 +426,14 @@ export class PlayScene extends ArcadeScene {
 
   // ------------------------------------------------------------------ HUD
 
+  /** Landscape: the happiness and seat chips join the top row, beside the score and the hearts. */
+  private layoutHud(): void {
+    if (!isLandscape()) return;
+    this.happyChip.setAnchor(this.hud.scoreChip.right + HUD_GAP, HUD_ROW_Y, 'left');
+    const lives = this.hud.livesChip;
+    this.seatChip.setAnchor((lives.visible ? lives.left : this.hud.rightChip.left) - HUD_GAP, HUD_ROW_Y, 'right');
+  }
+
   private updateHud(dt: number): void {
     const sim = this.sim;
     const sc = Math.round(sim.score);
@@ -410,6 +444,7 @@ export class PlayScene extends ArcadeScene {
       this.hud.setRight(fmt(sim.tokens), TOKEN_ICON);
     }
     if (sim.hearts !== this.lastHearts) { this.lastHearts = sim.hearts; this.hud.setLives(Math.max(0, sim.hearts), sim.maxHearts); }
+    this.layoutHud();
     const hp = Math.round(sim.happy);
     if (hp !== this.lastHappy) {
       if (this.lastHappy >= 0 && hp < this.lastHappy - 4) this.tweens.add({ targets: this.happyChip, scale: 1.15, duration: 100, yoyo: true });
@@ -452,7 +487,7 @@ export class PlayScene extends ArcadeScene {
     this.forkLabel = null;
     if (!on || this.pad) return;
     const W = this.scale.width;
-    const c = this.add.container(W / 2, 760).setScrollFactor(0).setDepth(UI_DEPTH + 20);
+    const c = this.add.container(W / 2, this.lay.fork).setScrollFactor(0).setDepth(UI_DEPTH + 20);
     forkTickets(this, c, chosen, ltKey, rtKey);
     this.forkLabel = c;
   }
@@ -487,7 +522,7 @@ export class PlayScene extends ArcadeScene {
     const icon = isPower(k) ? POWER_ICON(k as Power) : k === 'loop' || k === 'lean' ? happyKey(k === 'lean' ? 1 : 4) : TOKEN_ICON;
     const head = isPower(k) ? t('hintHead', { name: t('pw_' + k) }) : t('hh_' + k);
     const body = t('hint_' + k + (k === 'fork' ? (this.pad ? 'Touch' : 'Keys') : ''));
-    this.hint = new HintCard(this, 300, icon, head, body);
+    this.hint = new HintCard(this, this.lay.hint, icon, head, body);
     this.sfx('hint', { volume: 0.5 });
   }
 
@@ -514,12 +549,14 @@ export class PlayScene extends ArcadeScene {
     const k = sim.power.turbo > 0 ? 1 : clamp((v - 9) / 6, 0, 1) * (this.view.rideCam ? 1 : 0.8);
     if (k > 0 && sim.state === 'ride') {
       const col = sim.power.turbo > 0 ? 0xffb070 : 0xffffff;
+      // round the screen's edges: a tall ellipse in portrait, a wide one in landscape
+      const sx = W > H ? 1.5 : 1, sy = W > H ? 0.62 : 1.6;
       for (let i = 0; i < 24; i++) {
         const a = (i / 24) * Math.PI * 2 + Math.sin(this.elapsed * 3 + i * 7) * 0.1;
         const ph = (this.elapsed * (2.5 + v * 0.12) + i * 0.37) % 1;
         const r0 = 360 + ph * 240, r1 = r0 + 90 + k * 170;
         g.lineStyle(2 + k * 3, col, 0.28 * k * (1 - ph));
-        g.lineBetween(W / 2 + Math.cos(a) * r0, H * 0.46 + Math.sin(a) * r0 * 1.6, W / 2 + Math.cos(a) * r1, H * 0.46 + Math.sin(a) * r1 * 1.6);
+        g.lineBetween(W / 2 + Math.cos(a) * r0 * sx, H * 0.46 + Math.sin(a) * r0 * sy, W / 2 + Math.cos(a) * r1 * sx, H * 0.46 + Math.sin(a) * r1 * sy);
       }
     }
     if (this.flashT > 0) for (let i = 0; i < 5; i++) g.lineStyle(18, 0xff2a2a, this.flashT * 0.6 * (1 - i / 5)).strokeRect(i * 16, i * 16, W - i * 32, H - i * 32);
@@ -531,7 +568,7 @@ export class PlayScene extends ArcadeScene {
     // (never over the run's summary: the delayed start can land after a quick end on a slow device)
     if (this.isOver || this.finished || this.tut || this.bot || this.meta.tutorial) return;
     if (this.hint?.c.active) this.hint.c.destroy();
-    this.tut = new TutorialCard(this, 290, t('tut_skip'), () => this.endTutorial(true));
+    this.tut = new TutorialCard(this, this.lay.tut, t('tut_skip'), () => this.endTutorial(true));
     this.tutStep = 0;
     this.showLesson();
   }
@@ -554,7 +591,7 @@ export class PlayScene extends ArcadeScene {
     if (!this.tut) return;
     this.tut.done();
     this.sfx('good', { volume: 0.5, exact: true });
-    popWord(this, this.scale.width / 2, 400, t('tut_nice'), '#7dffa0', 36);
+    popWord(this, this.scale.width / 2, this.lay.nice, t('tut_nice'), '#7dffa0', 36);
     this.tutStep++;
     this.tutWait = 1.1;
   }
@@ -631,7 +668,7 @@ export class PlayScene extends ArcadeScene {
     this.hint?.c.destroy(); this.hint = null; this.hintQueue.length = 0;
     const sim = this.sim;
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 640).setScrollFactor(0).setDepth(UI_DEPTH + 150);
+    const c = this.add.container(width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(UI_DEPTH + 150);
     const rows: [string, string][] = [
       [t('sumArea'), `${sim.area + 1} · ${t('a_' + areaOf(sim.area).id)}`],
       [t('sumStations'), `${sim.stats.stations}  (${t('sumPerfect', { n: sim.stats.perfect })})`],

@@ -12,6 +12,7 @@
 // The Play scene and the menu's autopilot both use it, so the menu compiles every shader.
 import Phaser from 'phaser';
 import { World3D, THREE } from '@core/three';
+import { isLandscape } from '@core';
 import type { Sim, SimEvent } from './sim';
 import { STEP, newSample, type Section, type Placed, type AreaBuilt, type Pickup, type Station } from './track';
 import { Batch, kitMap, kitMaterial, pieceKey, ckKey, ftKey, RIDERS } from './kit';
@@ -21,6 +22,8 @@ import { Billboards, Particles, glowTex, puffTex, ringTex } from './fx3d';
 import { AREAS, STYLES, POWER_COLOR, areaOf, clamp, lerp, isPower, Rng, type Palette } from './defs';
 
 export const FOV = 62;
+/** Landscape: how far below the train the chase camera looks (it rides higher on the wide screen). */
+const LAND_LOOK_DROP = 1;
 
 export interface Look { paint: number; trail: number }
 
@@ -160,6 +163,12 @@ export class View {
   rideCam = false;
   /** Menu backdrop: the picture moves up by this share (the train shows above PLAY). */
   menuShift = 0;
+  /**
+   * The chase camera's distance and height, as a share of the portrait ones. The game is
+   * adaptive and the vertical field stays, so landscape sees much wider: there the camera comes a
+   * little closer so the train stays readable.
+   */
+  readonly camK = isLandscape() ? 0.84 : 1;
   /** Test hook: a fixed camera offset (yaw from behind, distance, height). */
   debugCam: { yaw: number; dist: number; h: number; at?: number; lookUp?: number } | null = null;
   /** Called when a station's riders should cheer (the Play scene plays sounds). */
@@ -631,7 +640,8 @@ export class View {
     const dir = new THREE.Vector3(Math.sin(this.camYaw), 0, Math.cos(this.camYaw));
     const side = new THREE.Vector3(dir.z, 0, -dir.x);
     const speed = Math.abs(sim.v);
-    const D = (this.debugCam?.dist ?? (info.hang ? 6.4 : 6.0) + speed * 0.09), H = this.debugCam?.h ?? (info.hang ? 2.6 : 3.1) + speed * 0.04;
+    const ck = this.camK;
+    const D = (this.debugCam?.dist ?? ((info.hang ? 6.4 : 6.0) + speed * 0.09) * ck), H = this.debugCam?.h ?? ((info.hang ? 2.6 : 3.1) + speed * 0.04) * (0.5 + ck * 0.5);
     const target = midP.clone().add(new THREE.Vector3(0, info.hang ? -0.5 : 0.6, 0));
     const want = target.clone().addScaledVector(dir, -D).add(new THREE.Vector3(0, H, 0));
     // the hanging coaster's columns stand on its right: watch it from up and to the left, so the
@@ -668,7 +678,9 @@ export class View {
       const a = this.shakeAmp * Math.min(1, this.shakeT * 4);
       cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a;
     }
-    cam.lookAt(this.camLook);
+    // landscape: the look point a little lower, so the train rides higher, clear of the speed panel
+    if (this.camK < 1) cam.lookAt(this.camLook.x, this.camLook.y - LAND_LOOK_DROP, this.camLook.z);
+    else cam.lookAt(this.camLook);
     if (this.menuShift) cam.position.y -= this.menuShift * 2.2;
   }
 

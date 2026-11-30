@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, CarSteering, txt, t, isEasy, hudChip, HudChip, flash, burst, registerStrings,
-  HUD_MARGIN, HUD_ROW2_Y, hudRightEdge, getLang, themeCard, themeLabel, themeText, overlayHeadingStyle,
+  HUD_MARGIN, HUD_ROW2_Y, hudRightEdge, getLang, isLandscape, themeCard, themeLabel, themeText, overlayHeadingStyle,
   labelTexture, fitWidth, showKeyHelp, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import type { World3D } from '@core/three';
@@ -60,7 +60,15 @@ interface Tip { box: Phaser.GameObjects.Container; step: number }
  */
 class TextLanes {
   private items: { o: Phaser.GameObjects.Container | Phaser.GameObjects.Image; rise: number }[] = [];
-  constructor(private scene: Phaser.Scene) {}
+  /** The highest a floating text may sit: under the minimap, the goal and the turbo chips (portrait), under the HUD row (landscape). */
+  private top: number;
+  /** The lowest: over the right-thumb buttons (turbo, horn) and the steering. */
+  private bottom: number;
+  constructor(private scene: Phaser.Scene) {
+    const land = isLandscape();
+    this.top = land ? 170 : 410;
+    this.bottom = land ? scene.scale.height - 150 : 880;
+  }
 
   /** What floats now: each item's full-size box, stretched up by how far it still rises. */
   private rects(): { x0: number; x1: number; y0: number; y1: number }[] {
@@ -94,7 +102,7 @@ class TextLanes {
     if (!fixed) {
       // below the HUD's chips (order panel, minimap, goal) and above the thumb controls: the
       // free spot nearest to where it wants to be, else the least crowded one
-      const lo = TextLanes.TOP + rise + h / 2, hi = Math.max(lo, TextLanes.BOTTOM - h / 2);
+      const lo = this.top + rise + h / 2, hi = Math.max(lo, this.bottom - h / 2);
       let best = clamp(cy, lo, hi), bestScore = Infinity;
       for (let c = lo; c <= hi + 0.1; c += 12) {
         const score = overlap(c) * 1000 + Math.abs(c - cy);
@@ -110,12 +118,23 @@ class TextLanes {
     const p = 10;
     return this.rects().some((r) => x - w / 2 - p < r.x1 && x + w / 2 + p > r.x0 && y - h / 2 - p < r.y1 && y + h / 2 + p > r.y0);
   }
-
-  /** The highest a floating text may sit: under the minimap, the goal and the turbo chips. */
-  static readonly TOP = 410;
-  /** The lowest: over the right-thumb buttons (turbo, horn) and the steering. */
-  static readonly BOTTOM = 880;
 }
+
+/**
+ * Where the shift's words go, per orientation. Portrait has room above and below the van;
+ * landscape keeps the banners and the tutorial in the band above it, the words clear of the
+ * pedals at the bottom.
+ */
+interface PlayLayout {
+  start: number; rush: number; target: number; vip: number; timeLow: number; tip: number;
+  /** The words over the world stay in this band. */
+  wordMin: number; wordMax: number; payMin: number; payMax: number; crashMin: number; crashMax: number;
+  /** The stars card's centre; the speed lines' band. */
+  stars: number; linesMin: number; linesMax: number;
+}
+const playLayout = (H: number): PlayLayout => isLandscape()
+  ? { start: 250, rush: 270, target: 230, vip: 230, timeLow: 200, tip: 240, wordMin: 170, wordMax: H - 160, payMin: 170, payMax: H - 160, crashMin: 200, crashMax: H - 200, stars: H / 2 + 14, linesMin: 160, linesMax: H - 200 }
+  : { start: 520, rush: 560, target: 480, vip: 360, timeLow: 300, tip: 470, wordMin: 200, wordMax: 1000, payMin: 240, payMax: 960, crashMin: 300, crashMax: 900, stars: 600, linesMin: 260, linesMax: H - 340 };
 
 export class PlayScene extends ArcadeScene {
   view!: View;
@@ -134,6 +153,8 @@ export class PlayScene extends ArcadeScene {
   private goalChip!: HudChip;
   private turboChip!: HudChip;
   private distChip!: HudChip;
+  /** The words' places in this orientation. */
+  private lay!: PlayLayout;
   private speedLines: Phaser.GameObjects.Image[] = [];
   private engine!: Loop;
   private screech!: Loop;
@@ -204,6 +225,7 @@ export class PlayScene extends ArcadeScene {
     this.targetBay = null;
     this.speedLines = [];
     this.lanes = new TextLanes(this);
+    this.lay = playLayout(this.scale.height);
     this.payPopups = [];
     this.firstFrames = [];
     this.frameStart = 0;
@@ -247,13 +269,16 @@ export class PlayScene extends ArcadeScene {
     // controls: the car steering (touch: arrows, wheel or tilt + pedals; keys: arrows/WASD)
     this.controls = new Controls(this, {});
     const { width: W, height: H } = this.scale;
+    // from the bottom-right corner; landscape (a tablet) lowers TURBO and the horn a little, clear
+    // of the goal chip under the minimap
+    const land = isLandscape();
     this.steering = new CarSteering(this, {
       touch: this.controls.touchUi,
       buttons: [
         { id: 'gas', shape: 'pedal', x: W - 84, y: H - 140, w: 128, h: 200, color: 0x2fae5a, label: t('gas'), hit: { right: Infinity, bottom: Infinity, left: 20 } },
         { id: 'brake', shape: 'pedal', x: W - 226, y: H - 112, w: 112, h: 150, color: 0xd8453c, label: t('brake'), labelSize: 22, hit: { bottom: Infinity, left: 16 } },
-        { id: 'turbo', shape: 'round', x: W - 92, y: H - 338, r: 56, color: 0xff8a1a, icon: 'bolt', count: true, holds: 'gas' },
-        { id: 'horn', shape: 'round', x: W - 226, y: H - 268, r: 44, color: 0x3c8ce8, label: t('horn'), labelSize: 18 },
+        { id: 'turbo', shape: 'round', x: W - 92, y: H - (land ? 300 : 338), r: 56, color: 0xff8a1a, icon: 'bolt', count: true, holds: 'gas' },
+        { id: 'horn', shape: 'round', x: W - 226, y: H - (land ? 258 : 268), r: 44, color: 0x3c8ce8, label: t('horn'), labelSize: 18 },
       ],
       ramp: 0.3,
     });
@@ -347,7 +372,7 @@ export class PlayScene extends ArcadeScene {
     switch (ev.type) {
       case 'offer': {
         this.sfx('ping', { volume: 0.45 });
-        if (ev.order.vip) { this.sfx('vipsting', { volume: 0.5, exact: true }); this.say(W / 2, 360, t('vip'), { color: '#ffd23f', size: 44, hold: 0.8 }); }
+        if (ev.order.vip) { this.sfx('vipsting', { volume: 0.5, exact: true }); this.say(W / 2, this.lay.vip, t('vip'), { color: '#ffd23f', size: 44, hold: 0.8 }); }
         break;
       }
       case 'pickup': {
@@ -370,7 +395,7 @@ export class PlayScene extends ArcadeScene {
         this.cameras.main.shake(260, 0.006 + ev.speed * 0.0012);
         flash(this, 0xffffff, 120, 0.25);
         const p = this.at(ev.x, ev.y + 1.2, ev.z);
-        this.say(clamp(p.x, 170, W - 170), clamp(p.y - 80, 300, 900), t('crash'), { color: '#ff5a4f', size: 56, hold: 0.5 });
+        this.say(clamp(p.x, 170, W - 170), clamp(p.y - 80, this.lay.crashMin, this.lay.crashMax), t('crash'), { color: '#ff5a4f', size: 56, hold: 0.5 });
         if (ev.damage > 0.01) this.floatWord(p.x, p.y - 10, '−' + Math.round(ev.damage * 100) + '%', '#ff8a7a', 28);
         break;
       }
@@ -421,7 +446,7 @@ export class PlayScene extends ArcadeScene {
     const W = this.scale.width;
     const tx = fitWidth(calloutAt(this, 0, 0, s, calloutStyle(color, WORD_PX)), W - 40, size / WORD_PX).setDepth(UI_DEPTH + 30);
     const k = tx.scale, hw = tx.displayWidth / 2;
-    tx.setPosition(clamp(x, hw + 20, W - hw - 20), clamp(y, 200, 1000));
+    tx.setPosition(clamp(x, hw + 20, W - hw - 20), clamp(y, this.lay.wordMin, this.lay.wordMax));
     this.lanes.place(tx, 60);
     tx.setScale(k * 0.4);
     this.tweens.add({ targets: tx, scale: k, duration: 180, ease: 'Back.easeOut' });
@@ -448,7 +473,7 @@ export class PlayScene extends ArcadeScene {
     if (ev.tip > 0) word(46, t('tipN', { n: money(ev.tip) }), '#ffe27a', 32);
     if (ev.perfect) word(-48, t('perfect'), '#7dffa0', 30);
     if (ev.order.late || ev.order.cond < 0.25) word(46, ev.order.late ? t('lateMsg') : t('ruined'), '#ff9a7a', 26);
-    c.y = clamp(p.y - 30, 240, 960);
+    c.y = clamp(p.y - 30, this.lay.payMin, this.lay.payMax);
     this.lanes.place(c, 50);
     this.payPopups.push(c);
     c.setScale(0.3);
@@ -478,7 +503,7 @@ export class PlayScene extends ArcadeScene {
       this.hud.setCenter(mmss(sim.clock));
       if (sec <= 10 && sec > 0) {
         this.sfx('tick', { volume: 0.35 });
-        if (!this.lowWarned) { this.lowWarned = true; this.say(this.scale.width / 2, 300, t('timeLow'), { color: '#ff9a7a', size: 34, hold: 0.6 }); }
+        if (!this.lowWarned) { this.lowWarned = true; this.say(this.scale.width / 2, this.lay.timeLow, t('timeLow'), { color: '#ff9a7a', size: 34, hold: 0.6 }); }
       } else if (sec > 10) this.lowWarned = false;
     }
     if (sim.earnings !== this.lastEarn) {
@@ -523,7 +548,7 @@ export class PlayScene extends ArcadeScene {
       if (!tk) { s.setAlpha(Math.max(0, s.alpha - dt * 4)); return; }
       if (Math.random() < dt * 8) {
         const left = i % 2 === 0;
-        s.setPosition(left ? Phaser.Math.Between(10, 140) : Phaser.Math.Between(W - 140, W - 10), Phaser.Math.Between(260, H - 340)).setScale(1.2, Phaser.Math.FloatBetween(2, 4)).setAlpha(0.6);
+        s.setPosition(left ? Phaser.Math.Between(10, 140) : Phaser.Math.Between(W - 140, W - 10), Phaser.Math.Between(this.lay.linesMin, this.lay.linesMax)).setScale(1.2, Phaser.Math.FloatBetween(2, 4)).setAlpha(0.6);
       }
       s.y += dt * 900;
       s.setAlpha(Math.max(0, s.alpha - dt * 1.5));
@@ -543,13 +568,13 @@ export class PlayScene extends ArcadeScene {
   private startBanner(): void {
     const W = this.scale.width;
     if (this.rush) {
-      this.say(W / 2, 560, t('rush'), { color: '#ffd23f', size: 52, hold: 1.1, sub: t('go'), subColor: '#ffffff' }, true);
+      this.say(W / 2, this.lay.rush, t('rush'), { color: '#ffd23f', size: 52, hold: 1.1, sub: t('go'), subColor: '#ffffff' }, true);
       return;
     }
     const d = this.def;
-    this.say(W / 2, 520, t('shiftN', { n: d.id }) + ' · ' + t('d' + d.district), { color: '#ffffff', size: 44, hold: 1.3, sub: t(d.intro), subColor: '#ffd23f' }, true);
+    this.say(W / 2, this.lay.start, t('shiftN', { n: d.id }) + ' · ' + t('d' + d.district), { color: '#ffffff', size: 44, hold: 1.3, sub: t(d.intro), subColor: '#ffd23f' }, true);
     if (!d.tutorial || this.meta.tutorial) this.time.delayedCall(2000, () => {
-      if (!this.isOver) this.say(W / 2, 480, t('target', { n: money(d.targets[0]) }), { color: '#7dffa0', size: 34, hold: 0.8 });
+      if (!this.isOver) this.say(W / 2, this.lay.target, t('target', { n: money(d.targets[0]) }), { color: '#7dffa0', size: 34, hold: 0.8 });
     });
   }
 
@@ -587,7 +612,7 @@ export class PlayScene extends ArcadeScene {
     const { width } = this.scale;
     const body = txt(this, 0, 0, msg, { size: 26, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: 540 });
     const h = body.height + 40;
-    const c = this.add.container(width / 2, 470).setScrollFactor(0).setDepth(UI_DEPTH + 60);
+    const c = this.add.container(width / 2, this.lay.tip).setScrollFactor(0).setDepth(UI_DEPTH + 60);
     c.add([glass(this, 600, h, { color: 0x14204a, alpha: 0.92, rim: 0xffd23f }), body]);
     c.setData('at', this.elapsed);
     c.setScale(0.7).setAlpha(0);
@@ -635,7 +660,7 @@ export class PlayScene extends ArcadeScene {
     const next = won ? nextShift(this.meta, this.def.id) : null;
     if (next) { this.meta.shift = next; saveMeta(this.meta); registerStrings({ tr: { retry: 'SONRAKİ' }, en: { retry: 'NEXT' } }); }
     // the stars card
-    const c = this.add.container(W / 2, 600).setScrollFactor(0).setDepth(UI_DEPTH + 150);
+    const c = this.add.container(W / 2, this.lay.stars).setScrollFactor(0).setDepth(UI_DEPTH + 150);
     // the menu theme's shipping label (theme.ts), the heading painted like the result screen's
     c.add(themeCard(this, 0, 0, STARS_W, STARS_H));
     const head = themeLabel(this, 0, -184, won ? t('shiftDone', { n: this.def.id }) : t('shiftFail'), overlayHeadingStyle(won));
@@ -669,7 +694,7 @@ export class PlayScene extends ArcadeScene {
         const s = starImgs[i];
         s.setTint(0xffd23f);
         this.tweens.add({ targets: s, scale: { from: s.scale * 1.8, to: s.scale }, duration: 320, ease: 'Back.easeOut' });
-        burst(this, W / 2 - 120 + i * 120, 488, [0xffd23f, 0xffffff], 22, 260);
+        burst(this, W / 2 - 120 + i * 120, c.y - 112, [0xffd23f, 0xffffff], 22, 260);
         this.sfx('star', { volume: 0.6, rate: 1 + i * 0.15 });
       });
     }

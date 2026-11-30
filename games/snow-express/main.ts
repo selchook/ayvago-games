@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { launch, loadAudio, loadSfx, kenney, t, type GameMeta } from '@core';
+import { launch, loadAudio, loadSfx, kenney, t, isLandscape, type GameMeta } from '@core';
 import meta from './game.json';
 import { PlayScene } from './PlayScene';
 import { MapScene, prebakeMap } from './mapui';
@@ -97,7 +97,8 @@ launch({
         scene.scene.pause();
         scene.scene.launch('Map', { from: scene.scene.key });
       };
-      const btn = journeyButton(scene, x, y + 6, open);
+      // (landscape: a little higher, clear of the how-to card under it)
+      const btn = journeyButton(scene, x, y + (isLandscape() ? -6 : 6), open);
       scene.events.on('map-closed', btn.refresh);
       scene.input.keyboard?.on('keydown-M', open);
       scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('map-closed', btn.refresh));
