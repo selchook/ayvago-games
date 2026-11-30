@@ -175,7 +175,7 @@ export class PlayScene extends ArcadeScene {
 
     // input
     this.controls = new Controls(this, {});
-    this.pad = this.sys.game.device.input.touch ? new TouchPad(this, { go: t('btnGo'), brake: t('btnBrake'), left: t('safe'), right: t('thrill') }) : null;
+    this.pad = this.sys.game.device.input.touch ? new TouchPad(this) : null;
     this.keyC = this.input.keyboard?.addKey(Phaser.Input.Keyboard.KeyCodes.C) ?? null;
 
     // HUD: score (core), tokens and hearts (right), area flag (centre), happiness and seats (row 2),
@@ -465,7 +465,7 @@ export class PlayScene extends ArcadeScene {
       if (forkOn) {
         const f = sim.fork!;
         const ltKey = f.thrillSide > 0 ? 'thrill' : 'safe', rtKey = f.thrillSide < 0 ? 'thrill' : 'safe';
-        this.pad?.setFork(true, sim.choice, t(ltKey), t(rtKey));
+        this.pad?.setFork(true, sim.choice, f.thrillSide > 0);
         this.forkCard(true, sim.choice, ltKey, rtKey);
       } else { this.pad?.setFork(false); this.forkCard(false, 0, '', ''); }
     }

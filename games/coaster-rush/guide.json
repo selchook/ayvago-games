@@ -31,8 +31,8 @@
       "tr": "Boşluk ya da ↑ GAZ, ↓ fren; ← ve → makasta yolu seçer, C ise takip kamerasıyla ön koltuk kamerası arasında geçiş yapar."
     },
     "touch": {
-      "en": "Hold GO on the right and BRAKE on the left. At a junction, tap the arrow on the side you want. A small camera button switches to the front seat view.",
-      "tr": "Sağdaki GAZ'ı ve soldaki FREN'i basılı tut. Makasta gitmek istediğin taraftaki oka dokun. Küçük kamera düğmesi ön koltuk görünümüne geçirir."
+      "en": "Hold the green gas pedal on the right and the red brake pedal on the left. At a junction, tap the arrow on the side you want: green for the safe route, orange for the thrill. A small camera button switches to the front seat view.",
+      "tr": "Sağdaki yeşil gaz pedalını ve soldaki kırmızı fren pedalını basılı tut. Makasta gitmek istediğin taraftaki oka dokun: yeşil sakin yol, turuncu heyecan yolu. Küçük kamera düğmesi ön koltuk görünümüne geçirir."
     }
   },
   "tips": [
@@ -98,8 +98,8 @@
         "tr": "Telefonda oynanır mı?"
       },
       "a": {
-        "en": "Yes, held upright; on a tablet or a computer it fills a landscape screen. Two thumbs are enough: GO and BRAKE, plus a tap on a side arrow at junctions.",
-        "tr": "Evet, telefonu dik tutarak; tablet ve bilgisayarda yatay ekranda oynanır. İki başparmak yeter: GAZ ve FREN, bir de makaslarda yandaki oka dokunmak."
+        "en": "Yes, held upright; on a tablet or a computer it fills a landscape screen. Two thumbs are enough: gas and brake, plus a tap on a side arrow at junctions.",
+        "tr": "Evet, telefonu dik tutarak; tablet ve bilgisayarda yatay ekranda oynanır. İki başparmak yeter: gaz ve fren, bir de makaslarda yandaki oka dokunmak."
       }
     }
   ]

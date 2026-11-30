@@ -13,8 +13,8 @@
       "tr": "Hızını yelkenle ayarla (az, yarım ya da tam yelken) ve hedefe dümen kır. Kenardaki oklar ve sağ üstteki harita düşmanların, kalelerin ve sandıkların yerini gösterir."
     },
     {
-      "en": "Bring the enemy alongside and fire the side it is on: PORT for the left, STARBOARD for the right. The guns aim ahead of the target.",
-      "tr": "Düşmanı yanına al ve onun olduğu taraftan ateş et: sol için İSKELE, sağ için SANCAK. Toplar hedefin önüne nişan alır."
+      "en": "Bring the enemy alongside and fire the side it is on: port for the left, starboard for the right. The guns aim ahead of the target.",
+      "tr": "Düşmanı yanına al ve onun olduğu taraftan ateş et: sol için iskele, sağ için sancak. Toplar hedefin önüne nişan alır."
     },
     {
       "en": "Sail through the loot: chests give gold, barrels repair one heart and bottles give ten seconds of rapid reload. When the hull is low, sit in the green-marked cove to repair.",
@@ -27,8 +27,8 @@
       "tr": "← → dümen, ↑ ↓ (ya da W / S) yelkeni açar ya da toplar, A ya da Z iskele, D ya da X sancak toplarını ateşler, Boşluk hedefi olan tarafı ateşler, M haritayı büyütür."
     },
     "touch": {
-      "en": "Choose the helm under PLAY: arrows, a wheel or tilting the phone. PORT and STARBOARD are on the right with the sail buttons above them; tap the chart to enlarge it.",
-      "tr": "Dümeni OYNA'nın altından seç: oklar, dümen çarkı ya da telefonu eğmek. Sağda İSKELE ve SANCAK, üstlerinde yelken tuşları var; haritayı büyütmek için ona dokun."
+      "en": "Choose the helm under PLAY: arrows, a wheel or tilting the phone. The red left and right arrow buttons on the right fire the port and starboard guns, with the sail buttons above them; tap the chart to enlarge it.",
+      "tr": "Dümeni OYNA'nın altından seç: oklar, dümen çarkı ya da telefonu eğmek. Sağdaki kırmızı sol ve sağ ok düğmeleri iskele ve sancak toplarını ateşler, üstlerinde yelken tuşları var; haritayı büyütmek için ona dokun."
     }
   },
   "tips": [

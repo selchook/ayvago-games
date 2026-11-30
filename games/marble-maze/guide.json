@@ -27,8 +27,8 @@
       "tr": "Ok tuşları ya da WASD tahtayı eğer. Bölüm ekranında oklarla seçer, Enter ile başlarsın. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "STICK: put a thumb anywhere and drag; how far you drag sets how steeply the board tips. TILT: tilt the phone itself, and tap CENTRE to make the way you are holding it the flat position.",
-      "tr": "ÇUBUK: başparmağını herhangi bir yere koyup sürükle; ne kadar uzağa sürüklersen tahta o kadar eğilir. EĞİM: telefonun kendisini eğ; tuttuğun açıyı düz kabul ettirmek için ORTALA'ya dokun."
+      "en": "STICK: put a thumb anywhere and drag; how far you drag sets how steeply the board tips. TILT: tilt the phone itself, and tap the teal re-centre button (a round arrow) to make the way you are holding it the flat position.",
+      "tr": "ÇUBUK: başparmağını herhangi bir yere koyup sürükle; ne kadar uzağa sürüklersen tahta o kadar eğilir. EĞİM: telefonun kendisini eğ; tuttuğun açıyı düz kabul ettirmek için turkuaz ortalama düğmesine (dairesel ok) dokun."
     }
   },
   "tips": [

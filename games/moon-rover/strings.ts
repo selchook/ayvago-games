@@ -40,9 +40,6 @@ const S: Record<string, Pair> = {
   sp_minerDone: ['Madenci durduruldu', 'Miner shut down'],
   sp_escapeDone: ['Fırtınadan kaçıldı', 'Escaped the storm'],
   // the pad's buttons
-  gas: ['GAZ', 'GAS'],
-  brake: ['FREN', 'BRAKE'],
-  power: ['GÜÇ', 'POWER'],
   // powers
   p_boost: ['TURBO', 'BOOST'],
   p_shield: ['KALKAN', 'SHIELD'],
@@ -104,7 +101,7 @@ const S: Record<string, Pair> = {
   winAll: ['Ay artık senin!', 'The Moon is yours!'],
   runDone: ['Sefer bitti', 'Expedition over'],
   // one hint per new idea
-  h_drive: ['GAZ ile sür, oklarla dön. Havada GAZ\'ı basılı tut, burnu dik tut. Kristalleri topla, erzakı karakola götür, üsse dön.', 'Hold GAS to drive and steer with the arrows. In the air keep GAS held to hold the nose up. Grab crystals, take the supplies to the outpost, come back to the base.'],
+  h_drive: ['Gazla sür, oklarla dön. Havada gazı basılı tut, burnu dik tut. Kristalleri topla, erzakı karakola götür, üsse dön.', 'Hold the gas to drive and steer with the arrows. In the air keep the gas held to hold the nose up. Grab crystals, take the supplies to the outpost, come back to the base.'],
   h_craters: ['Krater kenarları seni havalandırır. Astronotlar el sallar: yanlarında yavaşla, binsinler.', 'Crater rims throw you into the air. Astronauts wave: slow down beside them so they can climb aboard.'],
   h_ridge: ['Rampalar seni yukarı taşır; bazıları uçurumun üstünden atlatır. Batarya biterse çekilirsin: şarj pedlerini kullan.', 'Ramps take you up; some throw you over a gap. If the battery runs out you are towed: use the charging pads.'],
   h_meteors: ['Kırmızı halka bir meteorun düşeceği yeri gösterir. Toz alanları kaygandır.', 'A red ring marks where a meteor will land. Dust patches are slippery.'],
@@ -114,10 +111,10 @@ const S: Record<string, Pair> = {
   h_trains: ['Monoray trenleri raylarda düzenli geçer. Kornayı duyunca bekle.', 'Monorail trains pass on a schedule. When you hear the horn, wait.'],
   h_storm: ['Güneş fırtınasında gökyüzü kızarır ve batarya iki kat hızlı tükenir.', 'In a solar storm the sky turns red and the battery drains twice as fast.'],
   h_dark: ['Karanlık Yüz\'de farların yolu aydınlatır. Lambaları takip et.', 'On the Dark Side your headlights light the way. Follow the lamps.'],
-  tut_drive: ['Solda direksiyon, sağda GAZ ve FREN', 'Steer on the left, GAS and BRAKE on the right'],
+  tut_drive: ['Solda direksiyon, sağda gaz ve fren pedalları', 'Steer on the left, gas and brake pedals on the right'],
   tut_driveKey: ['←/→ dön, ↑ gaz, ↓ fren ve geri', '←/→ steer, ↑ gas, ↓ brake and reverse'],
-  tut_air: ['Havada GAZ burnu kaldırır, FREN indirir', 'In the air GAS lifts the nose, BRAKE dips it'],
-  tut_power: ['Güç almak için kapsüllerin üstünden geç, GÜÇ ile kullan', 'Drive over a capsule to take a power, use it with POWER'],
+  tut_air: ['Havada gaz burnu kaldırır, fren indirir', 'In the air gas lifts the nose, brake dips it'],
+  tut_power: ['Güç almak için kapsüllerin üstünden geç, simgesine dokunarak kullan', 'Drive over a capsule to take a power, tap its icon to use it'],
   tut_powerKey: ['Güç almak için kapsüllerin üstünden geç, Boşluk ile kullan', 'Drive over a capsule to take a power, use it with Space'],
   // the map
   mapTitle: ['Görev Haritası', 'Mission Map'],
