@@ -249,6 +249,32 @@ export const ARCADE_GAMES: SeedGame[] = [
     addedAt: '2026-10-29',
   }),
   arcadeGame({
+    slug: 'bosphorus-tour',
+    title: { en: 'Bosphorus Tour', tr: 'İstanbul Vapuru' },
+    description: {
+      en: 'A 3D Istanbul city-ferry game! Captain a classic white city ferry with an orange stripe, an orange funnel and the Turkish flag at the stern on the real Marmara lines: Kadıköy, Bostancı and the islands, Kınalıada, Burgazada, Heybeliada and Büyükada. One shift is six trips, from the 07:30 morning run to the night crossing under the city lights. Passengers wait on the piers in the colour of their stop: slow down in the glowing ring, the ferry berths by itself, they walk off and on, then keep to the timetable. Dodge motorboats, fishing boats, other ferries and a cargo ship; tea, simit and lifebuoys help. Easy or Normal.',
+      tr: "İstanbul'da 3B bir şehir vapuru oyunu! Turuncu şeritli, turuncu bacalı, kıçında Türk bayrağı dalgalanan klasik beyaz vapurun kaptanı ol ve gerçek Marmara hatlarında sefer yap: Kadıköy, Bostancı ve Adalar; Kınalıada, Burgazada, Heybeliada ve Büyükada. Bir vardiya, sabah 07:30 seferinden şehir ışıkları altındaki gece seferine kadar altı seferdir. Yolcular iskelede gidecekleri iskelenin renginde bekler: parlayan halkada yavaşla, vapur kendiliğinden yanaşsın, yolcular insin ve binsin, sonra tarifeye yetiş. Sürat teknelerinden, balıkçı teknelerinden, öteki vapurlardan ve yük gemisinden sakın; çay, simit ve can simidi yardım eder. Kolay ya da Normal.",
+    },
+    category: 'action',
+    categories: ['action', 'casual', 'arcade'],
+    tags: ['bosphorus', 'tour', 'retro'],
+    orientation: 'any',
+    input: ['touch', 'keyboard', 'gamepad', 'mouse'],
+    scoring: {
+      metric: 'points',
+      order: 'desc',
+      format: 'number',
+      label: { en: 'Score', tr: 'Puan' },
+      minDurationMs: 3000,
+      maxPerSecond: 300,
+      maxScore: 60000,
+      accumulate: false,
+    },
+    version: '1.0.4',
+    addedAt: '2026-11-30',
+    portraitCards: true,
+  }),
+  arcadeGame({
     slug: 'brick-breaker',
     title: { en: 'Brick Breaker', tr: 'Tuğla Kırıcı' },
     description: {

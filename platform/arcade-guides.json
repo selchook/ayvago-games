@@ -1055,6 +1055,138 @@
         }
       ]
     },
+    "bosphorus-tour": {
+      "about": {
+        "en": "Bosphorus Tour puts you on the bridge of a classic white Istanbul city ferry with an orange stripe, an orange funnel and the Turkish flag at the stern. You work the real Marmara lines between Kadıköy, Bostancı and the islands: Kınalıada, Burgazada, Heybeliada and Büyükada. Gulls follow you, dolphins jump, and the day turns to sunset, then night, as the shift goes on.\n\nA round is one shift of six timetabled trips, from the 07:30 run out of Kadıköy to the 20:00 crossing back under the city lights. Passengers wait on the piers in the colour of their destination, each pier has a beacon in its colour and an arrow points to the next stop. Slow down inside the glowing ring and the ferry berths by itself: the gangway lowers, passengers walk off and on, and the whistle sends you away. Motorboats, fishing boats, other ferries, a cargo ship and the rocky shores are in your way.",
+        "tr": "İstanbul Vapuru'nda turuncu şeritli, turuncu bacalı, kıçında Türk bayrağı dalgalanan klasik beyaz bir İstanbul şehir vapurunun kaptan köşküne geçiyorsun. Kadıköy, Bostancı ve Adalar arasındaki gerçek Marmara hatlarında çalışırsın: Kınalıada, Burgazada, Heybeliada ve Büyükada. Martılar peşinden gelir, yunuslar ara sıra zıplar; vardiya ilerledikçe gün önce gün batımına, sonra geceye döner.\n\nBir tur, tarifeli altı seferden oluşan bir vardiyadır: Kadıköy'den 07:30'da kalkan ilk seferden şehir ışıkları altındaki 20:00 dönüş seferine kadar. Yolcular iskelelerde gidecekleri iskelenin rengini giymiş bekler; her iskelede kendi renginde bir işaret ışığı yanar ve ekrandaki ok bir sonraki durağı gösterir. Parlayan halkanın içinde yavaşla, vapur kendiliğinden yanaşır: iskele tahtası iner, yolcular iner ve biner, vapurun düdüğü öter ve yeniden yola çıkarsın. Sürat tekneleri, balıkçı tekneleri, öteki vapurlar, bir yük gemisi ve kayalık kıyılar yolunu keser."
+      },
+      "howToPlay": [
+        {
+          "en": "Press PLAY and choose EASY or NORMAL. The shift starts at 07:30 in Kadıköy; the trip clock shows the time you have.",
+          "tr": "OYNA'ya bas, KOLAY ya da NORMAL'i seç. Vardiya 07:30'da Kadıköy'de başlar; sefer saati kalan süreni gösterir."
+        },
+        {
+          "en": "Follow the arrow and the beacon in the next pier's colour. Steer around boats and keep off the rocks.",
+          "tr": "Oku ve bir sonraki iskelenin renginde yanan işaret ışığını izle. Teknelerin etrafından dolaş, kayalıklardan uzak dur."
+        },
+        {
+          "en": "In the glowing ring beside the pier, slow below the safe speed. The ferry berths by itself and passengers walk off and on.",
+          "tr": "İskelenin yanındaki parlayan halkada güvenli hızın altına in. Vapur kendiliğinden yanaşır, yolcular iner ve biner."
+        },
+        {
+          "en": "A slow, close, straight approach earns PERFECT (+150) or GOOD (+60); each second left when a trip ends is worth 5 points.",
+          "tr": "Yavaş, yakın ve düz bir yanaşma MÜKEMMEL (+150) ya da İYİ (+60) getirir; sefer bittiğinde kalan her saniye 5 puandır."
+        },
+        {
+          "en": "Finish all six trips, the last one at night, to complete the shift and win +1000.",
+          "tr": "Vardiyayı tamamlayıp +1000 kazanmak için sonuncusu gece olan altı seferi de bitir."
+        },
+        {
+          "en": "The round ends if a trip's clock runs out or the hull reaches 0 %.",
+          "tr": "Bir seferin saati biterse ya da gövde %0'a inerse tur biter."
+        }
+      ],
+      "controls": {
+        "keyboard": {
+          "en": "W or ↑ throttle, S or ↓ brake and reverse, A/D or ←/→ steer, Space sounds the horn, Shift goes full ahead, Esc or P pauses.",
+          "tr": "W ya da ↑ gaz, S ya da ↓ fren ve geri, A/D ya da ←/→ dümen, Boşluk düdüğü öttürür, Shift tam yol, Esc ya da P duraklatır."
+        },
+        "touch": {
+          "en": "◀ ▶ steering arrows at the bottom left; throttle, brake, full ahead and horn buttons at the bottom right.",
+          "tr": "Sol altta ◀ ▶ dümen okları; sağ altta gaz, fren, tam yol ve düdük düğmeleri."
+        },
+        "gamepad": {
+          "en": "Left stick or D-pad steers, RT is the throttle, LT brakes and reverses, A sounds the horn, X goes full ahead and Start pauses.",
+          "tr": "Sol çubuk ya da yön tuşları dümen, RT gaz, LT fren ve geri, A düdük, X tam yol; Start duraklatır."
+        }
+      },
+      "tips": [
+        {
+          "en": "Ease off the throttle early: the ferry is heavy, and hitting a pier fast damages the hull.",
+          "tr": "Gazı erken bırak: vapur ağırdır ve iskeleye hızlı çarpmak gövdeye zarar verir."
+        },
+        {
+          "en": "Line up straight with the pier before the ring: that turns GOOD into PERFECT.",
+          "tr": "Halkadan önce iskeleye düz hizalan: İYİ'yi MÜKEMMEL'e çeviren budur."
+        },
+        {
+          "en": "Sound the horn at motorboats and fishing boats: small boats steer away. Give ferries and the cargo ship room.",
+          "tr": "Sürat teknelerine ve balıkçı teknelerine düdük çal: küçük tekneler yoldan çekilir. Öteki vapurlara ve yük gemisine geniş yer bırak."
+        },
+        {
+          "en": "Tea adds 8 seconds, a simit refills the full-ahead gauge and a lifebuoy repairs 25 % of the hull.",
+          "tr": "Çay saate 8 saniye ekler, simit tam yol göstergesini doldurur, can simidi gövdenin %25'ini onarır."
+        },
+        {
+          "en": "A gold star buoy is +100, but a detour costs seconds, and each second left is worth 5 points.",
+          "tr": "Altın yıldızlı şamandıra +100'dür, ama sapmak saniye yer ve kalan her saniye 5 puan eder."
+        }
+      ],
+      "features": [
+        {
+          "en": "Six timetabled trips on the Kadıköy–Adalar, Adalar–Bostancı and Bostancı–Kadıköy lines",
+          "tr": "Kadıköy–Adalar, Adalar–Bostancı ve Bostancı–Kadıköy hatlarında altı tarifeli sefer"
+        },
+        {
+          "en": "Colour-coded piers, beacons and passengers on all four islands",
+          "tr": "Dört adada da renklerle ayrılmış iskeleler, işaret ışıkları ve yolcular"
+        },
+        {
+          "en": "Automatic berthing with a lowering gangway and the ferry's horn",
+          "tr": "İnen iskele tahtası ve vapur düdüğüyle kendiliğinden yanaşma"
+        },
+        {
+          "en": "Morning, sunset and night across one shift, with seagulls and dolphins",
+          "tr": "Bir vardiyada sabah, gün batımı ve gece; martılar ve yunuslar"
+        },
+        {
+          "en": "Tea, simit, lifebuoys and gold stars to pick up",
+          "tr": "Toplanacak çay, simit, can simidi ve altın yıldızlar"
+        }
+      ],
+      "faq": [
+        {
+          "q": {
+            "en": "How are points scored?",
+            "tr": "Puanlar nasıl kazanılır?"
+          },
+          "a": {
+            "en": "+40 per passenger delivered, +150 for a PERFECT or +60 for a GOOD docking, 5 per second left at a trip's end, +100 per gold star and +1000 for the whole shift.",
+            "tr": "Teslim edilen her yolcu +40, MÜKEMMEL yanaşma +150, İYİ yanaşma +60, seferin sonunda kalan her saniye 5, her altın yıldız +100, vardiyanın tamamı +1000 puan."
+          }
+        },
+        {
+          "q": {
+            "en": "Is there an easy mode?",
+            "tr": "Kolay mod var mı?"
+          },
+          "a": {
+            "en": "Yes. EASY gives 35 % more time, half the collision damage and slower traffic. Easy runs are practice and are not ranked.",
+            "tr": "Evet. KOLAY %35 daha fazla süre, yarı yarıya çarpışma hasarı ve daha yavaş trafik verir. Kolay oyunlar antrenmandır, sıralamaya girmez."
+          }
+        },
+        {
+          "q": {
+            "en": "Can I continue after the clock or the hull runs out?",
+            "tr": "Saat ya da gövde bittikten sonra devam edebilir miyim?"
+          },
+          "a": {
+            "en": "Once per round, when ads are on, the result screen offers CONTINUE: a rewarded ad gives 40 more seconds and the hull back to at least 60 %. It is your choice.",
+            "tr": "Reklamlar açıksa her turda bir kez sonuç ekranı DEVAM ET seçeneği sunar: ödüllü bir reklam 40 saniye daha verir ve gövdeyi en az %60'a getirir. Seçim senin."
+          }
+        },
+        {
+          "q": {
+            "en": "Does it work on phones?",
+            "tr": "Telefonda çalışır mı?"
+          },
+          "a": {
+            "en": "Yes. Phones play in portrait with on-screen arrows and buttons; computers and tablets play in landscape.",
+            "tr": "Evet. Telefonlarda dikey ekranda, ekrandaki ok ve düğmelerle; bilgisayar ve tabletlerde yatay ekranda oynanır."
+          }
+        }
+      ]
+    },
     "brick-breaker": {
       "about": {
         "en": "Brick Breaker is a paddle-and-ball game with a finish line: ten hand-made levels, from Rainbow and Pyramid to Fortress and The Core. Clear the last one and you win the game. Each level is a wall of bricks in ten columns, and the ball has to break every brick except the steel ones.\n\nNot every brick breaks at once. Plain bricks take one hit, outlined ones two, dark armour three, and grey steel never breaks; it only bounces the ball back, often at awkward angles. Each level starts the ball a little faster, and every eighth paddle hit speeds it up again.\n\nRoughly one broken brick in seven drops a capsule: W widens the paddle for 12 seconds, M splits the ball into three, S slows the ball for 10 seconds, and a rare red + gives a life. You start with three lives and can hold up to six. A ball that falls past the paddle is gone, and losing the last ball costs a life.",
