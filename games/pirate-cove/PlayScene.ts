@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  ArcadeScene, CarSteering, t, txt, shake, flash, playMusic, touchScreen,
+  ArcadeScene, CarSteering, TOUCH_COLORS, t, txt, shake, flash, playMusic, touchScreen,
   hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y, HUD_CHIP_H, hudRightEdge, themeCard, themeLabel,
   showKeyHelp, isLandscape, type KeyHelpHint,
 } from '@core';
@@ -331,15 +331,16 @@ export class PlayScene extends ArcadeScene {
     this.camYaw = 0;
     this.placeCamera(1, true);
 
-    // input: arrows steer and set the sails, A/Z fire port, D/X fire starboard, Space either side
+    // input: arrows steer and set the sails, A/Z fire port, D/X fire starboard, Space either side;
+    // on touch the two broadside buttons are a left and a right arrow on the fire colour
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys('LEFT,RIGHT,UP,DOWN,A,Z,D,X,SPACE,ENTER,W,S,M') as Record<string, Phaser.Input.Keyboard.Key>;
     const { width } = this.scale;
     this.steering = new CarSteering(this, {
       touch: touchScreen(this),
       buttons: [
-        { id: 'port', shape: 'round', ...LAY().btn.port, r: 62, color: 0xd9452b, label: t('port'), labelY: 0, labelSize: 21, hit: 14 },
-        { id: 'star', shape: 'round', ...LAY().btn.star, r: 62, color: 0xd9452b, label: t('starboard'), labelY: 0, labelSize: 17, hit: 14 },
+        { id: 'port', shape: 'round', ...LAY().btn.port, r: 62, color: TOUCH_COLORS.fire, icon: 'left', hit: 14 },
+        { id: 'star', shape: 'round', ...LAY().btn.star, r: 62, color: TOUCH_COLORS.fire, icon: 'right', hit: 14 },
         { id: 'sailDown', shape: 'round', ...LAY().btn.sailDown, r: 44, color: 0x2a6f9e, hit: 16 },
         { id: 'sailUp', shape: 'round', ...LAY().btn.sailUp, r: 44, color: 0x2a6f9e, hit: 16 },
       ],

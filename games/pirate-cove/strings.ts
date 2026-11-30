@@ -1,9 +1,6 @@
 // Every string of the game in Turkish and English (core keys such as score / best / wave come from @core).
 export const STRINGS = {
   tr: {
-    // touch buttons
-    port: 'İSKELE',
-    starboard: 'SANCAK',
     // HUD
     gold: 'ALTIN',
     sails: 'YELKEN',
@@ -39,7 +36,7 @@ export const STRINGS = {
     // hints (one per new idea)
     h_steer_touch: 'Dümeni solda kır; sağdaki yelken tuşlarıyla yelkeni aç ya da topla',
     h_steer_keys: '← → dümen · ↑ ↓ yelkeni aç ya da topla',
-    h_fire_touch: 'Düşmanı yanına al: soldaysa İSKELE, sağdaysa SANCAK topları',
+    h_fire_touch: 'Düşmanı yanına al: kırmızı sol ok iskele (sol), kırmızı sağ ok sancak (sağ) toplarını ateşler',
     h_fire_keys: 'Düşmanı yanına al: A ya da Z iskele (sol), D ya da X sancak (sağ) topları',
     h_map_touch: 'Sağ üstteki harita: beyaz ok sensin. Büyütmek için haritaya dokun',
     h_map_keys: 'Sağ üstteki harita: beyaz ok sensin. Büyütmek için M tuşuna bas',
@@ -78,8 +75,6 @@ export const STRINGS = {
     shipwrecked: 'GEMİ BATTI',
   },
   en: {
-    port: 'PORT',
-    starboard: 'STARBOARD',
     gold: 'GOLD',
     sails: 'SAILS',
     guns: 'GUNS',
@@ -111,7 +106,7 @@ export const STRINGS = {
     m_final_goal: 'Sink the galleon and its guards',
     h_steer_touch: 'Steer on the left; the sail buttons on the right raise or lower the sails',
     h_steer_keys: '← → steer · ↑ ↓ raise or lower the sails',
-    h_fire_touch: 'Bring the enemy alongside: PORT fires left, STARBOARD fires right',
+    h_fire_touch: 'Bring the enemy alongside: the red left arrow fires port (left), the red right arrow fires starboard (right)',
     h_fire_keys: 'Bring the enemy alongside: A or Z fires port (left), D or X fires starboard (right)',
     h_map_touch: 'The chart at the top right: the white arrow is you. Tap it to enlarge',
     h_map_keys: 'The chart at the top right: the white arrow is you. Press M to enlarge',
