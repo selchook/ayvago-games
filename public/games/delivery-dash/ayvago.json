@@ -60,6 +60,14 @@
       "en": "/games/delivery-dash/ayvago/card-1280x720.webp",
       "tr": "/games/delivery-dash/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/delivery-dash/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/delivery-dash/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/delivery-dash/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/delivery-dash/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/delivery-dash/ayvago/logo-en.png",
       "tr": "/games/delivery-dash/ayvago/logo-tr.png"

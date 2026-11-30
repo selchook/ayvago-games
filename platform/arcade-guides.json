@@ -1681,8 +1681,8 @@
             "tr": "Telefonda oynanır mı?"
           },
           "a": {
-            "en": "Yes, held upright. Two thumbs are enough: GO and BRAKE, plus a tap on a side arrow at junctions.",
-            "tr": "Evet, telefonu dik tutarak. İki başparmak yeter: GAZ ve FREN, bir de makaslarda yandaki oka dokunmak."
+            "en": "Yes, held upright; on a tablet or a computer it fills a landscape screen. Two thumbs are enough: GO and BRAKE, plus a tap on a side arrow at junctions.",
+            "tr": "Evet, telefonu dik tutarak; tablet ve bilgisayarda yatay ekranda oynanır. İki başparmak yeter: GAZ ve FREN, bir de makaslarda yandaki oka dokunmak."
           }
         }
       ]
@@ -2615,8 +2615,8 @@
             "tr": "Telefonda oynanır mı?"
           },
           "a": {
-            "en": "Yes. It is played upright, with the steering on the left and the pedals on the right. Tilt steering uses the phone's motion sensor.",
-            "tr": "Evet, telefon dik tutularak oynanır; direksiyon solda, pedallar sağdadır. Eğimle sürüş telefonun hareket sensörünü kullanır."
+            "en": "Yes. On a phone it is played upright, on a tablet or a computer in landscape, with the steering on the left and the pedals on the right. Tilt steering uses the phone's motion sensor.",
+            "tr": "Evet; telefonda dik, tablet ve bilgisayarda yatay ekranda oynanır; direksiyon solda, pedallar sağdadır. Eğimle sürüş telefonun hareket sensörünü kullanır."
           }
         }
       ]
@@ -4127,8 +4127,8 @@
             "tr": "Telefonda çalışır mı?"
           },
           "a": {
-            "en": "Yes, in landscape with an on-screen stick and buttons.",
-            "tr": "Evet, yatay tutulur; ekranda çubuk ve düğmeler vardır."
+            "en": "Yes. On a phone it plays upright, with an on-screen stick and buttons; tablets and computers play it wide.",
+            "tr": "Evet. Telefonda dik tutularak oynanır, ekranda çubuk ve düğmeler vardır; tablette ve bilgisayarda yatay oynanır."
           }
         }
       ]
@@ -5723,8 +5723,8 @@
             "tr": "Telefonda oynanır mı?"
           },
           "a": {
-            "en": "Yes, held sideways. Tilt steering uses the motion sensor; on phones that ask for permission the game shows a TURN TILT ON button first.",
-            "tr": "Evet, telefonu yan tutarak. Eğimle sürüş hareket sensörünü kullanır; izin isteyen telefonlarda oyun önce EĞİMİ AÇ düğmesini gösterir."
+            "en": "Yes, held upright: on a phone the whole arena stands on the tall screen (tablets and computers show it in landscape). Tilt steering uses the motion sensor; on phones that ask for permission the game shows a TURN TILT ON button first.",
+            "tr": "Evet, telefonu dik tutarak: telefonda pistin tamamı uzun ekrana sığar (tablet ve bilgisayarda yatay ekranda açılır). Eğimle sürüş hareket sensörünü kullanır; izin isteyen telefonlarda oyun önce EĞİMİ AÇ düğmesini gösterir."
           }
         }
       ]
@@ -8673,8 +8673,8 @@
             "tr": "Telefonda oynanır mı?"
           },
           "a": {
-            "en": "Yes, held upright. Tilt steering uses the motion sensor; on phones that ask for permission, the game shows a TURN TILT ON button first.",
-            "tr": "Evet, telefonu dik tutarak. Eğimle sürüş hareket sensörünü kullanır; izin isteyen telefonlarda oyun önce EĞİMİ AÇ düğmesini gösterir."
+            "en": "Yes, held upright (tablets and computers show it in landscape). Tilt steering uses the motion sensor; on phones that ask for permission, the game shows a TURN TILT ON button first.",
+            "tr": "Evet, telefonu dik tutarak (tablet ve bilgisayarda yatay ekranda açılır). Eğimle sürüş hareket sensörünü kullanır; izin isteyen telefonlarda oyun önce EĞİMİ AÇ düğmesini gösterir."
           }
         }
       ]

@@ -20,7 +20,7 @@
     "retro"
   ],
   "entry": "https://ayvago-games-nine.vercel.app/games/crystal-keep/",
-  "orientation": "portrait",
+  "orientation": "any",
   "input": [
     "touch",
     "keyboard",
@@ -60,10 +60,18 @@
       "en": "/games/crystal-keep/ayvago/card-1280x720.webp",
       "tr": "/games/crystal-keep/ayvago/card-tr-1280x720.webp"
     },
+    "cardPortrait": {
+      "en": "/games/crystal-keep/ayvago/card-portrait-360x640.webp",
+      "tr": "/games/crystal-keep/ayvago/card-portrait-tr-360x640.webp"
+    },
+    "cardPortrait2x": {
+      "en": "/games/crystal-keep/ayvago/card-portrait-720x1280.webp",
+      "tr": "/games/crystal-keep/ayvago/card-portrait-tr-720x1280.webp"
+    },
     "logo": {
       "en": "/games/crystal-keep/ayvago/logo-en.png",
       "tr": "/games/crystal-keep/ayvago/logo-tr.png"
     }
   },
-  "version": "1.2.2"
+  "version": "1.2.3"
 }
