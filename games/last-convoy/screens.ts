@@ -9,12 +9,16 @@
 //   - The summary after the escape drive (stars, kills, run-overs, armour, scrap, supplies, score).
 //   - The garage: ten upgrade tracks, three ranks each, paid with scrap and supplies.
 //   - Beside the pause: the run's cards and the mission with its stars.
+// The game is adaptive (landscape on desktops and tablets, portrait on phones): portrait puts the
+// squad's board under the live squad, the town map over the mission card, the briefing and the
+// combos in one column, the draft's cards one under another (wide), the garage and the cards list
+// in one tall board, and the pause's cards under it.
 // Touch: tap. Keyboard: arrows move the focus, Enter presses, number keys pick a card, Esc goes back.
 // Everything is painted under the Ayvago intro (`prebakeScreens`): opening a screen only places
 // images (and glyph numbers).
 import Phaser from 'phaser';
 import {
-  t, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
+  t, isLandscape, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
   labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, upper, keyHelpShown, type LabelStyle,
 } from '@core';
 import { HERO, HERO_IDS, MISSIONS, GUN, MELEE, DISTRICTS, RESCUE_MISSIONS, type HeroId, type MissionDef, type Stage } from './defs';
@@ -35,17 +39,34 @@ const ORANGE = YELLOW, GREY = STEEL;
 const SQ_W = 600, SQ_H = 620, SQ_X = 880, SQ_Y = 372, TILE_W = 130, TILE_H = 150;
 const MAP_W = 560, MAP_H = 560, MAP_X = 310, MAP_Y = 340;
 const INFO_W = 620, INFO_H = 540, INFO_X = 945, INFO_Y = 370;
-export const BRIEF_W = 820, BRIEF_H = 580;
-export const CARD_W = 250, CARD_H = 330;
-const DRAFT_W = 960, DRAFT_H = 620;
-const GAR_W = 1200, GAR_H = 600, GAR_Y = 400, UP_W = 570, UP_H = 86;
-const CL_W = 1200, CL_H = 600, CL_Y = 400, CT_W = 370, CT_H = 46;
+/** Portrait (phones) or landscape (desktops and tablets), decided at boot. */
+const port = (): boolean => !isLandscape();
+const briefW = (): number => (port() ? 664 : 820);
+const briefH = (): number => (port() ? 840 : 580);
+/** The draft's cards: tall in landscape, wide (the picture on the left) in portrait. */
+const cardW = (): number => (port() ? 640 : 250);
+const cardH = (): number => (port() ? 210 : 330);
+const cardDescW = (): number => (port() ? 410 : 206);
+const draftB = (): [number, number] => (port() ? [700, 1040] : [960, 620]);
+const UP_W = 570, UP_H = 86;
+/** The garage and the cards list: wide boards (landscape) or tall ones under the pause button (portrait). */
+const garB = (): [number, number, number] => (port() ? [660, 1090, 675] : [1200, 600, 400]);
+const clB = (): [number, number, number] => (port() ? [680, 1090, 675] : [1200, 600, 400]);
+const CT_H = 46;
+const ctW = (): number => (port() ? 318 : 370);
 const SQ_DESC_W = 540, SQ_AB_W = 490;
-const CB_W = 1000, CB_H = 600;
+const cbW = (): number => (port() ? 664 : 1000);
+const cbH = (): number => (port() ? 960 : 600);
+const comboDescW = (): number => (port() ? 560 : 300);
 export const SUM_W = 620, SUM_H = 540;
 export const PSIDE_W = 300, PSIDE_H = 560;
+/** Portrait: the pause's two cards side by side under it. */
+const PSIDE_PORT_W = 330, PSIDE_PORT_H = 222;
+/** The nav row's buttons under the map (portrait: narrower, four across). */
+const navW = (): number => (port() ? 162 : 190);
 
-export const SCREEN_CARDS = [{ w: BRIEF_W, h: BRIEF_H }, { w: PSIDE_W, h: PSIDE_H }, { w: SUM_W, h: SUM_H }, { w: CB_W, h: CB_H }];
+/** Every card size the screens use, for this run's orientation (declared in the theme, painted ahead). */
+export const screenCards = (): { w: number; h: number }[] => [{ w: briefW(), h: briefH() }, port() ? { w: PSIDE_PORT_W, h: PSIDE_PORT_H } : { w: PSIDE_W, h: PSIDE_H }, { w: SUM_W, h: SUM_H }, { w: cbW(), h: cbH() }];
 
 // ------------------------------------------------------------------ styles (shared with the prebake)
 
@@ -111,19 +132,19 @@ const PIN: Record<string, [number, number][]> = {
 /** Paints, in the current language, everything the inner screens show (Boot, under the intro). */
 export function prebakeScreens(scene: Phaser.Scene): void {
   makeArt(scene);
-  for (const [w, h] of [[SQ_W, SQ_H], [MAP_W + 20, MAP_H], [INFO_W, INFO_H], [DRAFT_W, DRAFT_H], [GAR_W, GAR_H], [CL_W, CL_H]]) skinTexture(scene, 'board', w, h);
-  for (const c of SCREEN_CARDS) themeCard(scene, 0, 0, c.w, c.h).destroy();
+  for (const [w, h] of [[SQ_W, SQ_H], [MAP_W + 20, MAP_H], [INFO_W, INFO_H], draftB(), garB(), clB()]) skinTexture(scene, 'board', w, h);
+  for (const c of screenCards()) themeCard(scene, 0, 0, c.w, c.h).destroy();
   for (const k of ['squadTitle', 'mapTitle', 'draftTitle', 'garage', 'cardsTitle', 'combosTitle', 'standTitle']) labelTexture(scene, t(k), S_TITLE);
   bakePara(scene, t('squadSub'), S_SUB, SQ_W - 60);
-  bakePara(scene, t('draftSub'), S_SUB, 700);
-  bakePara(scene, t('garageSub'), S_SUB, 760);
-  bakePara(scene, t('cardsSub'), S_SUB, 760);
-  bakePara(scene, t('combosSub'), S_SUB, 860);
+  bakePara(scene, t('draftSub'), S_SUB, port() ? 620 : 700);
+  bakePara(scene, t('garageSub'), S_SUB, port() ? 600 : 760);
+  bakePara(scene, t('cardsSub'), S_SUB, port() ? 600 : 760);
+  bakePara(scene, t('combosSub'), S_SUB, port() ? 600 : 860);
   bakePara(scene, t('mapSub'), S_SUB, 560);
-  for (const [w, h, col, off] of [[300, 64, ORANGE, true], [240, 64, GREY, true], [190, 56, GREY, false], [150, 54, GREY, true], [116, 54, GREEN, true], [230, 56, ORANGE, false], [200, 56, ORANGE, true]] as [number, number, number, boolean][]) bakeButton(scene, 'button', w, h, col, off, true);
+  for (const [w, h, col, off] of [[300, 64, ORANGE, true], [240, 64, GREY, true], [190, 56, GREY, false], [150, 54, GREY, true], [116, 54, GREEN, true], [230, 56, ORANGE, false], [200, 56, ORANGE, true], [navW(), 56, GREY, false]] as [number, number, number, boolean][]) bakeButton(scene, 'button', w, h, col, off, true);
   bakeButton(scene, 'plate', TILE_W, TILE_H, GREY, true, true);
-  bakeButton(scene, 'plate', CARD_W, CARD_H, GREY);
-  bakeButton(scene, 'plate', CT_W, CT_H, GREY, false, true);
+  bakeButton(scene, 'plate', cardW(), cardH(), GREY);
+  bakeButton(scene, 'plate', ctW(), CT_H, GREY, false, true);
   bakeButton(scene, 'round', 56, 56, SIGN, true, true);
   bakeButton(scene, 'round', 56, 56, RED, true, true);
   for (const k of ['campaign', 'lastStand', 'start', 'back', 'combos', 'cards', 'go', 'reroll', 'take', 'buy', 'maxed', 'cont', 'garage', 'dog_shepherd', 'dog_pug']) { labelTexture(scene, t(k), S_BTN); labelTexture(scene, t(k), S_BTN_S); }
@@ -148,16 +169,16 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   for (const m of MISSIONS) {
     labelTexture(scene, t('m_' + m.n), S_HEAD); labelTexture(scene, t('m_' + m.n), P_NAME);
     bakePara(scene, t('o_' + m.n), S_DESC_L, INFO_W - 80);
-    bakePara(scene, t('o_' + m.n), S_DESC_L, BRIEF_W - 90);
+    bakePara(scene, t('o_' + m.n), S_DESC_L, briefW() - 90);
     bakePara(scene, t('o_' + m.n), P_NAME, PSIDE_W - 40);
     for (const st of m.stages) labelTexture(scene, stageLine(st), S_DESC_L);
-    for (const s of starLines(m)) { labelTexture(scene, s, S_DESC_L); bakePara(scene, s, P_NAME, PSIDE_W - 76); }
+    for (const s of starLines(m)) { labelTexture(scene, s, S_DESC_L); bakePara(scene, s, P_NAME, PSIDE_W - 76); if (port()) labelTexture(scene, s, P_NAME); }
     labelTexture(scene, upper(t('missionN', { n: m.n })) + ' · ' + upper(t('d_' + m.district)), S_KIND);
   }
   for (const k of ['briefStages', 'briefSide', 'briefStars', 'briefZombies']) labelTexture(scene, t(k), P_HEAD);
   for (const z of ZKINDS) { labelTexture(scene, t('z_' + z), P_NAME); }
   for (const v of ['pickup', 'truck', 'sports']) labelTexture(scene, t('v_' + v), P_NAME);
-  bakePara(scene, t('standBrief'), S_DESC_L, BRIEF_W - 90);
+  bakePara(scene, t('standBrief'), S_DESC_L, briefW() - 90);
   labelTexture(scene, t('sumTitle'), S_HEAD);
   for (const k of ['sumKills', 'sumTime', 'sumRun', 'sumArmor', 'sumScrap', 'sumSupplies']) bakeFmt(scene, k, ['n'], S_DESC_L);
   labelTexture(scene, t('sumScore'), P_HEAD);
@@ -175,7 +196,7 @@ export function prebakeScreens(scene: Phaser.Scene): void {
   // combos
   for (const k of ['whirl', 'cleave', 'lunge', 'doubleTap', 'burst', 'slug', 'headshot', 'piercer', 'spray', 'buckshot', 'rail', 'rollShot', 'pointBlank']) {
     labelTexture(scene, t('cmb_' + k), S_NAME_S);
-    bakePara(scene, t('cmbd_' + k), S_DESC, 300);
+    bakePara(scene, t('cmbd_' + k), S_DESC, comboDescW());
   }
   for (const k of ['in_a', 'in_b', 'in_c', 'in_a_key', 'in_b_key', 'in_c_key']) labelTexture(scene, t(k), S_TAG);
   // the pause's side cards
@@ -234,15 +255,18 @@ function paintCard(c: CanvasRenderingContext2D, w: number, h: number, r: Rarity)
   c.save(); c.beginPath(); c.roundRect(0, 0, w, h, 12); c.clip(); grime(c, w, h, w + h * 3 + r.length, 0.9); c.restore();
   c.lineWidth = 5; c.strokeStyle = css(col.frame, 0.95);
   c.beginPath(); c.roundRect(8, 8, w - 16, h - 16, 9); c.stroke();
-  const d = c.createRadialGradient(w / 2, 104, 8, w / 2, 104, 56);
+  // the picture's disc: near the top of a tall card, on the left of a wide one
+  const dx = w > h ? 100 : w / 2, dy = w > h ? h / 2 + 10 : 104;
+  const d = c.createRadialGradient(dx, dy, 8, dx, dy, 56);
   d.addColorStop(0, css(col.glow, 0.85)); d.addColorStop(1, css(col.glow, 0.12));
-  c.fillStyle = d; c.beginPath(); c.arc(w / 2, 104, 54, 0, Math.PI * 2); c.fill();
+  c.fillStyle = d; c.beginPath(); c.arc(dx, dy, 54, 0, Math.PI * 2); c.fill();
   c.lineWidth = 3; c.strokeStyle = css(col.frame); c.stroke();
   if (r === 'legendary') hazard(c, 20, h - 24, w - 40, 8, 8, 0.9);
   c.restore();
 }
 
 function prebakeCards(scene: Phaser.Scene): void {
+  const CARD_W = cardW(), CARD_H = cardH();
   for (const r of RARITIES) bake(scene, CARD_KEY(r), CARD_W + 24, CARD_H + 24, (c) => paintCard(c, CARD_W, CARD_H, r));
   bake(scene, 'lc-card-glow', CARD_W + 44, CARD_H + 44, (c) => { c.shadowColor = 'rgba(242,200,74,1)'; c.shadowBlur = 18; c.strokeStyle = 'rgba(255,230,150,1)'; c.lineWidth = 6; c.beginPath(); c.roundRect(22, 22, CARD_W, CARD_H, 12); c.stroke(); });
   for (const r of RARITIES) labelTexture(scene, t('r_' + r), V_RAR(r));
@@ -250,7 +274,7 @@ function prebakeCards(scene: Phaser.Scene): void {
     labelTexture(scene, t('c_' + card.id), V_CARD);
     labelTexture(scene, t('c_' + card.id), P_NAME);
     labelTexture(scene, t('c_' + card.id), S_NAME_S);
-    bakePara(scene, t('cd_' + card.id), V_CARD_D, CARD_W - 44);
+    bakePara(scene, t('cd_' + card.id), V_CARD_D, cardDescW());
     bakePara(scene, t('cd_' + card.id), S_DESC_L, 520);
   }
   for (let n = 2; n <= 3; n++) labelTexture(scene, t('stackN', { n }), S_TAG);
@@ -411,7 +435,11 @@ export class SquadScreen extends Panel {
   private dogBtns: KitButton[] = [];
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, private onHero: (h: HeroId) => void, private onDog: (d: DogKind) => void, private onCampaign: () => void, private onStand: () => void) {
-    super(scene, host, { board: [SQ_W, SQ_H, SQ_X, SQ_Y], title: t('squadTitle'), titleX: SQ_X, titleY: 100, titleW: SQ_W - 80, sub: t('squadSub'), subW: SQ_W - 60, dim: 0.05 });
+    // landscape: the board on the right, the squad by the convoy on the left; portrait: the board
+    // at the bottom, the squad above it (everything inside moves with the board)
+    const P = port(), qx = P ? scene.scale.width / 2 : SQ_X, qy = P ? scene.scale.height - SQ_H / 2 - 40 : SQ_Y;
+    super(scene, host, { board: [SQ_W, SQ_H, qx, qy], title: t('squadTitle'), titleX: qx, titleY: 100 + qy - SQ_Y, titleW: SQ_W - 80, sub: t('squadSub'), subW: SQ_W - 60, dim: 0.05 });
+    this.content.setPosition(qx - SQ_X, qy - SQ_Y);
     this.sel = meta.hero;
     const start = meta.heroes[0];
     HERO_IDS.forEach((h, i) => {
@@ -499,7 +527,11 @@ export class SquadScreen extends Panel {
 
 // ------------------------------------------------------------------ the town map
 
+/** Portrait: the map's scale and centre (clear of the pause button), and the mission card's centre under it. */
+const MAP_K = 0.9, MAP_PORT = { x: 330, y: 318 }, INFO_PORT_Y = 880;
+
 export class MapScreen extends Panel {
+  private infoAt = { x: INFO_X, y: INFO_Y };
   private sel: number;
   private info: Phaser.GameObjects.Container;
   private pins: KitButton[] = [];
@@ -507,13 +539,20 @@ export class MapScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, sel: number, private onSel: (i: number) => void, private onStart: (i: number) => void, private nav: { garage: () => void; cards: () => void; combos: () => void; back: () => void }) {
     super(scene, host, { dim: 0.3 });
     this.sel = sel;
-    const s = scene;
-    this.root.addAt(s.add.image(MAP_X, MAP_Y + SKIN_PAD / 2, skinTexture(s, 'board', MAP_W + 20, MAP_H)), 1);
-    this.root.addAt(s.add.image(INFO_X, INFO_Y + SKIN_PAD / 2, skinTexture(s, 'board', INFO_W, INFO_H)), 2);
+    const s = scene, P = port();
+    // landscape: the map on the left, the mission card on the right; portrait: the map (a little
+    // smaller, clear of the pause button) over the card
+    const mapC = s.add.container(0, 0);
+    if (P) mapC.setScale(MAP_K).setPosition(MAP_PORT.x - MAP_X * MAP_K, MAP_PORT.y - MAP_Y * MAP_K);
+    this.root.addAt(mapC, 1);
+    this.infoAt = P ? { x: scene.scale.width / 2, y: INFO_PORT_Y } : { x: INFO_X, y: INFO_Y };
+    mapC.add(s.add.image(MAP_X, MAP_Y + SKIN_PAD / 2, skinTexture(s, 'board', MAP_W + 20, MAP_H)));
+    this.root.addAt(s.add.image(this.infoAt.x, this.infoAt.y + SKIN_PAD / 2, skinTexture(s, 'board', INFO_W, INFO_H)), 2);
     const mx = MAP_X - (MAP_W - 20) / 2, my = MAP_Y - (MAP_H - 20) / 2 + 8;
-    this.content.add(s.add.image(MAP_X, MAP_Y + 8, 'lc-map'));
+    mapC.add(s.add.image(MAP_X, MAP_Y + 8, 'lc-map'));
     const dpos: Record<string, [number, number]> = { main: [135, 300], docks: [135, 40], gas: [405, 300], hill: [405, 40] };
-    for (const d of DISTRICTS) this.content.add(labelAt(s, mx + dpos[d][0], my + dpos[d][1], upper(t('d_' + d)), S_DISTRICT));
+    for (const d of DISTRICTS) mapC.add(labelAt(s, mx + dpos[d][0], my + dpos[d][1], upper(t('d_' + d)), S_DISTRICT));
+    const at = (x: number, y: number): [number, number] => (P ? [mapC.x + x * MAP_K, mapC.y + y * MAP_K] : [x, y]);
     for (const m of MISSIONS) {
       const k = MISSIONS.filter((q) => q.district === m.district).indexOf(m);
       const [px, py] = PIN[m.district][k];
@@ -521,7 +560,7 @@ export class MapScreen extends Panel {
       const open = m.n <= meta.unlocked;
       const boss = m.stages.some((st) => st.kind === 'boss');
       const b = new KitButton(s, x, y, { w: 56, h: 56, kind: 'round', color: boss ? RED : SIGN, sfx: null, on: m.n - 1 === sel, tapWhenOff: true }, () => {
-        if (!open) { this.denyText(b, t('locked'), undefined, MAP_X); return; }
+        if (!open) { this.denyText(b, t('locked'), P ? MAP_PORT.y + MAP_H * MAP_K / 2 + 20 : undefined, P ? MAP_PORT.x : MAP_X); return; }
         this.pick(m.n - 1);
       });
       b.addContent(labelAt(s, 0, 0, String(m.n), S_PIN));
@@ -529,18 +568,19 @@ export class MapScreen extends Panel {
       const st = meta.stars[m.n - 1];
       if (st) for (let i = 0; i < 3; i++) b.addContent(s.add.image((i - 1) * 15, 32, STAR_KEY(i < st)).setDisplaySize(16, 16));
       b.setEnabled(open);
-      this.content.add(b);
-      this.addFocus(b, x, y);
+      mapC.add(b);
+      this.addFocus(b, ...at(x, y));
       this.pins.push(b);
     }
     this.info = s.add.container(0, 0);
     this.content.add(this.info);
-    // the navigation row
-    const ny = 670;
-    this.button(150, ny, 190, 56, GREY, t('back'), () => { this.close(); this.nav.back(); }, { size: 'S' });
-    this.button(360, ny, 190, 56, GREY, t('garage'), () => { this.close(); this.nav.garage(); }, { size: 'S' });
-    this.button(570, ny, 190, 56, GREY, t('cards'), () => { this.close(); this.nav.cards(); }, { size: 'S' });
-    this.button(780, ny, 190, 56, GREY, t('combos'), () => { this.close(); this.nav.combos(); }, { size: 'S' });
+    // the navigation row (portrait: four across under the mission card)
+    const ny = P ? scene.scale.height - 50 : 670, nw = navW();
+    const nx = (i: number): number => (P ? scene.scale.width / 2 + (i - 1.5) * (nw + 8) : 150 + i * 210);
+    this.button(nx(0), ny, nw, 56, GREY, t('back'), () => { this.close(); this.nav.back(); }, { size: 'S' });
+    this.button(nx(1), ny, nw, 56, GREY, t('garage'), () => { this.close(); this.nav.garage(); }, { size: 'S' });
+    this.button(nx(2), ny, nw, 56, GREY, t('cards'), () => { this.close(); this.nav.cards(); }, { size: 'S' });
+    this.button(nx(3), ny, nw, 56, GREY, t('combos'), () => { this.close(); this.nav.combos(); }, { size: 'S' });
     this.drawInfo();
     // the focus starts on START (Enter / the pad's A plays the chosen mission)
     this.fi = this.focus.length - 1;
@@ -560,6 +600,7 @@ export class MapScreen extends Panel {
   private drawInfo(): void {
     const s = this.scene, m = MISSIONS[this.sel], g = this.info;
     g.removeAll(true);
+    const INFO_X = this.infoAt.x, INFO_Y = this.infoAt.y;
     const x0 = INFO_X - INFO_W / 2 + 40, top = INFO_Y - INFO_H / 2;
     g.add(labelAt(s, x0, top + 46, upper(t('missionN', { n: m.n })) + ' · ' + upper(t('d_' + m.district)), S_KIND, 0));
     g.add(fitWidth(labelAt(s, x0, top + 88, t('m_' + m.n), S_HEAD, 0), INFO_W - 80));
@@ -590,8 +631,9 @@ export class MapScreen extends Panel {
 export class BriefScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, def: MissionDef | null, stars: number, onStart: () => void, onBack: () => void) {
     super(scene, host, { dim: 0.35 });
-    const s = scene, W = s.scale.width, H = s.scale.height;
-    const cx = W / 2, cy = H / 2 - 4;
+    const s = scene, W = s.scale.width, H = s.scale.height, P = port();
+    const BRIEF_W = briefW(), BRIEF_H = briefH();
+    const cx = W / 2, cy = H / 2 - (P ? 30 : 4);
     this.content.add(themeCard(s, cx, cy, BRIEF_W, BRIEF_H));
     const x0 = cx - BRIEF_W / 2 + 46, top = cy - BRIEF_H / 2;
     if (!def) {
@@ -618,17 +660,19 @@ export class BriefScreen extends Panel {
         this.content.add(s.add.image(x0 + 14, y + i * 30, STAR_KEY(i < stars)).setDisplaySize(24, 24));
         this.content.add(fitWidth(labelAt(s, x0 + 38, y + i * 30, line, S_DESC_L, 0), 420));
       });
-      // the zombies of this mission and the vehicle
-      const rx = cx + 170;
-      this.content.add(labelAt(s, rx, top + 200, t('briefZombies'), P_HEAD));
+      // the zombies of this mission and the vehicle: a column on the right (landscape), a row
+      // under the stars with the vehicle beside it (portrait)
+      const rx = P ? cx - 90 : cx + 170, zt = P ? top + 560 : top + 200;
+      this.content.add(labelAt(s, rx, zt, t('briefZombies'), P_HEAD));
       const kinds = ZKINDS.filter((_, i) => def.mix[i] > 0);
       kinds.forEach((z, i) => {
-        const zx = rx - 90 + (i % 3) * 90, zy = top + 262 + Math.floor(i / 3) * 96;
+        const zx = rx - 90 + (i % 3) * 90, zy = zt + 62 + Math.floor(i / 3) * 96;
         this.content.add(modelIcon(s, zx, zy, 'z-' + z, 70));
         this.content.add(fitWidth(labelAt(s, zx, zy + 40, t('z_' + z), P_NAME), 86));
       });
-      this.content.add(modelIcon(s, rx, top + 470, 'v-' + def.vehicle, 96));
-      this.content.add(labelAt(s, rx, top + 512, t('v_' + def.vehicle), P_NAME));
+      const [vx, vy] = P ? [cx + 210, zt + 70] : [rx, top + 470];
+      this.content.add(modelIcon(s, vx, vy, 'v-' + def.vehicle, 96));
+      this.content.add(labelAt(s, vx, vy + 42, t('v_' + def.vehicle), P_NAME));
     }
     const by = cy + BRIEF_H / 2 + 6;
     this.button(cx - 130, by, 190, 56, GREY, t('back'), () => { this.close(); onBack(); }, { size: 'S' });
@@ -647,10 +691,11 @@ export class DraftScreen extends Panel {
   private offer: CardId[];
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private have: CardId[], offer: CardId[], private deal: () => CardId[], private onPick: (id: CardId) => void) {
-    super(scene, host, { board: [DRAFT_W, DRAFT_H], title: t('draftTitle'), titleY: 74, sub: t('draftSub'), subW: 700, dim: 0.6 });
+    const P = port(), [BW, BH] = draftB(), top = scene.scale.height / 2 - BH / 2;
+    super(scene, host, { board: [BW, BH], title: t('draftTitle'), titleY: P ? top + 60 : 74, sub: t('draftSub'), subW: P ? 620 : 700, dim: 0.6 });
     this.offer = offer;
     this.layout();
-    const rr = this.button(scene.scale.width / 2, 640, 200, 56, ORANGE, t('reroll'), () => {
+    const rr = this.button(scene.scale.width / 2, P ? top + BH - 70 : 640, 200, 56, ORANGE, t('reroll'), () => {
       if (this.rerolled) return;
       this.rerolled = true;
       rr.setEnabled(false);
@@ -661,16 +706,37 @@ export class DraftScreen extends Panel {
   }
 
   private layout(): void {
-    const s = this.scene, W = s.scale.width;
+    const s = this.scene, W = s.scale.width, P = port(), CARD_W = cardW(), CARD_H = cardH();
     for (const c of this.cards) c.destroy();
     this.cards = [];
     this.focus = this.focus.filter((f) => !(f.btn.getData('card') as boolean));
     this.offer.forEach((id, i) => {
       const def = CARD[id];
-      const x = W / 2 + (i - (this.offer.length - 1) / 2) * 290, y = 355;
+      // side by side (landscape) or one under another (portrait)
+      const k = i - (this.offer.length - 1) / 2;
+      const x = P ? W / 2 : W / 2 + k * 290, y = P ? s.scale.height / 2 - 6 + k * (CARD_H + 16) : 355;
       const b = new KitButton(s, x, y, { w: CARD_W, h: CARD_H, kind: 'plate', color: GREY, sfx: null }, () => this.take(id, b));
       b.setData('card', true);
       b.addContent(s.add.image(0, SKIN_PAD / 2 - SKIN_PAD / 2, CARD_KEY(def.rarity)));
+      if (P) {
+        // a wide card: the rarity and the picture on the left, the name and what it does on the right
+        const L = -CARD_W / 2;
+        b.addContent(fitWidth(labelAt(s, L + 100, -CARD_H / 2 + 28, t('r_' + def.rarity), V_RAR(def.rarity)), 170));
+        b.addContent(iconImg(s, L + 100, 10, def.icon, 80));
+        const name = fitWidth(labelAt(s, L + 196, 0, t('c_' + id), V_CARD, 0), cardDescW() - 60);
+        const desc = new Para(s, L + 196, 0, t('cd_' + id), V_CARD_D, cardDescW(), 0, 20);
+        name.y = -(30 + desc.textHeight) / 2 + 12;
+        desc.y = name.y + 20;
+        b.addContent(name, desc);
+        const n = stacks(this.have, id);
+        if (n > 0) b.addContent(labelAt(s, CARD_W / 2 - 30, -CARD_H / 2 + 28, t('stackN', { n: n + 1 }), S_TAG, 1));
+        b.setScale(0.6).setAlpha(0);
+        s.tweens.add({ targets: b, scale: 1, alpha: 1, duration: 260, delay: i * 90, ease: 'Back.easeOut', onStart: () => this.host.sfx('card', 0.4) });
+        this.content.add(b);
+        this.addFocus(b, x, y);
+        this.cards.push(b);
+        return;
+      }
       b.addContent(iconImg(s, 0, -CARD_H / 2 + 104, def.icon, 80));
       b.addContent(fitWidth(labelAt(s, 0, -CARD_H / 2 + 34, t('r_' + def.rarity), V_RAR(def.rarity)), CARD_W - 40));
       b.addContent(fitWidth(labelAt(s, 0, 20, t('c_' + id), V_CARD), CARD_W - 30));
@@ -748,24 +814,26 @@ export class GarageScreen extends Panel {
   private tiles = new Map<UpgradeId, Phaser.GameObjects.Container>();
 
   constructor(scene: Phaser.Scene, host: ScreenHost, private meta: Meta, private onBuy: (u: UpgradeId) => void, onBack: () => void) {
-    super(scene, host, { board: [GAR_W, GAR_H, scene.scale.width / 2, GAR_Y], title: t('garage'), titleY: GAR_Y - GAR_H / 2 + 28, sub: t('garageSub'), subW: 760, dim: 0.55 });
+    // landscape: two columns of tracks, the purse top right; portrait: one column, the purse under the title
+    const P = port(), [GAR_W, GAR_H, GAR_Y] = garB();
+    super(scene, host, { board: [GAR_W, GAR_H, scene.scale.width / 2, GAR_Y], title: t('garage'), titleY: GAR_Y - GAR_H / 2 + 28, sub: t('garageSub'), subW: P ? 600 : 760, dim: 0.55 });
     const s = scene, W = s.scale.width;
     // the purse
-    const px = W / 2 + GAR_W / 2 - 330, py = GAR_Y - GAR_H / 2 + 28;
+    const px = P ? W / 2 - 110 : W / 2 + GAR_W / 2 - 330, py = P ? GAR_Y - GAR_H / 2 + 106 : GAR_Y - GAR_H / 2 + 28;
     this.content.add(iconImg(s, px, py, 'scrap', 40));
     this.content.add(iconImg(s, px + 130, py, 'supplies', 40));
     this.purse = { scrap: new GlyphText(s, px + 26, py, String(meta.scrap), S_PURSE, 0), sup: new GlyphText(s, px + 156, py, String(meta.supplies), S_PURSE, 0) };
     this.content.add([this.purse.scrap, this.purse.sup]);
     UPGRADE_IDS.forEach((u, i) => this.tile(u, i));
-    this.button(W / 2, 668, 190, 56, GREY, t('back'), () => { this.close(); onBack(); }, { size: 'S' });
+    this.button(W / 2, P ? GAR_Y + GAR_H / 2 - 44 : 668, 190, 56, GREY, t('back'), () => { this.close(); onBack(); }, { size: 'S' });
     this.escape = () => { this.close(); onBack(); };
     this.fi = 0;
     this.showFocus();
   }
 
   private tile(u: UpgradeId, i: number): void {
-    const s = this.scene, W = s.scale.width;
-    const x = W / 2 + (i % 2 ? 300 : -300), y = 230 + Math.floor(i / 2) * 90;
+    const s = this.scene, W = s.scale.width, P = port(), [, GAR_H, GAR_Y] = garB();
+    const x = P ? W / 2 : W / 2 + (i % 2 ? 300 : -300), y = P ? GAR_Y - GAR_H / 2 + 196 + i * 86 : 230 + Math.floor(i / 2) * 90;
     this.tiles.get(u)?.destroy();
     const c = s.add.container(x, y);
     const r = this.meta.ranks[u], def = UPGRADE[u];
@@ -818,15 +886,19 @@ export class CardsScreen extends Panel {
   private desc: Para | null = null;
 
   constructor(scene: Phaser.Scene, host: ScreenHost, have: CardId[], onBack: () => void) {
-    super(scene, host, { board: [CL_W, CL_H, scene.scale.width / 2, CL_Y], title: t('cardsTitle'), titleY: CL_Y - CL_H / 2 + 28, sub: t('cardsSub'), subW: 760, dim: 0.55 });
+    // landscape: three columns, the picked card's text bottom left; portrait: two columns, the text under them
+    const P = port(), [CL_W, CL_H, CL_Y] = clB(), CT_W = ctW();
+    super(scene, host, { board: [CL_W, CL_H, scene.scale.width / 2, CL_Y], title: t('cardsTitle'), titleY: CL_Y - CL_H / 2 + 28, sub: t('cardsSub'), subW: P ? 600 : 760, dim: 0.55 });
     const s = scene, W = s.scale.width;
+    const cols = P ? 2 : 3, top0 = P ? CL_Y - CL_H / 2 + 120 : 206, step = P ? 50 : 51;
+    const rows = Math.ceil(CARDS.length / cols);
     CARDS.forEach((card, i) => {
-      const col = i % 3, row = Math.floor(i / 3);
-      const x = W / 2 + (col - 1) * 385, y = 206 + row * 51;
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = P ? W / 2 + (col - 0.5) * (CT_W + 10) : W / 2 + (col - 1) * 385, y = top0 + row * step;
       const n = stacks(have, card.id);
       const b = new KitButton(s, x, y, { w: CT_W, h: CT_H, kind: 'plate', color: GREY, sfx: null, on: n > 0 }, () => {
         this.desc?.destroy();
-        this.desc = new Para(s, W / 2 - 170, 646, t('cd_' + card.id), S_DESC_L, 520, 0, 22);
+        this.desc = P ? new Para(s, W / 2, top0 + rows * step - 4, t('cd_' + card.id), S_DESC_L, 600, 0.5, 22) : new Para(s, W / 2 - 170, 646, t('cd_' + card.id), S_DESC_L, 520, 0, 22);
         this.content.add(this.desc);
         this.host.sfx('move', 0.3);
       });
@@ -840,7 +912,8 @@ export class CardsScreen extends Panel {
       this.content.add(b);
       this.addFocus(b, x, y);
     });
-    this.button(W / 2 + CL_W / 2 - 130, 668, 190, 56, GREY, t('back'), () => { this.close(); onBack(); }, { size: 'S' });
+    if (P) this.button(W / 2, CL_Y + CL_H / 2 - 44, 190, 56, GREY, t('back'), () => { this.close(); onBack(); }, { size: 'S' });
+    else this.button(W / 2 + CL_W / 2 - 130, 668, 190, 56, GREY, t('back'), () => { this.close(); onBack(); }, { size: 'S' });
     this.escape = () => { this.close(); onBack(); };
     this.fi = 0;
     this.showFocus();
@@ -852,24 +925,26 @@ export class CardsScreen extends Panel {
 export class CombosScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, hero: HeroId, onBack: () => void) {
     super(scene, host, { dim: 0.55 });
-    const s = scene, W = s.scale.width, H = s.scale.height;
-    const cx = W / 2, cy = H / 2 - 10;
+    // landscape: the gun's combos and the melee weapon's side by side; portrait: one over the other
+    const s = scene, W = s.scale.width, H = s.scale.height, P = port(), CB_W = cbW(), CB_H = cbH();
+    const cx = W / 2, cy = H / 2 - (P ? 30 : 10);
     this.content.add(themeCard(s, cx, cy, CB_W, CB_H));
     const top = cy - CB_H / 2;
     this.content.add(labelAt(s, cx, top + 46, t('combosTitle'), S_HEAD));
-    this.content.add(new Para(s, cx, top + 72, t('combosSub'), S_SUB, 860, 0.5, 21));
+    this.content.add(new Para(s, cx, top + 72, t('combosSub'), S_SUB, P ? 600 : 860, 0.5, 21));
     const fin = { pistol: ['doubleTap', 'piercer', 'rollShot'], smg: ['burst', 'spray', 'rollShot'], shotgun: ['slug', 'buckshot', 'pointBlank'], rifle: ['headshot', 'rail', 'rollShot'] } as Record<string, string[]>;
     [true, false].forEach((gun, col) => {
-      const x0 = cx - CB_W / 2 + 50 + col * (CB_W / 2);
+      const x0 = P ? cx - CB_W / 2 + 50 : cx - CB_W / 2 + 50 + col * (CB_W / 2);
+      const y0 = P ? top + 140 + col * 400 : top + 140, rowH = P ? 98 : 112;
       const w = heroWeapon(hero, gun);
-      this.content.add(modelIcon(s, x0 + 36, top + 140, 'w-' + w, 64));
-      this.content.add(labelAt(s, x0 + 76, top + 140, t('w_' + w), S_NAME, 0));
+      this.content.add(modelIcon(s, x0 + 36, y0, 'w-' + w, 64));
+      this.content.add(labelAt(s, x0 + 76, y0, t('w_' + w), S_NAME, 0));
       const names = gun ? fin[w] : ['whirl', 'cleave', 'lunge'];
       ['a', 'b', 'c'].forEach((k, i) => {
-        const y = top + 210 + i * 112;
+        const y = y0 + 70 + i * rowH;
         this.content.add(labelAt(s, x0, y, t('cmb_' + names[i]), S_NAME_S, 0));
         this.content.add(labelAt(s, x0, y + 26, t(host.touch ? 'in_' + k : 'in_' + k + '_key'), S_TAG, 0));
-        this.content.add(new Para(s, x0, y + 40, t('cmbd_' + names[i]), S_DESC, 300, 0, 18));
+        this.content.add(new Para(s, x0, y + 40, t('cmbd_' + names[i]), S_DESC, comboDescW(), 0, 18));
       });
     });
     this.button(cx, cy + CB_H / 2 + 4, 190, 56, GREY, t('back'), () => { this.close(); onBack(); }, { size: 'S' });
@@ -882,6 +957,7 @@ export class CombosScreen extends Panel {
 // ------------------------------------------------------------------ beside the pause
 
 export function pauseSides(scene: Phaser.Scene, cards: CardId[], m: MissionDef | null, stars: number): void {
+  if (port()) { pauseBelow(scene, cards, m, stars); return; }
   const y = 384;
   const root = scene.add.container(0, 0).setDepth(5);
   const lx = 186, rx = 1094, top = y - PSIDE_H / 2;
@@ -920,6 +996,52 @@ export function pauseSides(scene: Phaser.Scene, cards: CardId[], m: MissionDef |
   } else {
     root.add(modelIcon(scene, rx, top + 130, 'v-truck', 130));
     root.add(labelAt(scene, rx, top + 210, t('standTitle'), P_NAME));
+  }
+  root.setAlpha(0);
+  scene.tweens.add({ targets: root, alpha: 1, duration: 160 });
+}
+
+/**
+ * Portrait: the pause card fills the middle, so the run's cards and the mission are two short cards
+ * side by side under it. The desktop key strip (only a desktop forced into portrait has one) takes
+ * that room: then there are none.
+ */
+function pauseBelow(scene: Phaser.Scene, cards: CardId[], m: MissionDef | null, stars: number): void {
+  if (keyHelpShown(scene)) return;
+  const { width, height } = scene.scale, W = PSIDE_PORT_W, H = PSIDE_PORT_H;
+  const y = height - H / 2 - 14, top = y - H / 2;
+  const lx = width / 2 - W / 2 - 8, rx = width / 2 + W / 2 + 8;
+  const root = scene.add.container(0, 0).setDepth(5);
+  root.add(themeCard(scene, lx, y, W, H));
+  root.add(labelAt(scene, lx, top + 30, t('yourCards'), P_HEAD));
+  if (!cards.length) root.add(new Para(scene, lx, top + 60, t('noCards'), P_NAME, W - 50, 0.5, 21));
+  const uniq = [...new Set(cards)];
+  const rows = uniq.length > 5 ? 4 : 5;
+  uniq.slice(0, rows).forEach((id, i) => {
+    const x = lx - W / 2 + 36, yy = top + 66 + i * 30;
+    const def = CARD[id];
+    const g = scene.add.graphics();
+    g.fillStyle(RARITY_COLOR[def.rarity].glow, 0.7).fillCircle(x, yy, 13).lineStyle(2, RARITY_COLOR[def.rarity].frame, 1).strokeCircle(x, yy, 13);
+    root.add(g);
+    root.add(iconImg(scene, x, yy, def.icon, 22));
+    root.add(fitWidth(labelAt(scene, x + 22, yy, t('c_' + id), P_NAME, 0), W - 100));
+    const n = stacks(cards, id);
+    if (n > 1) root.add(labelAt(scene, lx + W / 2 - 18, yy, t('stackN', { n }), S_TAG, 1).setScale(0.8));
+  });
+  if (uniq.length > rows) root.add(new GlyphText(scene, lx, top + 66 + rows * 30, '+' + (uniq.length - rows), S_PRICE, 0.5));
+  root.add(themeCard(scene, rx, y, W, H));
+  root.add(labelAt(scene, rx, top + 30, t('missionCard'), P_HEAD));
+  if (m) {
+    root.add(modelIcon(scene, rx - W / 2 + 56, top + 84, 'v-' + m.vehicle, 64));
+    root.add(fitWidth(labelAt(scene, rx - W / 2 + 96, top + 84, t('m_' + m.n), P_NAME, 0), W - 116));
+    starLines(m).forEach((line, i) => {
+      const yy = top + 132 + i * 30;
+      root.add(scene.add.image(rx - W / 2 + 30, yy, STAR_KEY(i < stars)).setDisplaySize(22, 22));
+      root.add(fitWidth(labelAt(scene, rx - W / 2 + 48, yy, line, P_NAME, 0), W - 66));
+    });
+  } else {
+    root.add(modelIcon(scene, rx, top + 110, 'v-truck', 100));
+    root.add(labelAt(scene, rx, top + 180, t('standTitle'), P_NAME));
   }
   root.setAlpha(0);
   scene.tweens.add({ targets: root, alpha: 1, duration: 160 });

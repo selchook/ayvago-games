@@ -126,6 +126,10 @@ export class View {
   shotCam: [number[], number[]] | null = null;
   /** An absolute camera (the map's flyover): position and look-at. */
   freeCam: [number[], number[]] | null = null;
+  /** A landscape frame (the game's orientation, decided at boot). */
+  readonly land: boolean;
+  /** The follow camera's distance factor: 1 in landscape, farther back in portrait. */
+  readonly camK: number;
   /** Night 0..1 last applied. */
   private nightK = -1;
   mode: 'foot' | 'drive' | 'menu' = 'foot';
@@ -133,7 +137,11 @@ export class View {
   private tmp = new THREE.Vector3();
 
   constructor(private scene: Phaser.Scene, o: { hero: HeroId; dog: string; quality?: number }) {
-    this.world = new World3D(scene, { fov: 40, background: 0x2a2440, fog: { color: 0x2a2440, near: FOG.near, far: FOG.far }, quality: o.quality ?? 0.9, far: 220 });
+    this.land = scene.scale.width > scene.scale.height;
+    this.camK = this.land ? 1 : 1.3;
+    // (the fog moves back with a portrait camera, so the survivor is as clear)
+    const fogBack = (this.camK - 1) * 19.6;
+    this.world = new World3D(scene, { fov: 40, background: 0x2a2440, fog: { color: 0x2a2440, near: FOG.near + fogBack, far: FOG.far + fogBack }, quality: o.quality ?? 0.9, far: 220 });
     const w = this.world;
     this.moon = w.addLights({ sky: 0xb8a8d8, ground: 0x4a3a40, ambient: 1.5, sun: 0xffb88a, intensity: 1.6, dir: [-0.6, 1, 0.55], extent: 22 });
     this.hemi = w.scene.children.find((o) => (o as THREE.HemisphereLight).isHemisphereLight) as THREE.HemisphereLight;
@@ -436,7 +444,9 @@ export class View {
       cam.position.set(h.x + p[0], p[1], h.z + p[2]);
       cam.lookAt(h.x + l[0], l[1], h.z + l[2]);
     } else {
-      cam.position.set(this.cam.x, 17.2, this.cam.z + 9.4);
+      // portrait keeps the vertical field: farther back so the narrow frame sees round the survivor
+      const k = this.camK;
+      cam.position.set(this.cam.x, 17.2 * k, this.cam.z + 9.4 * k);
       cam.lookAt(this.cam.x, 0, this.cam.z);
     }
     this.world.followSun(this.tmp.set(h.x, 0, h.z));
