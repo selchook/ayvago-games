@@ -347,12 +347,12 @@
         "en": "Bosphorus Tour"
       },
       "description": {
-        "tr": "İstanbul'da 3B bir şehir vapuru oyunu! Turuncu şeritli, turuncu bacalı, kıçında Türk bayrağı dalgalanan klasik beyaz vapurun kaptanı ol ve gerçek Marmara hatlarında sefer yap: Kadıköy, Bostancı ve Adalar; Kınalıada, Burgazada, Heybeliada ve Büyükada. Bir vardiya, sabah 07:30 seferinden şehir ışıkları altındaki gece seferine kadar altı seferdir. Yolcular iskelede gidecekleri iskelenin renginde bekler: parlayan halkada yavaşla, vapur kendiliğinden yanaşsın, yolcular insin ve binsin, sonra tarifeye yetiş. Sürat teknelerinden, balıkçı teknelerinden, öteki vapurlardan ve yük gemisinden sakın; çay, simit ve can simidi yardım eder. Kolay ya da Normal.",
-        "en": "A 3D Istanbul city-ferry game! Captain a classic white city ferry with an orange stripe, an orange funnel and the Turkish flag at the stern on the real Marmara lines: Kadıköy, Bostancı and the islands, Kınalıada, Burgazada, Heybeliada and Büyükada. One shift is six trips, from the 07:30 morning run to the night crossing under the city lights. Passengers wait on the piers in the colour of their stop: slow down in the glowing ring, the ferry berths by itself, they walk off and on, then keep to the timetable. Dodge motorboats, fishing boats, other ferries and a cargo ship; tea, simit and lifebuoys help. Easy or Normal."
+        "tr": "İstanbul'da 3B bir şehir vapuru oyunu! Martı Hatları'nın klasik beyaz vapurunun kaptanı ol ve gerçek Marmara hatlarında sefer yap: Kadıköy, Bostancı ve Adalar; Kınalıada, Burgazada, Heybeliada ve Büyükada. Bir vardiya altı seferdir, sabahtan şehir ışıkları altındaki geceye kadar. Parlayan halkada yavaşla, vapur kendiliğinden yanaşsın, yolcular insin ve binsin, tarifeye yetiş. İskele amiri Nuri Reis her gün yeni bir olayla karşılar: sis, poyraz, gelin alayı, okul gezisi, havai fişek. Acil yolcu, kanocu kurtarma, rakip vapurla yarış gibi görevleri yap, seferler arasında güç kartı seç, Stajyer'den Efsane Kaptan'a yüksel ve jetonlarla vapurunu süsle.",
+        "en": "A 3D Istanbul city-ferry game! Captain a classic white Gull Lines ferry on the real Marmara lines: Kadıköy, Bostancı and the islands, Kınalıada, Burgazada, Heybeliada and Büyükada. One shift is six trips, from morning to the night crossing under the city lights. Slow down in the glowing ring, the ferry berths by itself, passengers walk off and on, and you keep to the timetable. Nuri Reis, the pier master, greets each day with a new event: fog, a north-easter, a wedding party, a school trip, fireworks. Take on missions like an urgent passenger, a kayak rescue or a race with a rival ferry, pick power cards between trips, rise from Cadet to Legend and spend coins on your ferry's looks."
       },
       "howTo": {
-        "tr": "Klavye: W/↑ gaz, S/↓ fren ve geri, A/D ya da ←/→ dümen, Boşluk düdük, Shift tam yol, Esc/P duraklat; yanaşmak için iskelenin yanındaki parlayan halkada yavaşla. Dokunmatik: sol altta ◀ ▶ dümen okları, sağ altta gaz, fren, tam yol ve düdük düğmeleri.",
-        "en": "Keyboard: W/↑ throttle, S/↓ brake and reverse, A/D or ←/→ steer, Space horn, Shift full ahead, Esc/P pause; slow down inside the glowing ring beside the pier to dock. Touch: ◀ ▶ steering arrows bottom-left; throttle, brake, full ahead and horn buttons bottom-right."
+        "tr": "Klavye: W/↑ gaz, S/↓ fren ve geri, A/D ya da ←/→ dümen, Boşluk düdük, Shift tam yol, Esc/P duraklat; yanaşmak için parlayan halkada yavaşla, güç kartını ok tuşları ve Enter ya da 1 2 3 ile seç. Dokunmatik: sol altta ◀ ▶ dümen okları, sağ altta gaz, fren, tam yol ve düdük; karta dokunarak seç.",
+        "en": "Keyboard: W/↑ throttle, S/↓ brake and reverse, A/D or ←/→ steer, Space horn, Shift full ahead, Esc/P pause; slow down inside the glowing ring to dock, pick a power card with the arrows and Enter or 1 2 3. Touch: ◀ ▶ steering arrows bottom-left; throttle, brake, full ahead and horn bottom-right; tap a card to take it."
       },
       "genres": [
         "action",
@@ -365,7 +365,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.4",
+      "version": "1.1.0",
       "credits": [
         "Game by Ayvago; made with Unity (WebGL) and the Ayvago Unity SDK",
         "Ferry 3D model: supplied by the owner (made with Tripo)",
@@ -374,7 +374,7 @@
         "Gull 3D model: supplied by the owner (made with Tripo); rigged and animated for the game",
         "Gull cries: recordings supplied by the owner (seagull_01, seagull_02), cut into three calls for the game",
         "Small boats (motorboats, fishing boat, rowboats, kayaks, jet ski): Boats LowPoly by Alstra Infinite (Unity Asset Store), supplied by the owner",
-        "Sea, piers, buoys, islands, landmarks, the other city ferries, the cargo ships, sky, the ferry horn, the other sounds and the music: generated procedurally in code",
+        "Sea, piers, buoys, islands, landmarks, the other city ferries, the rival ferry, the kayaker, the cargo ships, the fireworks, sky, the ferry horns, the other sounds and the music: generated procedurally in code",
         "Fonts: Fredoka and Nunito (SIL OFL 1.1), from the Ayvago Unity SDK"
       ],
       "platform": {
