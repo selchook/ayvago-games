@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, Button, txt, t, loc, burst, shake, flash, storage, isEasy, COLORS, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, isLandscape, skinTexture, themeCard, SKIN_PAD, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, showKeyHelp, type KeyHelpHint } from '@core';
+import { ArcadeScene, Controls, Button, txt, t, loc, burst, shake, flash, storage, isEasy, COLORS, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, isLandscape, skinTexture, themeCard, SKIN_PAD, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, showKeyHelp, TouchFace, type KeyHelpHint } from '@core';
 import { World3D, THREE } from '@core/three';
 import { LEVELS, WORLDS, LEVELS_PER_WORLD } from './levels';
 import { THEMES, type Theme } from './look';
@@ -8,7 +8,7 @@ import { Sim, parseLevel, TUNE, T, type Tuning } from './sim';
 import { Bot } from './bot';
 import { boardTilt, controlMode } from './tilt-board';
 import { RollLoop } from './rollsound';
-import { pop, LEVEL_NAME, GO, CENTRE } from './callouts';
+import { pop, LEVEL_NAME, GO } from './callouts';
 import { INK } from './theme';
 import { MS, NUMS, BTN, TILE, MAPLE, WALNUT, GREEN, PLUM, clearCard, worldLine } from './screens';
 
@@ -487,15 +487,15 @@ export class PlayScene extends ArcadeScene {
     if (this.controls.touchUi && controlMode() === 'tilt' && !boardTilt.active) this.showTiltAsk();
   }
 
+  /** Re-centres tilt steering: the house 'recover' face, held while the finger is on it. */
   private addCentreButton(): void {
     const { width, height } = this.scale;
-    const c = this.add.container(width - 92, height - 92).setDepth(9400);
-    const g = this.add.graphics();
-    g.fillStyle(0x0b1020, 0.55).fillCircle(0, 0, 62).lineStyle(3, 0xffffff, 0.45).strokeCircle(0, 0, 62);
-    g.lineStyle(4, 0xffd23f, 1).strokeCircle(0, -10, 18).lineBetween(-26, -10, 26, -10).lineBetween(0, -36, 0, 16);
-    c.add([g, fitWidth(labelAt(this, 0, 34, t('centre'), CENTRE), 116)]);
+    const face = new TouchFace(this, width - 92, height - 92, { icon: 'recover', radius: 62, depth: 9400 });
+    const c = face.root;
     c.setSize(124, 124).setInteractive({ useHandCursor: true });
-    c.on('pointerup', () => this.centreTilt());
+    c.on('pointerdown', () => face.setHeld(true));
+    c.on('pointerout', () => face.setHeld(false));
+    c.on('pointerup', () => { face.setHeld(false); this.centreTilt(); });
     this.playUi.push(c);
   }
 
