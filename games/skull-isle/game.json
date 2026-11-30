@@ -6,13 +6,13 @@
     "en": "Raid island after island in a 3D pirate brawler and sail your ship between them: chain sword combos, dodge the red warnings, set your sails, fire broadsides at skeleton rowboats and a ghost ship, swim out to hidden islets, and beat the Kraken and Captain Bonebeard."
   },
   "howTo": {
-    "tr": "Dokunmatik: solda sürükleyerek yürü ya da dümen kır; sağda SALDIR/ATEŞ, YUVARLAN/KAÇ, ÖZEL, FIÇI ve denizde YELKEN kolu. Klavye: WASD/oklar (denizde W/S ya da ↑/↓ yelken), J ya da Boşluk saldırı ve top atışı, K ya da Shift kaçış, L özel, E fıçı.",
-    "en": "Touch: drag on the left to walk or steer; ATTACK/FIRE, DODGE/EVADE, SPECIAL, KEG and at sea the SAIL lever on the right. Keys: WASD/arrows (at sea W/S or ↑/↓ set the sails), J or Space attack and fire, K or Shift dodge, L special, E keg."
+    "tr": "Dokunmatik: solda sürükleyerek yürü ya da dümen kır; sağda saldırı/ateş, kaçış, özel ve fıçı düğmeleri, denizde yelken kolu. Klavye: WASD/oklar (denizde W/S ya da ↑/↓ yelken), J ya da Boşluk saldırı ve top atışı, K ya da Shift kaçış, L özel, E fıçı.",
+    "en": "Touch: drag on the left to walk or steer; the attack/fire, dodge, special and keg buttons and at sea the sail lever on the right. Keys: WASD/arrows (at sea W/S or ↑/↓ set the sails), J or Space attack and fire, K or Shift dodge, L special, E keg."
   },
   "genres": ["action", "arcade"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.3.2",
+  "version": "1.3.3",
   "credits": ["3D models: Quaternius Pirate Kit (CC0) — quaternius.com", "Props and sounds: Kenney (CC0) — kenney.nl", "Sound effects: Juhani Junkala (CC0)", "Music: supplied by the Ayvago owner", "Logo font: Pirata One by Rodrigo Fuenzalida and Nicolas Massi (SIL OFL 1.1)"],
   "platform": { "addedAt": "2026-11-14" }
 }

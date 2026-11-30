@@ -23,7 +23,7 @@ import { shorePoint } from './island';
 import { Bot, SKILL } from './bot';
 import { loadMeta, saveMeta, bankRun, type Meta } from './meta';
 import { makeArt, GOLD, powerArt, seaPowerArt, DOUBLOON, SHIP } from './art';
-import { HpBar, PowerChips, BossBar, ProgressChip, SailLever, SailChip, banner, bossIntro, calloutStyle, SUB_STYLE, FLOAT_PX, actionButton, drawButton, showButton, relabel, glass, Pill, type ActionButton } from './ui';
+import { HpBar, PowerChips, BossBar, ProgressChip, SailLever, SailChip, banner, bossIntro, calloutStyle, SUB_STYLE, FLOAT_PX, actionButton, drawButton, showButton, setButtonIcon, glass, Pill, type ActionButton } from './ui';
 import { ShopOverlay, DraftOverlay, RouteOverlay, type OverlayHost } from './shop';
 import type { ShopId, BoonId, ShipId } from './upgrades';
 
@@ -294,11 +294,11 @@ export class PlayScene extends ArcadeScene {
         if (o instanceof Phaser.GameObjects.Arc) o.setFillStyle(0xffffff, 0.001).setStrokeStyle(0, 0, 0);
         else if (o instanceof Phaser.GameObjects.Text) o.setVisible(false);
       }
-      const L = LAY(), land = L === LANDSCAPE;
-      this.btnAttack = actionButton(this, L.btnA[0], L.btnA[1], L.r.a, t('btnAttack'), false, { size: land ? 23 : 22 });
-      this.btnDodge = actionButton(this, L.btnB[0], L.btnB[1], L.r.b, t('btnDodge'), false, { size: land ? 19 : 18 });
-      this.btnSpecial = actionButton(this, L.btnSpecial[0], L.btnSpecial[1], L.r.special, t('btnSpecial'), true, { size: 19 });
-      this.btnKeg = actionButton(this, L.btnKeg[0], L.btnKeg[1], L.r.keg, t('btnKeg'), true, { badge: true, size: 17 });
+      const L = LAY();
+      this.btnAttack = actionButton(this, L.btnA[0], L.btnA[1], L.r.a, 'attack', false);
+      this.btnDodge = actionButton(this, L.btnB[0], L.btnB[1], L.r.b, 'dodge', false);
+      this.btnSpecial = actionButton(this, L.btnSpecial[0], L.btnSpecial[1], L.r.special, 'special', true);
+      this.btnKeg = actionButton(this, L.btnKeg[0], L.btnKeg[1], L.r.keg, 'bomb', true, { badge: true });
     }
     const kb = this.input.keyboard;
     if (kb) {
@@ -390,8 +390,7 @@ export class PlayScene extends ArcadeScene {
     this.powerChips.clear();
     this.seaChips.clear();
     this.bossBar.hide();
-    if (this.btnAttack) relabel(this.btnAttack, t(sea ? 'btnFire' : 'btnAttack'));
-    if (this.btnDodge) relabel(this.btnDodge, t(sea ? 'btnEvade' : 'btnDodge'));
+    if (this.btnAttack) setButtonIcon(this.btnAttack, sea ? 'fire' : 'attack');
     if (this.btnSpecial) showButton(this.btnSpecial, !sea);
     if (this.btnKeg) showButton(this.btnKeg, !sea);
     this.sailLever?.show(sea);
@@ -444,11 +443,11 @@ export class PlayScene extends ArcadeScene {
     const seg = Array.from({ length: pips }, (_, i) => Math.max(0, Math.min(1, (p.special - i * pip) / pip)));
     const ready = p.special >= pip;
     const wet = p.swim;
-    if (this.btnAttack) drawButton(this.btnAttack, 0xe2553f, { held: this.controls.a, dim: wet });
-    if (this.btnDodge) drawButton(this.btnDodge, 0x3aa8d8, { held: this.controls.b, ring: [Math.max(0, 1 - p.dodgeCd / sim.st.dodgeCd)], dim: p.dodgeCd > 0 || wet });
-    if (this.btnSpecial) drawButton(this.btnSpecial, 0xd89a1a, { ring: seg, ready: ready && !wet, dim: !ready || wet, time: this.elapsed, held: this.btnSpecial.down });
+    if (this.btnAttack) drawButton(this.btnAttack, { held: this.controls.a, dim: wet });
+    if (this.btnDodge) drawButton(this.btnDodge, { held: this.controls.b, ring: [Math.max(0, 1 - p.dodgeCd / sim.st.dodgeCd)], dim: p.dodgeCd > 0 || wet });
+    if (this.btnSpecial) drawButton(this.btnSpecial, { ring: seg, ready: ready && !wet, dim: !ready || wet, time: this.elapsed, held: this.btnSpecial.down });
     if (this.btnKeg) {
-      drawButton(this.btnKeg, 0x8a5a34, { dim: p.kegs <= 0 || wet, held: this.btnKeg.down });
+      drawButton(this.btnKeg, { dim: p.kegs <= 0 || wet, held: this.btnKeg.down });
       if (this.shown.kegs !== p.kegs) { this.btnKeg.badge!.setText(p.kegs > 0 ? String(p.kegs) : ''); }
     }
     if (this.specialPips) this.drawPips(seg, ready);
@@ -556,8 +555,8 @@ export class PlayScene extends ArcadeScene {
     const max = sim.shipSt.reload;
     const seg = [0, 1].map((i) => Math.max(0, Math.min(1, 1 - s.reload[i] / max)));
     const ready = !!v.aim && s.reload[v.aim.side] <= 0;
-    if (this.btnAttack) drawButton(this.btnAttack, 0xe2553f, { held: this.controls.a, ring: seg, ready, time: this.elapsed });
-    if (this.btnDodge) drawButton(this.btnDodge, 0x3aa8d8, { held: this.controls.b, ring: [Math.max(0, 1 - s.evadeCd / 2.2)], dim: s.evadeCd > 0 });
+    if (this.btnAttack) drawButton(this.btnAttack, { held: this.controls.a, ring: seg, ready, time: this.elapsed });
+    if (this.btnDodge) drawButton(this.btnDodge, { held: this.controls.b, ring: [Math.max(0, 1 - s.evadeCd / 2.2)], dim: s.evadeCd > 0 });
     if (this.specialPips) this.drawPips(seg, ready);
     const low = !s.sunk && s.hull < sim.shipSt.maxHull * 0.3;
     if (low && !this.lowWarned) { this.lowWarned = true; this.sfx('alarm', { volume: 0.3, exact: true }); }

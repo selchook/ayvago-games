@@ -27,8 +27,8 @@
       "tr": "WASD ya da oklar yürütür, J ya da Boşluk saldırır, K ya da Shift yuvarlar, L özel, E fıçı fırlatır. Denizde: A/D ya da ←/→ dümen, W/S ya da ↑/↓ yelken, J ya da Boşluk ateş, K kaç."
     },
     "touch": {
-      "en": "Drag on the left half to walk or steer. ATTACK, DODGE, SPECIAL and KEG sit round your right thumb; at sea they become FIRE and EVADE, with the SAIL lever beside them.",
-      "tr": "Yürümek ya da dümen kırmak için sol yarıda sürükle. SALDIR, YUVARLAN, ÖZEL ve FIÇI sağ başparmağının çevresinde; denizde ATEŞ ve KAÇ olur, yanlarında YELKEN kolu durur."
+      "en": "Drag on the left half to walk or steer. The attack (sword), dodge (curved arrow), special (star) and keg (bomb) buttons sit round your right thumb; at sea the sword becomes the cannons' crosshair, with the sail lever beside them.",
+      "tr": "Yürümek ya da dümen kırmak için sol yarıda sürükle. Saldırı (kılıç), kaçış (kıvrık ok), özel (yıldız) ve fıçı (bomba) düğmeleri sağ başparmağının çevresinde; denizde kılıç topların nişangâhına döner, yanlarında yelken kolu durur."
     }
   },
   "tips": [
