@@ -248,7 +248,11 @@ export interface BarOptions {
   sfx: (key: string, volume?: number) => void;
 }
 
-export const BAR_BOTTOM = 1096;
+/**
+ * The bar's bottom edge: above the weapon tray (portrait); landscape keeps it low between the
+ * health bar and the ATTACK button, under the hero in the middle.
+ */
+export const barBottom = (scene: Phaser.Scene): number => scene.scale.height - (scene.scale.height >= scene.scale.width ? 184 : 14);
 const BAR_W = 700;
 const BAR_HEAD = 50;
 const CARD_H = 172;
@@ -275,7 +279,7 @@ export class CardBar {
 
   constructor(private scene: Phaser.Scene, private o: BarOptions, waiting: number) {
     const { width } = scene.scale;
-    this.y0 = BAR_BOTTOM - BAR_H / 2;
+    this.y0 = barBottom(scene) - BAR_H / 2;
     this.root = scene.add.container(width / 2, this.y0).setDepth(DRAFT_DEPTH);
     // the panel swallows taps, so a finger on it never starts the stick
     const panel = scene.add.zone(0, 0, BAR_W, BAR_H).setInteractive();

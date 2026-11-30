@@ -16,6 +16,12 @@ import { heroFigure } from './heroes3d';
 import { powerCanvas, POWER_HUE } from './art';
 
 export const CAM = { fov: 40, tilt: 52, dist: 38 };
+/**
+ * The game is adaptive: portrait (phones) is the camera above; landscape (desktops and tablets)
+ * keeps the vertical field, so the wide frame sees far more of the grove either side: the camera
+ * comes this much closer there so the hero and the horde stay readable.
+ */
+const CAM_LANDSCAPE = 0.84;
 const CHUNKS = 5;
 const chunkGeo = new Map<number, THREE.BufferGeometry>();
 
@@ -188,7 +194,8 @@ export class View {
     this.campfire.position.set(0, 1.2, 0);
     sc.add(this.lantern, this.campfire);
     const a = THREE.MathUtils.degToRad(CAM.tilt);
-    this.camOff.set(0, Math.sin(a) * CAM.dist, Math.cos(a) * CAM.dist);
+    const dist = CAM.dist * (phaser.scale.width > phaser.scale.height ? CAM_LANDSCAPE : 1);
+    this.camOff.set(0, Math.sin(a) * dist, Math.cos(a) * dist);
 
     // ground: a big tiled grass texture
     const gTex = grassTexture();

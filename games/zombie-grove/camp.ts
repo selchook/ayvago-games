@@ -15,9 +15,13 @@
 // theme's `prebake`); opening the camp only places images (the 3D portraits are rendered on the
 // first visit, as before). Prices and purses count in painted digits; the texts that change with
 // the focus are its only live text.
+//
+// The game is adaptive: portrait (phones) is the column below; landscape (desktops and tablets)
+// puts the title, the tabs and the coins in one row, the turntable on the left with the hero's
+// info and gallery on the right, and the upgrade and weapon tiles left of their info board.
 import Phaser from 'phaser';
 import {
-  txt, t, playSfx, SkinButton, skinImage, skinTexture, themeCard, themeLabel, labelTexture, placeLabel, ThemeNumber, bake, frameBorder,
+  txt, t, isLandscape, playSfx, SkinButton, skinImage, skinTexture, themeCard, themeLabel, labelTexture, placeLabel, ThemeNumber, bake, frameBorder,
   type LabelStyle, type SkinState,
 } from '@core';
 import { World3D, THREE, playerCharacter3d, miniKey } from '@core/three';
@@ -37,10 +41,25 @@ type Item = { kind: 'up'; id: UpgradeId } | { kind: 'weapon'; id: WeaponId } | {
 
 interface Tile { item: Item; x: number; y: number; w: number; h: number; box: Phaser.GameObjects.Container; bg: Phaser.GameObjects.Image; draw: () => void }
 
-/** Where the turntable's hero stands on the screen (feet), and the gallery and info rows. */
-const STAGE = { x: 360, y: 560, top: 214 };
-const INFO_Y = 640;
-const GRID_Y = [924, 1060];
+/**
+ * Where everything goes, per orientation: the turntable's hero (feet) and its arrows, the hero
+ * info and the gallery, the tile grids, the item info, the header row and BACK.
+ */
+const PORT = {
+  stage: { x: 360, y: 560, top: 214 }, moon: 1, arrowDx: 294, heroAct: null as null | { x: number; y: number },
+  info: { x: 360, y: 640 }, grid: { x: 360, rows: [924, 1060] },
+  ups: { x: 360, cols: 4, y: 300 }, weapons: { x: 360, cols: 4, y: 340 }, item: { x: 360, upY: 1000, weaponY: 920 },
+  title: { x: 44, y: 72 }, chip: { y: 72 }, sub: { y: 126, w: 640 }, tabs: { x: 360, y: 176 }, back: { x: 360, y: 1192 }, keys: { x: 360, y: 1250, w: 640 },
+  camK: 1,
+};
+const LAND: typeof PORT = {
+  stage: { x: 300, y: 520, top: 196 }, moon: 0.8, arrowDx: 222, heroAct: { x: 300, y: 600 },
+  info: { x: 920, y: 210 }, grid: { x: 920, rows: [430, 566] },
+  ups: { x: 440, cols: 5, y: 232 }, weapons: { x: 440, cols: 4, y: 262 }, item: { x: 1060, upY: 384, weaponY: 384 },
+  title: { x: 44, y: 66 }, chip: { y: 66 }, sub: { y: 122, w: 880 }, tabs: { x: 640, y: 66 }, back: { x: 640, y: 664 }, keys: { x: 300, y: 690, w: 500 },
+  camK: 0.7,
+};
+const LAYOUT = (): typeof PORT => (isLandscape() ? LAND : PORT);
 const PORTRAIT = 160;
 
 /** The camp's world image sits over the panel (the world draws itself under everything by default). */
@@ -48,12 +67,14 @@ const WORLD_IMAGE_DEPTH = 2;
 
 // ------------------------------------------------------------------ the painted pieces
 
-/** The notice board behind the camp (the theme's card, menu.ts paintNotice). */
-export const CAMP_PANEL = { w: 700, h: 1240 };
+/** The notice board behind the camp (the theme's card, menu.ts paintNotice), for this run's orientation. */
+export const campPanel = (): { w: number; h: number } => (isLandscape() ? { w: 1240, h: 692 } : { w: 700, h: 1240 });
 const WOOD = 0x5d5040, DARK = 0x2e2820, MOSS = 0x557f2a, GOLD = 0x8a6a22, CURSE = 0x6a2424, MAXED = 0x3f5a2a, BLOOD = 0x6a2a3a;
 const TAB = { w: 212, h: 62 }, BACK = { w: 260, h: 76 }, ARROW = 76, CHIP = { w: 220, h: 56 };
 const HERO_TILE = { w: 150, h: 128 }, UP_TILE = { w: 152, h: 150 }, WEAPON_TILE = { w: 152, h: 190 };
-const HERO_INFO = { w: 640, h: 194 }, ITEM_INFO = { w: 640, h: 230 };
+const HERO_INFO = { w: 640, h: 194 };
+/** The upgrade and weapon info: a wide board under the tiles (portrait), a tall one beside them (landscape). */
+const itemInfo = (): { w: number; h: number } => (isLandscape() ? { w: 390, h: 440 } : { w: 640, h: 230 });
 const HERO_ACT = { w: 280, h: 66 }, ITEM_ACT = { w: 180, h: 84 };
 const TILE_COLOR = { owned: WOOD, locked: DARK, selected: MOSS, ok: WOOD, poor: DARK, max: MAXED, curse: CURSE } as const;
 const INK = '#0b1208';
@@ -142,7 +163,7 @@ export function prebakeCamp(scene: Phaser.Scene): void {
   }
   skinTexture(scene, 'plate', CHIP.w, CHIP.h);
   skinTexture(scene, 'board', HERO_INFO.w, HERO_INFO.h);
-  skinTexture(scene, 'board', ITEM_INFO.w, ITEM_INFO.h);
+  skinTexture(scene, 'board', itemInfo().w, itemInfo().h);
   moonTexture(scene); stageTexture(scene); chevronTexture(scene);
   labelTexture(scene, t('campTitle'), TITLE_STYLE);
   labelTexture(scene, t('campSub'), NOTE_STYLE);
@@ -222,26 +243,27 @@ export class CampScene extends Phaser.Scene {
     this.stage = new THREE.Group();
     this.tab = 'heroes';
     const { width, height } = this.scale;
+    const Y = LAYOUT(), land = isLandscape(), panel = campPanel();
     this.add.rectangle(0, 0, width, height, 0x050a06, 0.82).setOrigin(0).setInteractive();
     // the notice board (menu.ts paintNotice through the theme's card) inside the bramble frame
-    themeCard(this, width / 2, 648, CAMP_PANEL.w, CAMP_PANEL.h);
+    themeCard(this, width / 2, land ? height / 2 : 648, panel.w, panel.h);
     frameBorder(this).forEach((o) => (o as Phaser.GameObjects.Image).setDepth(0));
-    const title = themeLabel(this, 44, 72, t('campTitle'), TITLE_STYLE);
-    title.setOrigin(0, title.originY).setScale(Math.min(1, 380 / title.width));
-    const chip = this.add.container(width - 150, 72);
+    const title = themeLabel(this, Y.title.x, Y.title.y, t('campTitle'), TITLE_STYLE);
+    title.setOrigin(0, title.originY).setScale(Math.min(1, (land ? 250 : 380) / title.width));
+    const chip = this.add.container(width - 150, Y.chip.y);
     this.coins = new ThemeNumber(this, 18, 0, this.meta.coins, COIN_STYLE);
     chip.add([skinImage(this, 0, 0, 'plate', CHIP.w, CHIP.h), this.add.image(-68, 0, COIN).setDisplaySize(40, 40), this.coins]);
-    const sub = themeLabel(this, width / 2, 126, t('campSub'), NOTE_STYLE);
-    sub.setScale(Math.min(1, 640 / sub.width));
+    const sub = themeLabel(this, width / 2, Y.sub.y, t('campSub'), NOTE_STYLE);
+    sub.setScale(Math.min(1, Y.sub.w / sub.width));
     TABS.forEach((tb, i) => {
-      const p = new SkinButton(this, width / 2 + (i - 1) * 222, 176, t(tabKey(tb)), () => this.setTab(tb), { width: TAB.w, height: TAB.h, size: BTN.tab, color: WOOD, baked: true, sfx: '' });
+      const p = new SkinButton(this, Y.tabs.x + (i - 1) * 222, Y.tabs.y, t(tabKey(tb)), () => this.setTab(tb), { width: TAB.w, height: TAB.h, size: BTN.tab, color: WOOD, baked: true, sfx: '' });
       p.fitLabel(TAB.w - 24);
       this.tabPills.push(p);
     });
-    new SkinButton(this, width / 2, 1192, t('campBack'), () => this.close(), { width: BACK.w, height: BACK.h, size: BTN.back, color: BLOOD, baked: true, sfx: '' });
+    new SkinButton(this, Y.back.x, Y.back.y, t('campBack'), () => this.close(), { width: BACK.w, height: BACK.h, size: BTN.back, color: BLOOD, baked: true, sfx: '' });
     if (!this.sys.game.device.input.touch) {
-      const keys = themeLabel(this, width / 2, 1250, t('campKeys'), HINT_STYLE);
-      keys.setScale(Math.min(1, 640 / keys.width));
+      const keys = themeLabel(this, Y.keys.x, Y.keys.y, t('campKeys'), HINT_STYLE);
+      keys.setScale(Math.min(1, Y.keys.w / keys.width));
     }
 
     this.initWorld();
@@ -292,13 +314,15 @@ export class CampScene extends Phaser.Scene {
     blob.position.y = 0.003;
     sc.add(blob, this.stage);
     const cam = this.world.camera;
-    cam.position.set(0, 1.55, 7.3);
+    // landscape: closer (the same vertical field in a shorter frame) and left of the middle
+    const STAGE = LAYOUT().stage, k = LAYOUT().camK;
+    cam.position.set(0, 0.36 + 1.19 * k, 7.3 * k);
     cam.lookAt(0, 0.36, 0);
     cam.updateMatrixWorld(true);
     // the hero's feet at STAGE on the screen
     const feet = new THREE.Vector3(0, 0, 0).project(cam);
     const fy = (1 - feet.y) / 2 * height;
-    cam.setViewOffset(width, height, 0, fy - STAGE.y, width, height);
+    cam.setViewOffset(width, height, width / 2 - STAGE.x, fy - STAGE.y, width, height);
     cam.updateProjectionMatrix();
     this.renderPortraits();
     this.world.onFrame = (dt) => this.turn(dt);
@@ -433,21 +457,21 @@ export class CampScene extends Phaser.Scene {
   }
 
   private buildHeroes(): void {
-    const { width } = this.scale;
+    const Y = LAYOUT(), STAGE = Y.stage;
     const L = this.layer;
     // the stage: moonlight behind the turntable, the hero on a mound of grave dirt
-    L.add(this.add.image(STAGE.x, STAGE.y - 170, moonTexture(this)));
-    L.add(this.add.image(STAGE.x, STAGE.y + 4, stageTexture(this)));
+    L.add(this.add.image(STAGE.x, STAGE.y - 170 * Y.moon, moonTexture(this)).setScale(Y.moon));
+    L.add(this.add.image(STAGE.x, STAGE.y + 4, stageTexture(this)).setScale(Y.moon));
     const arrow = (x: number, d: number) => {
-      const p = new SkinButton(this, x, STAGE.y - 170, '', () => this.cycle(d), { width: ARROW, height: ARROW, kind: 'round', color: WOOD, baked: true, sfx: '' });
+      const p = new SkinButton(this, x, STAGE.y - 170 * Y.moon, '', () => this.cycle(d), { width: ARROW, height: ARROW, kind: 'round', color: WOOD, baked: true, sfx: '' });
       p.add(this.add.image(d < 0 ? -2 : 2, 0, chevronTexture(this)).setFlipX(d < 0));
       p.setDepth(WORLD_IMAGE_DEPTH + 1);
       L.add(p);
     };
-    arrow(66, -1);
-    arrow(width - 66, 1);
-    // the info: name, twist, weapon, unlock, and the action button
-    const info = this.add.container(width / 2, INFO_Y);
+    arrow(STAGE.x - Y.arrowDx, -1);
+    arrow(STAGE.x + Y.arrowDx, 1);
+    // the info: name, twist, weapon, unlock, and the action button (landscape: under the turntable)
+    const info = this.add.container(Y.info.x, Y.info.y);
     info.add(skinImage(this, 0, -62 + HERO_INFO.h / 2, 'board', HERO_INFO.w, HERO_INFO.h));
     this.heroName = themeLabel(this, 0, -30, t('h_' + this.shown), HEAD_STYLE);
     this.heroTwist = txt(this, 0, 14, '', { size: 21, color: '#e6efdf', strokeThickness: 0, shadow: false, wrap: 600 });
@@ -455,15 +479,21 @@ export class CampScene extends Phaser.Scene {
     this.heroWeapon = txt(this, 0, 59, '', { size: 20, color: '#cfe0ff', strokeThickness: 0, shadow: false }).setOrigin(0, 0.5);
     this.heroUnlock = txt(this, 0, 100, '', { size: 18, color: '#ffb0a0', strokeThickness: 0, shadow: false, wrap: 600 });
     info.add([this.heroName, this.heroTwist, this.heroWeaponIcon, this.heroWeapon, this.heroUnlock]);
-    this.makeAct(0, 168, HERO_ACT, GOLD);
-    info.add(this.actBtn);
+    if (Y.heroAct) {
+      this.makeAct(Y.heroAct.x, Y.heroAct.y, HERO_ACT, GOLD);
+      this.actBtn.setDepth(WORLD_IMAGE_DEPTH + 1);
+      L.add(this.actBtn);
+    } else {
+      this.makeAct(0, 168, HERO_ACT, GOLD);
+      info.add(this.actBtn);
+    }
     info.setDepth(WORLD_IMAGE_DEPTH + 1);
     L.add(info);
     // the gallery
     HERO_IDS.forEach((id, i) => {
       const w = 150, h = 128, gap = 12;
-      const x = width / 2 - (4 * w + 3 * gap) / 2 + w / 2 + (i % 4) * (w + gap);
-      this.heroTile(id, x, GRID_Y[Math.floor(i / 4)], w, h);
+      const x = Y.grid.x - (4 * w + 3 * gap) / 2 + w / 2 + (i % 4) * (w + gap);
+      this.heroTile(id, x, Y.grid.rows[Math.floor(i / 4)], w, h);
     });
     this.focus = HERO_IDS.indexOf(this.shown);
     this.showHero(this.shown);
@@ -509,24 +539,24 @@ export class CampScene extends Phaser.Scene {
   }
 
   private buildUpgrades(): void {
-    const { width } = this.scale;
+    const Y = LAYOUT(), n = Y.ups.cols;
     UPGRADE_IDS.forEach((id, i) => {
-      const w = 152, h = 150, gap = 10;
-      const x = width / 2 - (4 * w + 3 * gap) / 2 + w / 2 + (i % 4) * (w + gap);
-      this.itemTile({ kind: 'up', id }, x, 300 + Math.floor(i / 4) * (h + gap), w, h);
+      const w = 152, h = 150, gap = isLandscape() ? 8 : 10;
+      const x = Y.ups.x - (n * w + (n - 1) * gap) / 2 + w / 2 + (i % n) * (w + gap);
+      this.itemTile({ kind: 'up', id }, x, Y.ups.y + Math.floor(i / n) * (h + gap), w, h);
     });
-    this.buildInfo(1000);
+    this.buildInfo(Y.item.upY);
     this.focus = Math.max(0, this.tiles.findIndex((tl) => this.state(tl.item) === 'ok'));
   }
 
   private buildWeapons(): void {
-    const { width } = this.scale;
+    const Y = LAYOUT(), n = Y.weapons.cols;
     WEAPON_IDS.forEach((id, i) => {
       const w = 152, h = 190, gap = 10;
-      const x = width / 2 - (4 * w + 3 * gap) / 2 + w / 2 + (i % 4) * (w + gap);
-      this.itemTile({ kind: 'weapon', id }, x, 340 + Math.floor(i / 4) * (h + gap), w, h);
+      const x = Y.weapons.x - (n * w + (n - 1) * gap) / 2 + w / 2 + (i % n) * (w + gap);
+      this.itemTile({ kind: 'weapon', id }, x, Y.weapons.y + Math.floor(i / n) * (h + gap), w, h);
     });
-    this.buildInfo(920);
+    this.buildInfo(Y.item.weaponY);
     this.focus = Math.max(0, this.tiles.findIndex((tl) => this.state(tl.item) === 'ok'));
   }
 
@@ -589,13 +619,14 @@ export class CampScene extends Phaser.Scene {
 
   /** The focused upgrade's or weapon's name, level, effect now and next, text and buy button. */
   private buildInfo(y: number): void {
-    const { width } = this.scale;
-    const info = this.add.container(width / 2, y);
-    info.add(skinImage(this, 0, 0, 'board', ITEM_INFO.w, ITEM_INFO.h));
-    this.infoName = themeLabel(this, -290, -84, this.name(this.tiles[0].item), ITEM_HEAD_STYLE).setOrigin(0, 0.5);
-    this.infoLevel = txt(this, -290, -66, '', { title: true, size: 17, color: '#b6ff5a', strokeThickness: 0, shadow: false, wrap: 400, align: 'left' }).setOrigin(0, 0);
-    this.infoDesc = txt(this, -290, -8, '', { size: 18, color: '#e8e4cf', strokeThickness: 0, shadow: false, wrap: 400, align: 'left' }).setOrigin(0, 0);
-    this.makeAct(206, 0, ITEM_ACT, CURSE);
+    // portrait: a wide board, the button on its right; landscape: a tall one, the button at its foot
+    const land = isLandscape(), I = itemInfo(), x0 = -I.w / 2 + 30, wrap = land ? I.w - 60 : 400;
+    const info = this.add.container(LAYOUT().item.x, y);
+    info.add(skinImage(this, 0, 0, 'board', I.w, I.h));
+    this.infoName = themeLabel(this, x0, land ? -I.h / 2 + 40 : -84, this.name(this.tiles[0].item), ITEM_HEAD_STYLE).setOrigin(0, 0.5);
+    this.infoLevel = txt(this, x0, land ? -I.h / 2 + 58 : -66, '', { title: true, size: 17, color: '#b6ff5a', strokeThickness: 0, shadow: false, wrap, align: 'left' }).setOrigin(0, 0);
+    this.infoDesc = txt(this, x0, land ? -I.h / 2 + 116 : -8, '', { size: 18, color: '#e8e4cf', strokeThickness: 0, shadow: false, wrap, align: 'left' }).setOrigin(0, 0);
+    this.makeAct(land ? 0 : 206, land ? I.h / 2 - 58 : 0, ITEM_ACT, CURSE);
     info.add([this.infoName, this.infoLevel, this.infoDesc, this.actBtn]);
     this.layer.add(info);
   }
@@ -687,7 +718,7 @@ export class CampScene extends Phaser.Scene {
     if (!tl) return;
     const it = tl.item, m = this.meta;
     placeLabel(this.infoName, labelTexture(this, this.name(it), ITEM_HEAD_STYLE)).setOrigin(0, this.infoName.originY);
-    this.infoName.setScale(Math.min(1, 380 / this.infoName.width));
+    this.infoName.setScale(Math.min(1, (isLandscape() ? itemInfo().w - 60 : 380) / this.infoName.width));
     if (it.kind === 'up') {
       const def = UPGRADES[it.id], n = lvl(m, it.id);
       const fx = (k: number) => (it.id === 'curse' && k === 0 ? t('upOff') : t('ue_' + it.id, { v: def.v(k) }));
@@ -703,6 +734,11 @@ export class CampScene extends Phaser.Scene {
     // stack the lines from the name's real height so a tall title font never overlaps the level line
     this.infoLevel.setY(this.infoName.y + (this.infoName.height * this.infoName.scaleY) / 2 + 2);
     this.infoDesc.setY(this.infoLevel.y + this.infoLevel.height + 6);
+    // landscape: the text stands above the button at the board's foot (a long one is set smaller)
+    if (isLandscape()) {
+      const room = itemInfo().h / 2 - 104 - this.infoDesc.y;
+      this.infoDesc.setScale(Math.min(1, room / Math.max(1, this.infoDesc.height)));
+    }
     const st = this.state(it);
     if (it.kind === 'up' && it.id === 'curse') this.setAction(t('curseSet'), null, true, true);
     else if (st === 'max' || st === 'owned') this.setAction(st === 'max' ? t('max') : t('owned'), null, false);

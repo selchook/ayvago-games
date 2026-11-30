@@ -4,10 +4,10 @@
 // grave under a full moon behind the logo. Everything is painted on canvas once (under the Ayvago
 // intro) and cached. Also the menu's own CAMP button in the same skin.
 import Phaser from 'phaser';
-import { t, txt, SkinButton, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, isLandscape, SkinButton, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { RUBIK_WET_PAINT } from '@core/fonts/rubik-wet-paint';
 import { COIN } from './art';
-import { prebakeCamp, CAMP_PANEL } from './camp';
+import { prebakeCamp, campPanel } from './camp';
 import { prebakePanels, CHEST_CARDS, CHOICE_CARD } from './chestui';
 import { prebakePlay } from './labels';
 
@@ -15,7 +15,9 @@ import { prebakePlay } from './labels';
 export const SUMMARY_W = 620;
 export const SUMMARY_H = [372, 452] as const;
 /** The CAMP button on the menu. */
-const CAMP_W = 340, CAMP_H = 100;
+const CAMP_W = 340;
+/** The CAMP button's height (landscape: lower, so it ends above the how-to card). */
+const campH = (): number => (isLandscape() ? 78 : 100);
 
 const INK = '#0b1208';
 const TOXIC = 0x9cff3a;
@@ -533,7 +535,8 @@ export const GROVE_THEME: MenuTheme = {
   },
   skin: grovePainter,
   // the CAMP button (menuOption)
-  pieces: [{ kind: 'button', w: CAMP_W, h: CAMP_H }],
+  // (a getter: the size of this run's orientation)
+  get pieces() { return [{ kind: 'button' as const, w: CAMP_W, h: campH() }]; },
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: {
     border: GROVE_BORDER,
@@ -550,7 +553,8 @@ export const GROVE_THEME: MenuTheme = {
   },
   // the night's summary (PlayScene.showSummary), the camp's notice board, the gold chest and the
   // dawn's choice
-  cards: [...SUMMARY_H.map((h) => ({ w: SUMMARY_W, h })), CAMP_PANEL, ...CHEST_CARDS, CHOICE_CARD],
+  // (a getter: the camp's board has the size of this run's orientation, decided after the theme is built)
+  get cards() { return [...SUMMARY_H.map((h) => ({ w: SUMMARY_W, h })), campPanel(), ...CHEST_CARDS, CHOICE_CARD]; },
   // the camp's tabs, tiles, buttons and labels, the chest's and the dawn's (camp.ts, chestui.ts)
   prebake: (scene) => { prebakeCamp(scene); prebakePanels(scene); prebakePlay(scene); },
 };
@@ -560,8 +564,9 @@ export const GROVE_THEME: MenuTheme = {
  * purse under it. Returns a refresh for the purse.
  */
 export function campButton(scene: Phaser.Scene, x: number, y: number, open: () => void, coins: () => number): { btn: SkinButton; refresh: () => void } {
-  const btn = new SkinButton(scene, x, y, t('camp'), open, { width: CAMP_W, height: CAMP_H, size: 40 });
-  btn.setLabelY(-14);
+  const land = isLandscape();
+  const btn = new SkinButton(scene, x, y, t('camp'), open, { width: CAMP_W, height: campH(), size: land ? 34 : 40 });
+  btn.setLabelY(land ? -11 : -14);
   const coin = scene.add.image(0, 0, COIN).setDisplaySize(26, 26);
   const count = txt(scene, 0, 0, '', { size: 22, color: '#f0e6b0', strokeThickness: 4, stroke: INK });
   btn.add([coin, count]);
@@ -569,8 +574,9 @@ export function campButton(scene: Phaser.Scene, x: number, y: number, open: () =
     btn.setText(t('camp')).fitLabel(CAMP_W - 80);
     count.setText(String(coins()));
     const cw = 26 + 6 + count.width;
-    coin.setPosition(-cw / 2 + 13, 26);
-    count.setPosition(-cw / 2 + 32 + count.width / 2, 26);
+    const cy = land ? 20 : 26;
+    coin.setPosition(-cw / 2 + 13, cy);
+    count.setPosition(-cw / 2 + 32 + count.width / 2, cy);
   };
   refresh();
   return { btn, refresh };

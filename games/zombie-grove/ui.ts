@@ -318,8 +318,14 @@ export class BossBar {
 // ------------------------------------------------------------------ banners
 
 /** A big title that pops in, holds and flies out. */
-export function banner(scene: Phaser.Scene, y: number, title: string, sub: string, o: { color?: string; hold?: number; size?: number } = {}): void {
-  const { width } = scene.scale;
+/**
+ * A height on the screen given for the portrait frame (720 × 1280), in this run's frame: the same
+ * in portrait, scaled to the landscape frame's height (1280 × 720) there.
+ */
+export const vy = (scene: Phaser.Scene, y: number): number => (scene.scale.height >= scene.scale.width ? y : Math.round((y * scene.scale.height) / 1280));
+
+export function banner(scene: Phaser.Scene, y0: number, title: string, sub: string, o: { color?: string; hold?: number; size?: number } = {}): void {
+  const { width } = scene.scale, y = vy(scene, y0);
   const c = scene.add.container(width / 2, y).setScrollFactor(0).setDepth(9400);
   // the theme's display face (labels.ts), long Turkish lines shrunk to fit
   const tt = fitWidth(labelAt(scene, 0, 0, title, bannerStyle(o.color ?? '#eef3d6', o.size ?? 54)), 660);
@@ -341,7 +347,7 @@ export function bossWarning(scene: Phaser.Scene, name: string): void {
   band.fillStyle(0x1a0806, 0.85).fillRect(0, y - 92, width, 184);
   band.fillStyle(0xff3a2a, 1).fillRect(0, y - 92, width, 8).fillRect(0, y + 84, width, 8);
   const stripes = scene.add.graphics();
-  for (let i = -2; i < 26; i++) {
+  for (let i = -2; i < Math.ceil(width / 40) + 2; i++) {
     stripes.fillStyle(i % 2 ? 0xff3a2a : 0x1a0806, 1);
     stripes.fillPoints([new Phaser.Math.Vector2(i * 40, y - 92), new Phaser.Math.Vector2(i * 40 + 20, y - 92), new Phaser.Math.Vector2(i * 40 + 4, y - 76), new Phaser.Math.Vector2(i * 40 - 16, y - 76)], true);
     stripes.fillPoints([new Phaser.Math.Vector2(i * 40, y + 76), new Phaser.Math.Vector2(i * 40 + 20, y + 76), new Phaser.Math.Vector2(i * 40 + 4, y + 92), new Phaser.Math.Vector2(i * 40 - 16, y + 92)], true);

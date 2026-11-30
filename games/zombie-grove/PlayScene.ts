@@ -21,9 +21,9 @@ import { Bot, SKILL } from './bot';
 import { metaFx, runBonus, bankRun, type Meta } from './meta';
 import { loadMeta, saveMeta } from './save';
 import { makeArt, cardArt, weaponArt, COIN, SKULL, MOON, SUN, OFFER, INFINITY, POWER_HUE } from './art';
-import { HpBar, XpChip, WeaponTray, BossBar, BuffChips, AttackButton, banner, bossWarning, UI_DEPTH } from './ui';
+import { HpBar, XpChip, WeaponTray, BossBar, BuffChips, AttackButton, banner, bossWarning, vy, UI_DEPTH } from './ui';
 import { SUMMARY_W, SUMMARY_H } from './menu';
-import { CardBar, OfferButton, DRAFT_DEPTH, BAR_BOTTOM, BAR_H, cardText } from './cardsui';
+import { CardBar, OfferButton, DRAFT_DEPTH, barBottom, BAR_H, cardText } from './cardsui';
 import { xpToNext } from './defs';
 
 const STEP = 1 / 60;
@@ -31,13 +31,20 @@ const BAR_SLOW = 0.4;
 const SLOW_EASE = 7;
 const GRACE = 0.6;
 const GRACE_CD = 4;
-const BOTTOM_Y = 1214;
+/**
+ * The game is adaptive: the numbers below were made for portrait (phones, 720 × 1280); landscape
+ * (desktops and tablets, 1280 × 720) keeps the bottom row the same distance from the bottom edge
+ * and scales the other heights with the frame (`vy`); the camera comes a little closer (view.ts).
+ */
+/** The health bar's row: this far above the bottom edge. */
+const BOTTOM_UP = 66;
 const SEEN_KEY = 'zombie-grove:seen';
 /** The keys that attack (held: keep attacking). */
 const ATTACK_KEYS = ['KeyJ', 'Space', 'Enter', 'NumpadEnter'];
 /** The ATTACK button's radius on touch screens and with a keyboard, and its centre's height. */
 const ATK_R = { touch: 86, keys: 70 };
-const ATK_Y = { touch: 1172, keys: 1146 };
+/** The ATTACK button's centre above the bottom edge. */
+const ATK_UP = { touch: 108, keys: 134 };
 /** Each power-up's pickup sound. */
 const POWER_SFX: Record<PowerId, string> = { heal: 'heal', vacuum: 'magnet', nuke: 'nuke', freeze: 'bell', rage: 'rage', boots: 'boots' };
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -201,12 +208,13 @@ export class PlayScene extends ArcadeScene {
     this.coinChip = hudChip(this, this.killChip.right + HUD_GAP, HUD_ROW2_Y, { icon: COIN, iconSize: 28, text: '0', color: '#ffe68a', minWidth: 90, depth: UI_DEPTH });
     this.bossBar = new BossBar(this, width / 2, HUD_ROW2_Y + 62);
     this.buffChips = new BuffChips(this, width - HUD_MARGIN, HUD_ROW2_Y + 126);
+    const BOTTOM_Y = this.scale.height - BOTTOM_UP;
     this.hp = new HpBar(this, HUD_MARGIN, BOTTOM_Y);
     this.tray = new WeaponTray(this, HUD_MARGIN, BOTTOM_Y - 74, width - HUD_MARGIN - 12 - (this.sys.game.device.input.touch ? ATK_R.touch : ATK_R.keys) * 2 - 30 - HUD_MARGIN);
     const keys = !this.sys.game.device.input.touch;
     // the right thumb's column: the big ATTACK button at the bottom, the card offers above it; the
     // weapon tray and health on the left
-    const ar = keys ? ATK_R.keys : ATK_R.touch, ay = keys ? ATK_Y.keys : ATK_Y.touch;
+    const ar = keys ? ATK_R.keys : ATK_R.touch, ay = this.scale.height - (keys ? ATK_UP.keys : ATK_UP.touch);
     const ax = width - HUD_MARGIN - 12 - ar;
     this.atkBtn = new AttackButton(this, ax, ay, ar, keys ? t('attackKeys') : '');
     this.offerBtn = new OfferButton(this, width - HUD_MARGIN - OfferButton.R, ay - ar - 44 - OfferButton.R, keys, () => this.toggleBar());
@@ -233,7 +241,8 @@ export class PlayScene extends ArcadeScene {
     // the ATTACK button wakes up with the first weapon card
     const auto = !this.sim.weapons.some((w) => isManual(w.id));
     // desktop, once: the keys and what they do, above the weapon tray and the card button
-    this.keyHint = showKeyHelp(this, { bottom: 350 });
+    // portrait: above the tray and ATTACK; landscape: along the bottom between the health bar and ATTACK
+    this.keyHint = showKeyHelp(this, this.scale.width > this.scale.height ? { bottom: 14, maxW: 620, x: this.scale.width / 2 } : { bottom: 350 });
     this.time.delayedCall(1900, () => {
       const touch = this.inputKind === 'touch';
       // (the first-time keys already say how to move and attack: the plain keyboard hint waits)
@@ -580,7 +589,7 @@ export class PlayScene extends ArcadeScene {
   private onOffer(_o: Offer): void {
     const btn = this.offerBtn;
     if (this.bar) this.bar.setWaiting(Math.max(0, this.sim.offers.length - 1));
-    const card = this.add.image(this.scale.width / 2, 560, OFFER).setDisplaySize(30, 30).setScrollFactor(0).setDepth(9350).setAlpha(0);
+    const card = this.add.image(this.scale.width / 2, vy(this, 560), OFFER).setDisplaySize(30, 30).setScrollFactor(0).setDepth(9350).setAlpha(0);
     this.tweens.add({ targets: card, alpha: 1, displayWidth: 90, displayHeight: 90, duration: 220, ease: 'Back.easeOut' });
     this.tweens.add({
       targets: card, x: btn.x, y: btn.y, displayWidth: 56, displayHeight: 56, delay: 380, duration: 480, ease: 'Cubic.easeIn',
@@ -667,7 +676,7 @@ export class PlayScene extends ArcadeScene {
   private showChoice(): void {
     if (this.choice || this.isOver || this.sim.phase !== 'won') return;
     const { width } = this.scale;
-    const root = this.add.container(width / 2, 700).setScrollFactor(0).setDepth(9600);
+    const root = this.add.container(width / 2, vy(this, 700)).setScrollFactor(0).setDepth(9600);
     root.add(this.add.zone(0, 0, CHOICE_CARD.w, CHOICE_CARD.h).setInteractive());
     // the theme's notice board and boards (menu.ts, chestui.ts prebakePanels)
     root.add(themeCard(this, 0, 0, CHOICE_CARD.w, CHOICE_CARD.h));
@@ -819,7 +828,7 @@ export class PlayScene extends ArcadeScene {
     // the open card bar may cover the hero: an outline shows through
     if (this.barOpen && this.sim.player.alive) {
       const p = this.sx(this.sim.player.x, this.sim.player.z, 0.6);
-      const top = BAR_BOTTOM - BAR_H, bottom = BAR_BOTTOM + 30;
+      const top = barBottom(this) - BAR_H, bottom = barBottom(this) + 30;
       if (p.y > top && p.y < bottom) {
         this.overlay.setDepth(DRAFT_DEPTH + 2);
         g.lineStyle(4, 0x7ad8ff, 0.95).strokeCircle(p.x, p.y, 26);
@@ -913,8 +922,9 @@ export class PlayScene extends ArcadeScene {
     if (this.seen.has(key)) this.seen.add(key + ':2'); else this.seen.add(key);
     storage.set(SEEN_KEY, [...this.seen]);
     this.hintText?.destroy();
-    const { width } = this.scale;
-    const c = this.add.container(width / 2, 700).setScrollFactor(0).setDepth(9400).setAlpha(0);
+    // portrait: under the hero; landscape: the band above him, under the HUD
+    const { width, height } = this.scale;
+    const c = this.add.container(width / 2, width > height ? Math.round(height * 0.3) : 700).setScrollFactor(0).setDepth(9400).setAlpha(0);
     const tx = txt(this, 0, 0, t(key), { size: 26, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: 600 });
     const bg = this.add.graphics().fillStyle(0x0b120d, 0.72).fillRoundedRect(-tx.width / 2 - 24, -tx.height / 2 - 16, tx.width + 48, tx.height + 32, 22)
       .lineStyle(2, 0xffd27a, 0.6).strokeRoundedRect(-tx.width / 2 - 24, -tx.height / 2 - 16, tx.width + 48, tx.height + 32, 22);
@@ -948,7 +958,7 @@ export class PlayScene extends ArcadeScene {
     this.hintText?.destroy(); this.hintText = null;
     const sim = this.sim;
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 560).setScrollFactor(0).setDepth(9500);
+    const c = this.add.container(width / 2, vy(this, 560)).setScrollFactor(0).setDepth(9500);
     this.summaryBox = c;
     const extra = (sim.endless ? 34 : 0) + (this.newHeroes.length ? 46 : 0);
     // the menu theme's notice board (menu.ts), painted under the Ayvago intro in two heights
