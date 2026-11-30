@@ -13,7 +13,7 @@
 // at the edge; the HERO button wears a dot while a talent point or a better item waits. A session ends when the hero falls, a boss chapter is won or the player ends the day at
 // the inn: a summary card, then the result screen with the campaign's renown as the score.
 import Phaser from 'phaser';
-import {
+import { isLandscape,
   ArcadeScene, Controls, t, isEasy, hudChip, HudChip, shake, flash, playMusic, storage,
   HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, themeCard, overlayHeadingStyle, labelAt, fitWidth, Para, FmtLine, GlyphText, KitButton,
   labelTexture, bakePara, bakeFmt, glyphAtlas, showKeyHelp, type LabelStyle, type KeyHelpHint,
@@ -48,23 +48,48 @@ const BATTLE_KEYS: Record<string, 'attack' | 'dodge' | 'skill1' | 'skill2' | 'po
   KeyJ: 'attack', Space: 'attack', KeyZ: 'attack', Enter: 'attack', KeyK: 'dodge', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyX: 'dodge',
   KeyL: 'skill1', Digit1: 'skill1', KeyU: 'skill2', Digit2: 'skill2', KeyE: 'potion', KeyQ: 'potion', KeyR: 'potion',
 };
-// landscape: the keyboard's skill chips at the foot; the right thumb's arc round ATTACK
-const BOTTOM_Y = 672;
-/** The first-time keys sit above the skill chips at the foot (px from the bottom edge). */
-const KEYS_BOTTOM = 92;
-const BTN_A: [number, number] = [1150, 592];
-const BTN_B: [number, number] = [984, 642];
-const BTN_S1: [number, number] = [1006, 486];
-const BTN_S2: [number, number] = [1146, 414];
-const BTN_POT: [number, number] = [1226, 296];
-const BTN_HERO: [number, number] = [1196, 638];
-const BTN_MAP: [number, number] = [1064, 656];
-/** Banners, the tutorial's card and hints, the place's name and ENTER. */
-const BANNER_Y = 236;
-const TUT_Y = 226;
-const PLACE_Y = 560;
 /** The third HUD row (power-ups). */
 const HUD_ROW3_Y = HUD_ROW2_Y + 66;
+/** The first-time keys sit above the skill chips at the foot (px from the bottom edge). */
+const KEYS_BOTTOM = 92;
+/**
+ * The play screen per orientation (the game is adaptive: landscape 1280 × 720 on desktops and
+ * tablets, portrait 720 × 1280 on phones, decided once at boot).
+ * - Landscape (1.2): the keyboard's skill chips at the foot; the right thumb's arc round ATTACK.
+ *   Banners, the training's cards and hints under the HUD rows; the place's name and ENTER low.
+ * - Portrait: the buttons stacked in the bottom-right corner (HERO and MAP at the foot); the quest
+ *   or the wave on the right of the third HUD row, the boss bar on a row of its own under it;
+ *   banners and cards above the hero, the place's name and ENTER under the party.
+ */
+interface Layout {
+  bottomY: number;
+  btn: Record<'a' | 'b' | 's1' | 's2' | 'pot' | 'hero' | 'map', [number, number]>;
+  r: { a: number; b: number; s: number; pot: number; hero: number; map: number; scale: number; size: number };
+  bannerY: number; tutY: number; placeY: number;
+  /** The quest / wave chip's row and the boss bar's. */
+  infoY: number; bossY: number;
+  /** The training's SKIP button. */
+  skipY: number;
+}
+const LANDSCAPE: Layout = {
+  bottomY: 672,
+  btn: { a: [1150, 592], b: [984, 642], s1: [1006, 486], s2: [1146, 414], pot: [1226, 296], hero: [1196, 638], map: [1064, 656] },
+  r: { a: 84, b: 62, s: 56, pot: 46, hero: 56, map: 48, scale: 1.15, size: 22 },
+  bannerY: 236, tutY: 226, placeY: 560,
+  infoY: HUD_ROW2_Y + 6, bossY: HUD_ROW_Y,
+  skipY: 196,
+};
+const PORTRAIT: Layout = {
+  bottomY: 1214,
+  btn: { a: [598, 1110], b: [446, 1188], s1: [622, 924], s2: [476, 1012], pot: [650, 790], hero: [640, 1180], map: [520, 1194] },
+  r: { a: 78, b: 58, s: 54, pot: 42, hero: 50, map: 44, scale: 1.06, size: 21 },
+  bannerY: 420, tutY: 360, placeY: 860,
+  infoY: HUD_ROW3_Y + 6, bossY: HUD_ROW3_Y + 74,
+  skipY: HUD_ROW3_Y + 74,
+};
+let layoutNow: Layout | undefined;
+/** The play screen's layout for this run's orientation. */
+const LAY = (): Layout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
 
 /** 1.2.1: the map's zoom, kept for the session and saved. */
 const ZOOM_KEY = 'hex-realm:zoom';
@@ -258,7 +283,8 @@ export class PlayScene extends ArcadeScene {
 
   private setupInput(): void {
     this.touch = this.sys.game.device.input.touch;
-    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'], buttonPos: { A: BTN_A, B: BTN_B }, buttonScale: 1.15 });
+    const L = LAY(), B = L.btn;
+    this.controls = new Controls(this, { joystick: true, buttons: ['A', 'B'], buttonPos: { A: B.a, B: B.b }, buttonScale: L.r.scale });
     // the floating stick's two circles (shown only in battle; a tap on the map walks)
     this.stickParts = this.children.list.filter((o) => o instanceof Phaser.GameObjects.Arc && (o as Phaser.GameObjects.Arc).depth === 9500 && ((o as Phaser.GameObjects.Arc).radius === 80 || (o as Phaser.GameObjects.Arc).radius === 38)) as Phaser.GameObjects.Arc[];
     if (this.controls.touchUi) {
@@ -266,7 +292,7 @@ export class PlayScene extends ArcadeScene {
       for (const o of this.children.list) {
         const d = o as unknown as { depth: number; x: number; y: number };
         if (d.depth < 9500 || d.depth > 9501) continue;
-        const atA = Math.hypot(d.x - BTN_A[0], d.y - BTN_A[1]) < 2, atB = Math.hypot(d.x - BTN_B[0], d.y - BTN_B[1]) < 2;
+        const atA = Math.hypot(d.x - B.a[0], d.y - B.a[1]) < 2, atB = Math.hypot(d.x - B.b[0], d.y - B.b[1]) < 2;
         if (!atA && !atB) continue;
         if (o instanceof Phaser.GameObjects.Arc) {
           o.setFillStyle(0xffffff, 0.001).setStrokeStyle(0, 0, 0);
@@ -277,17 +303,17 @@ export class PlayScene extends ArcadeScene {
         else if (o instanceof Phaser.GameObjects.Text) o.setVisible(false);
       }
       const cls = CLASS[this.camp.s.cls];
-      this.btn.attack = actionButton(this, BTN_A[0], BTN_A[1], 84, t('btnAttack'), false, { size: 22 });
-      this.btn.dodge = actionButton(this, BTN_B[0], BTN_B[1], 62, t('btnDodge'), false, { size: 20 });
-      this.btn.s1 = actionButton(this, BTN_S1[0], BTN_S1[1], 56, '', true, { icon: icon('sk-' + cls.skills[0].id) });
-      this.btn.s2 = actionButton(this, BTN_S2[0], BTN_S2[1], 56, '', true, { icon: icon('sk-' + cls.skills[1].id) });
-      this.btn.pot = actionButton(this, BTN_POT[0], BTN_POT[1], 46, '', true, { icon: icon('potion'), badge: true });
+      this.btn.attack = actionButton(this, B.a[0], B.a[1], L.r.a, t('btnAttack'), false, { size: L.r.size });
+      this.btn.dodge = actionButton(this, B.b[0], B.b[1], L.r.b, t('btnDodge'), false, { size: L.r.size - 2 });
+      this.btn.s1 = actionButton(this, B.s1[0], B.s1[1], L.r.s, '', true, { icon: icon('sk-' + cls.skills[0].id) });
+      this.btn.s2 = actionButton(this, B.s2[0], B.s2[1], L.r.s, '', true, { icon: icon('sk-' + cls.skills[1].id) });
+      this.btn.pot = actionButton(this, B.pot[0], B.pot[1], L.r.pot, '', true, { icon: icon('potion'), badge: true });
     }
     // map buttons (touch and mouse): the hero screen and the world map. 1.2.1: they open their
     // screens on a tap (before, their zones only set a `pressed` flag that nothing read), wear a
     // disc like the battle's buttons and name what they open under the mouse
-    this.btn.hero = actionButton(this, BTN_HERO[0], BTN_HERO[1], 56, t('btnHero'), true, { icon: icon('hero'), size: 14, onTap: () => this.openHero() });
-    this.btn.map = actionButton(this, BTN_MAP[0], BTN_MAP[1], 48, t('btnMap'), true, { icon: icon('map'), size: 14, onTap: () => this.openMapScreen() });
+    this.btn.hero = actionButton(this, B.hero[0], B.hero[1], L.r.hero, t('btnHero'), true, { icon: icon('hero'), size: 14, onTap: () => this.openHero() });
+    this.btn.map = actionButton(this, B.map[0], B.map[1], L.r.map, t('btnMap'), true, { icon: icon('map'), size: 14, onTap: () => this.openMapScreen() });
     drawButton(this.btn.hero, 0x2c4a9a);
     drawButton(this.btn.map, 0x7a5a2a);
     if (!this.controls.touchUi) { this.tooltip(this.btn.hero, 'tipHero'); this.tooltip(this.btn.map, 'tipMap'); }
@@ -521,12 +547,13 @@ export class PlayScene extends ArcadeScene {
     this.hud.setLevel(this.camp.s.level);
     this.hp = new HpBar(this, HUD_MARGIN, HUD_ROW2_Y + 6);
     this.goldChip = hudChip(this, this.hp.chip.right + HUD_GAP, HUD_ROW2_Y + 6, { icon: icon('coin'), iconSize: 32, text: '0', color: '#ffe68a', minWidth: 96 });
-    this.infoChip = hudChip(this, width - HUD_MARGIN, HUD_ROW2_Y + 6, { align: 'right', text: '', size: 20, minWidth: 150 });
+    // the quest or the wave: right of the second row (landscape) or of the third (portrait)
+    this.infoChip = hudChip(this, width - HUD_MARGIN, LAY().infoY, { align: 'right', text: '', size: 20, minWidth: 150 });
     this.potChip = hudChip(this, this.goldChip.right + HUD_GAP, HUD_ROW2_Y + 6, { icon: icon('potion'), iconSize: 34, text: '0', minWidth: 80 });
     this.cardChip = hudChip(this, this.potChip.right + HUD_GAP, HUD_ROW2_Y + 6, { icon: icon('card'), iconSize: 36, text: '0', minWidth: 76, color: '#ffe8b0' });
     this.powerChips = new PowerChips<PowerId>(this, HUD_MARGIN, HUD_ROW3_Y + 6, POWER_IDS, (id) => icon('pw-' + id), (id) => POWER_COLOR[id]);
-    // the boss bar takes the level badge's place in the middle of the top row
-    this.bossBar = new BossBar(this, width / 2, HUD_ROW_Y);
+    // the boss bar takes the level badge's place in the middle of the top row (portrait: a row of its own)
+    this.bossBar = new BossBar(this, width / 2, LAY().bossY);
     if (!this.controls.touchUi) {
       // keyboard players read the skills and potions in chips by the corner
       const cls = CLASS[this.camp.s.cls];
@@ -536,15 +563,15 @@ export class PlayScene extends ArcadeScene {
         const ic = this.add.image(0, 0, icon('sk-' + sk)).setDisplaySize(40, 40);
         const box = this.add.container(0, 0, [ring, ic]);
         box.setData('chipWidth', 44);
-        const chip = hudChip(this, 0, BOTTOM_Y, { align: 'right', text: k, size: 20, color: '#ffd23f', items: [box], height: 58 });
+        const chip = hudChip(this, 0, LAY().bottomY, { align: 'right', text: k, size: 20, color: '#ffd23f', items: [box], height: 58 });
         chip.setData('ring', ring);
         chip.setData('icon', ic);
         return chip;
       };
       const c2 = mk('U', cls.skills[1].id);
-      c2.setAnchor(width - HUD_MARGIN, BOTTOM_Y, 'right');
+      c2.setAnchor(width - HUD_MARGIN, LAY().bottomY, 'right');
       const c1 = mk('L', cls.skills[0].id);
-      c1.setAnchor(c2.left - HUD_GAP, BOTTOM_Y, 'right');
+      c1.setAnchor(c2.left - HUD_GAP, LAY().bottomY, 'right');
       this.skillChips = [c1, c2];
     }
     this.switchHud();
@@ -648,7 +675,7 @@ export class PlayScene extends ArcadeScene {
       this.bossBar.show(t('f_' + boss!.kind));
       this.bossBar.update(Math.max(0, boss!.hp / boss!.maxHp), boss!.guard > 0, boss!.phase >= 3, dt, this.elapsed);
     } else this.bossBar.hide();
-    this.hud.levelChip.setVisible(!bossOn);
+    this.hud.levelChip.setVisible(!bossOn || LAY() === PORTRAIT);
     const cls = CLASS[b.st.cls];
     const ring = (k: 0 | 1) => [Math.max(0, 1 - h.skillCd[k] / (cls.skills[k].cd * (1 - b.st.cdr)))];
     // the heavy finisher's charge fills a ring round ATTACK (gold and pulsing when it is ready)
@@ -680,7 +707,9 @@ export class PlayScene extends ArcadeScene {
     const g = this.threats.clear();
     if (b.hero.state === 'dead') return;
     const { width: W, height: H } = this.scale;
-    const x0 = 34, x1 = W - 34, y0 = 150, y1 = H - 30;
+    // (portrait: under the boss bar's row; above the buttons on touch)
+    const port = LAY() === PORTRAIT;
+    const x0 = 34, x1 = W - 34, y0 = port ? 290 : 150, y1 = H - 30 - (port && this.controls.touchUi ? 330 : 0);
     for (const f of b.foes) {
       if (f.state === 'dead' || f.state === 'spawn') continue;
       const winding = f.state === 'wind' || f.state === 'act';
@@ -905,6 +934,7 @@ export class PlayScene extends ArcadeScene {
     this.placeBtn?.destroy(); this.placeBtn = null;
     if (!key) return;
     const { width } = this.scale;
+    const PLACE_Y = LAY().placeY;
     this.placeLabel = labelAt(this, width / 2, PLACE_Y, t(key), S_PLACE).setScrollFactor(0).setDepth(9050);
     this.placeBtn = new KitButton(this, width / 2, PLACE_Y + 66, { w: 200, h: 64, color: 0x2c4a9a, label: h.place === 'village' ? t('enter') : t('enter'), style: { size: 22 }, sfx: 'ui-click' }, () => this.openPlace(h));
     this.placeBtn.setScrollFactor(0).setDepth(9050);
@@ -1043,7 +1073,10 @@ export class PlayScene extends ArcadeScene {
     cam.position.set(0.3, 1.45, 3.9);
     cam.lookAt(0, 0.62, 0);
     // the hero stands on the left (the class board covers the right): shift the view
-    cam.setViewOffset(this.scale.width, this.scale.height, this.scale.width * 0.25, 0, this.scale.width, this.scale.height);
+    // (portrait: above it, the class board at the screen's foot)
+    const { width: W, height: H } = this.scale;
+    if (W > H) cam.setViewOffset(W, H, W * 0.25, 0, W, H);
+    else cam.setViewOffset(W, H, 0, H * 0.21, W, H);
     v.world.followSun(cam.position);
   }
 
@@ -1073,7 +1106,7 @@ export class PlayScene extends ArcadeScene {
     this.fade.setAlpha(1);
     this.tweens.add({ targets: this.fade, alpha: 0, duration: 380 });
     const title = f.kind === 'encounter' ? t('ambush') : f.kind === 'camp' ? t('campFight') : f.kind === 'rift' ? t('enterRift', { n: this.camp.s.rift + 1 }) : t('p_' + f.place);
-    banner(this, BANNER_Y, title, f.rooms.length > 1 ? t('room', { n: 1, of: f.rooms.length }) : '', { color: f.kind === 'encounter' ? '#ff9a6a' : '#ffd86a', size: 46, hold: 1.1 });
+    banner(this, LAY().bannerY, title, f.rooms.length > 1 ? t('room', { n: 1, of: f.rooms.length }) : '', { color: f.kind === 'encounter' ? '#ff9a6a' : '#ffd86a', size: 46, hold: 1.1 });
     this.sfx(f.kind === 'encounter' ? 'ambush' : 'horn', { volume: 0.5 });
     if (tutorial) this.time.delayedCall(900, () => { if (this.phase === 'battle' && this.battle === b && !b.over) this.tutStep('fight'); });
     // desktop, once: the battle keys along the bottom, above the skill chips, for the first seconds
@@ -1178,7 +1211,7 @@ export class PlayScene extends ArcadeScene {
       case 'lastStand':
         this.slowT = 0.8; flash(this, 0xffd86a);
         this.s('levelup', 0.7, 0.5);
-        banner(this, BANNER_Y + 40, t('lastStand'), '', { color: '#ffd86a', size: 50, hold: 0.9 });
+        banner(this, LAY().bannerY + 40, t('lastStand'), '', { color: '#ffd86a', size: 50, hold: 0.9 });
         break;
       case 'shot':
         if (ev.side === 'hero') this.s(ev.kind === 'arrow' ? 'bow' : ev.kind === 'fireball' ? 'fireball' : 'zap', 0.4, 0.05);
@@ -1202,7 +1235,7 @@ export class PlayScene extends ArcadeScene {
         if (ev.boss) {
           this.slowT = 1.4; this.view.battle.shake(0.6, 0.8); flash(this, 0xffffff);
           this.s('bossDie', 0.8, 1);
-          banner(this, BANNER_Y, t('victory'), t('f_' + ev.kind), { color: '#ffd86a', size: 64, hold: 1.6 });
+          banner(this, LAY().bannerY, t('victory'), t('f_' + ev.kind), { color: '#ffd86a', size: 64, hold: 1.6 });
         } else if (FOE[ev.kind].ai === 'slam' || FOE[ev.kind].ai === 'shield') { this.hitStop = Math.max(this.hitStop, 0.08); this.view.battle.shake(0.25, 0.15); }
         break;
       }
@@ -1235,7 +1268,7 @@ export class PlayScene extends ArcadeScene {
         if (ev.kind === 'sigil') { this.s('sigil', 0.6, 0.1); this.floatAt(ev.x, ev.z, '+1 ' + t('sigil'), '#ff9aa8', 28); this.hint('hint_sigil'); }
         else if (ev.kind === 'gold') { this.s('coin', 0.35, 0.04); }
         else if (ev.kind === 'potion') { this.s('heal', 0.5, 0.1); this.floatAt(ev.x, ev.z, t('potion'), '#ff8a9a', 26); }
-        else if (ev.power) { this.s('power', 0.6, 0.1); banner(this, BANNER_Y + 70, t('pw_' + ev.power), '', { color: '#' + POWER_COLOR[ev.power].toString(16).padStart(6, '0'), size: 40, hold: 0.7 }); }
+        else if (ev.power) { this.s('power', 0.6, 0.1); banner(this, LAY().bannerY + 70, t('pw_' + ev.power), '', { color: '#' + POWER_COLOR[ev.power].toString(16).padStart(6, '0'), size: 40, hold: 0.7 }); }
         break;
       case 'potion': this.s('drink', 0.6, 0.2); break;
       case 'heal': if (ev.amount > 0 && Math.hypot(ev.x - b.hero.x, ev.z - b.hero.z) < 0.5) this.dmgNumber(ev.x, ev.z, ev.amount, false, '#7aff9a', '+'); break;
@@ -1249,7 +1282,7 @@ export class PlayScene extends ArcadeScene {
         }
         break;
       }
-      case 'wave': if (ev.n > 1) { banner(this, BANNER_Y, t('wave', { n: ev.n, of: ev.of }), '', { color: '#ffd86a', size: 46, hold: 0.8 }); this.s('wave', 0.4, 0.5); } break;
+      case 'wave': if (ev.n > 1) { banner(this, LAY().bannerY, t('wave', { n: ev.n, of: ev.of }), '', { color: '#ffd86a', size: 46, hold: 0.8 }); this.s('wave', 0.4, 0.5); } break;
       case 'room':
         if (ev.n > 0) {
           this.fade.setAlpha(1);
@@ -1257,11 +1290,11 @@ export class PlayScene extends ArcadeScene {
           this.view.setMode('battle', ev.arena as never);
           this.view.battle.showArena(ev.arena as never, b.layoutSeed, this.look);
           this.view.battle.camPos.set(0, 0, 0);
-          banner(this, BANNER_Y, t('room', { n: ev.n + 1, of: ev.of }), '', { color: '#ffd86a', size: 48, hold: 1 });
+          banner(this, LAY().bannerY, t('room', { n: ev.n + 1, of: ev.of }), '', { color: '#ffd86a', size: 48, hold: 1 });
           this.s('door', 0.5, 0.3);
         }
         break;
-      case 'roomClear': this.s('clear', 0.5, 0.3); if (!b.bossesKilled.length || b.room < b.rooms.length - 1) banner(this, BANNER_Y, t('roomClear'), '', { color: '#a8ff9a', size: 44, hold: 0.9 }); break;
+      case 'roomClear': this.s('clear', 0.5, 0.3); if (!b.bossesKilled.length || b.room < b.rooms.length - 1) banner(this, LAY().bannerY, t('roomClear'), '', { color: '#a8ff9a', size: 44, hold: 0.9 }); break;
       case 'bossPhase': this.s('bossRoar', 0.6, 0.5); this.view.battle.shake(0.35, 0.4); break;
       case 'tele': if (FOE[ev.kind].ai === 'boss') this.s('tele', 0.35, 0.15); else if (FOE[ev.kind].ai === 'slam' || FOE[ev.kind].ai === 'shield') this.s('tele', 0.18, 0.4); break;
       case 'cast': if (ev.atk === 'fire') this.s('cast', 0.35, 0.1); else if (ev.atk === 'heal') this.s('heal', 0.3, 0.2); break;
@@ -1390,7 +1423,7 @@ export class PlayScene extends ArcadeScene {
   private startTutorial(): void {
     this.tutStep('move');
     const { width } = this.scale;
-    this.tutSkip = new KitButton(this, width - 104, 196, { w: 152, h: 60, color: 0x6c6a74, label: t('tutSkip'), style: { size: 24 } }, () => this.endTutorial(true));
+    this.tutSkip = new KitButton(this, width - 104, LAY().skipY, { w: 152, h: 60, color: 0x6c6a74, label: t('tutSkip'), style: { size: 24 } }, () => this.endTutorial(true));
     this.tutSkip.setScrollFactor(0).setDepth(9450);
   }
 
@@ -1410,7 +1443,7 @@ export class PlayScene extends ArcadeScene {
       combo: ['tut_combo_t', touch ? 'tut_combo_d_touch' : 'tut_combo_d_keys'],
     };
     const [title, body] = lines[step];
-    this.tutCard = this.card(t(title), t(body), TUT_Y);
+    this.tutCard = this.card(t(title), t(body), LAY().tutY);
     if (step === 'dodge' && this.battle) this.battle.lessonSlam();
     this.s('page', 0.4, 0.2);
   }
@@ -1446,7 +1479,7 @@ export class PlayScene extends ArcadeScene {
     this.tutSkip = null;
     this.camp.s.tutorial = true;
     this.camp.save();
-    if (this.battle) { this.battle.passive = false; if (!skipped) banner(this, BANNER_Y, t('tut_go'), '', { color: '#ffd86a', size: 44, hold: 1.1 }); }
+    if (this.battle) { this.battle.passive = false; if (!skipped) banner(this, LAY().bannerY, t('tut_go'), '', { color: '#ffd86a', size: 44, hold: 1.1 }); }
   }
 
   /** A first-time hint (once per campaign), or a reminder (`always`); `text` when its words differ by device. */
@@ -1455,6 +1488,7 @@ export class PlayScene extends ArcadeScene {
     if (!always && s.hints.includes(key)) return;
     if (!always) s.hints.push(key);
     if (this.hintCard) { if (!this.hintQueue.includes(text)) this.hintQueue.push(text); return; }
+    const TUT_Y = LAY().tutY;
     this.hintCard = this.card('', t(text), this.tut ? TUT_Y + 170 : TUT_Y - 20);
     const c = this.hintCard;
     c.setDepth(9430);

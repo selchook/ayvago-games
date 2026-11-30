@@ -16,12 +16,12 @@
     "action",
     "arcade"
   ],
-  "orientation": "landscape",
+  "orientation": "adaptive",
   "controls": [
     "touch",
     "keyboard"
   ],
-  "version": "1.4.1",
+  "version": "1.4.2",
   "credits": [
     "3D heroes: Quaternius RPG Characters (CC0) — quaternius.com",
     "Weapons: Quaternius Medieval Weapons (CC0) — quaternius.com",
