@@ -31,8 +31,8 @@
       "tr": "Oklar ya da WASD: sağ ve sol direksiyon, yukarı GAZ, aşağı fren ve geri vites. Havada GAZ burnu kaldırır, FREN indirir. Boşluk gücü kullanır, Esc duraklatır. Haritada Enter sürer, C hangarı açar."
     },
     "touch": {
-      "en": "Choose ARROWS, WHEEL or TILT steering on the menu for the left thumb; GAS, BRAKE and POWER sit under the right thumb, POWER showing the power you carry.",
-      "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç; GAZ, FREN ve GÜÇ sağ başparmağın altındadır, GÜÇ taşıdığın gücü gösterir."
+      "en": "Choose ARROWS, WHEEL or TILT steering on the menu for the left thumb; the green gas pedal, the red brake pedal and the power button sit under the right thumb, the power button showing the power you carry.",
+      "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç; yeşil gaz pedalı, kırmızı fren pedalı ve güç düğmesi sağ başparmağın altındadır, güç düğmesi taşıdığın gücü gösterir."
     },
     "gamepad": {
       "en": "The left stick or the D-pad steers; push up for GAS and down to brake, or use RT for GAS and LT to brake. A uses the power, Start pauses.",
