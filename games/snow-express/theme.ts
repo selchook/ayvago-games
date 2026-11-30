@@ -5,17 +5,22 @@
 // behind the logo. Every piece is painted once on a canvas (the core caches it); nothing here runs
 // in play. Also the Journey button in the same skin (menuOption).
 import Phaser from 'phaser';
-import { t, txt, SkinButton, shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
+import { t, txt, SkinButton, shadeColor, isLandscape, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { BALOO_2 } from '@core/fonts/baloo-2';
 import { loadMeta } from './meta';
 import { prebakePlay } from './labels';
 
 /** The level's stars card (PlayScene.finish). */
 export const STARS_W = 600, STARS_H = 400;
-/** The Journey map's postcards (mapui.ts): a chapter, the Holiday Rush. */
-export const MAP_CARD = { w: 660, h: 262 }, RUSH_CARD = { w: 660, h: 160 };
-/** The Journey button under the difficulty switch. */
-const JOURNEY_W = 400, JOURNEY_H = 96;
+/**
+ * The Journey map's postcards (mapui.ts): a chapter, the Holiday Rush. The game is adaptive:
+ * portrait stacks them, landscape sets them two by two (a little narrower, the Rush as tall as a chapter).
+ */
+export const mapCards = (): { map: { w: number; h: number }; rush: { w: number; h: number } } => (isLandscape()
+  ? { map: { w: 600, h: 236 }, rush: { w: 600, h: 236 } }
+  : { map: { w: 660, h: 262 }, rush: { w: 660, h: 160 } });
+/** The Journey button under the difficulty switch (lower in landscape, clear of the how-to card under it). */
+const JOURNEY = () => (isLandscape() ? { w: 380, h: 72, size: 28, labelY: -10, subY: 18, subSize: 16 } : { w: 400, h: 96, size: 32, labelY: -12, subY: 24, subSize: 19 });
 
 export const RED = 0xd8343c, ICE = 0x3f8fd8, NAVY = '#12305e';
 const GOLD = 0xffd56a;
@@ -349,25 +354,27 @@ export const SNOW_THEME: MenuTheme = {
     emblem: { draw: locoEmblem, size: 250, overlap: 0.3 },
   },
   skin: icePainter,
-  pieces: [{ kind: 'button', w: JOURNEY_W, h: JOURNEY_H }],
+  get pieces() { return [{ kind: 'button' as const, w: JOURNEY().w, h: JOURNEY().h }]; },
   // dim: the backdrop's darkening (main.ts drew it as its own layer before the theme)
   frame: { border: RAIL_BORDER, notes: postcard, vignette: 0.5, dim: 0.34 },
   overlays: { lose: '#c8202e', titles: ['rushOver', 'crashEnd', 'allDone'] },
   // the level's stars card (PlayScene.finish) and the Journey map's postcards (mapui.ts)
-  cards: [{ w: STARS_W, h: STARS_H }, MAP_CARD, RUSH_CARD],
+  // (a getter: the theme is built before launch() decides the orientation)
+  get cards() { const m = mapCards(); return [{ w: STARS_W, h: STARS_H }, m.map, m.rush]; },
   // the run's banners and callouts (labels.ts), painted under the intro
   prebake: (scene) => prebakePlay(scene),
 };
 
 /** The Journey button (M on the keyboard): the mode and level on top, "tap for the map" under it. */
 export function journeyButton(scene: Phaser.Scene, x: number, y: number, open: () => void): { refresh: () => void } {
-  const btn = new SkinButton(scene, x, y, '', open, { width: JOURNEY_W, height: JOURNEY_H, size: 32 });
-  const sub = txt(scene, 0, 24, '', { size: 19, color: '#e8f4ff', strokeThickness: 4, shadow: false });
+  const J = JOURNEY();
+  const btn = new SkinButton(scene, x, y, '', open, { width: J.w, height: J.h, size: J.size });
+  const sub = txt(scene, 0, J.subY, '', { size: J.subSize, color: '#e8f4ff', strokeThickness: 4, shadow: false });
   btn.add(sub);
   const refresh = () => {
     const m = loadMeta();
-    btn.setText(m.mode === 'rush' ? t('menuRush') : t('menuJourney', { n: m.level })).fitLabel(JOURNEY_W - 60);
-    btn.setLabelY(-12);
+    btn.setText(m.mode === 'rush' ? t('menuRush') : t('menuJourney', { n: m.level })).fitLabel(J.w - 60);
+    btn.setLabelY(J.labelY);
     sub.setText(t('menuSub'));
   };
   refresh();

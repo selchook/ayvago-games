@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, txt, t, isEasy, hudChip, HudChip, flash, burst, getLang, registerStrings,
-  HUD_MARGIN, HUD_ROW2_Y, HUD_GAP, themeCard, themeLabel, themeText, overlayHeadingStyle, ThemeNumber, GlyphText, labelAt, fitWidth,
+  HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, hudRightEdge, isLandscape, themeCard, themeLabel, themeText, overlayHeadingStyle, ThemeNumber, GlyphText, labelAt, fitWidth,
   showKeyHelp, type KeyHelpHint,
 } from '@core';
 import type { World3D } from '@core/three';
@@ -155,7 +155,9 @@ export class PlayScene extends ArcadeScene {
     this.startBanner();
     if (!this.meta.tutorial && this.def.id <= 2 && !this.rush) this.tutStep = 1;
     // desktop, once: the keys and what they do along the bottom, above the power buttons
-    this.keyHint = showKeyHelp(this, { bottom: 190 });
+    // (landscape: along the bottom between the power buttons in the corners)
+    this.keyHint = showKeyHelp(this, isLandscape() ? { bottom: 14, maxW: this.scale.width - 420 } : { bottom: 190 });
+    this.layoutHud();
   }
 
   // ------------------------------------------------------------------ input
@@ -283,7 +285,7 @@ export class PlayScene extends ArcadeScene {
     switch (ev.type) {
       case 'warn':
         this.sfx('ding', { volume: 0.22, rate: 1.4 });
-        if (ev.kind === 'plow') banner(this, W / 2, 330, t('plowOut'), { color: '#ffb35a', size: 34, hold: 0.9 });
+        if (ev.kind === 'plow') banner(this, W / 2, this.yAt(330), t('plowOut'), { color: '#ffb35a', size: 34, hold: 0.9 });
         break;
       case 'spawn':
         if (ev.train.kind !== 'plow') this.sfx('se-whistle', { volume: ev.train.kind === 'express' ? 0.32 : 0.22, rate: ev.train.kind === 'express' ? 1.25 : 1 });
@@ -321,7 +323,7 @@ export class PlayScene extends ArcadeScene {
       }
       case 'lost': {
         this.sfx('se-trombone', { volume: 0.4, exact: true });
-        banner(this, W / 2, 360, t('lost'), { color: '#9fd8ff', size: 32, hold: 0.8 });
+        banner(this, W / 2, this.yAt(360), t('lost'), { color: '#9fd8ff', size: 32, hold: 0.8 });
         this.frost = 1;
         break;
       }
@@ -395,7 +397,7 @@ export class PlayScene extends ArcadeScene {
       burst(this, p.x, p.y, [HEX[st.color], 0xffffff, 0xffd23f], 18, 220);
       if (this.rush && ev.mult > 1 && this.comboChip) {
         this.tweens.add({ targets: this.comboChip, scale: { from: 1.35, to: 1 }, duration: 300, ease: 'Back.easeOut' });
-        if (this.sim.streak % 3 === 1) { this.sfx('combo', { volume: 0.5 }); banner(this, W / 2, 300, t('comboUp', { n: ev.mult }), { color: '#ffd23f', size: 40, hold: 0.6 }); }
+        if (this.sim.streak % 3 === 1) { this.sfx('combo', { volume: 0.5 }); banner(this, W / 2, this.yAt(300), t('comboUp', { n: ev.mult }), { color: '#ffd23f', size: 40, hold: 0.6 }); }
       }
       const pf = this.sim.perfect;
       if (pf > 0 && pf % POWER_EVERY !== 0 && pf % 3 === 0) banner(this, W / 2, 520, t('perfect' + Math.min(3, Math.floor(pf / 3) - 1)), { color: '#7dffa0', size: 40, hold: 0.5 });
@@ -410,6 +412,22 @@ export class PlayScene extends ArcadeScene {
   }
 
   // ------------------------------------------------------------------ HUD
+
+  /**
+   * Landscape has the width for one row: the deliveries left (or the combo) right of the score,
+   * the next trains left of the hearts; portrait keeps them on the second row.
+   */
+  private layoutHud(): void {
+    if (!isLandscape()) return;
+    const left = this.hud.scoreChip.right + HUD_GAP;
+    this.leftChip.setAnchor(left, HUD_ROW_Y, 'left');
+    this.comboChip?.setAnchor(left, HUD_ROW_Y, 'left');
+    const lives = this.hud.livesChip;
+    this.nextChip.setAnchor((lives.visible ? lives.left : hudRightEdge(this)) - HUD_GAP, HUD_ROW_Y, 'right');
+  }
+
+  /** Portrait positions (720×1280) scaled to the height of a landscape screen (the board's band). */
+  private yAt(y: number): number { return isLandscape() ? Math.round(y * this.scale.height / 1280) : y; }
 
   private updateHud(dt: number): void {
     const sim = this.sim;
@@ -436,6 +454,7 @@ export class PlayScene extends ArcadeScene {
       if (up.length) this.tweens.add({ targets: this.nextChip, scale: { from: 1.12, to: 1 }, duration: 180 });
     }
     this.hud.setLives(sim.hearts, sim.maxHearts);
+    this.layoutHud();
     if (this.rush) {
       this.view.board.stops.forEach((st, i) => {
         const shut = !sim.open.includes(st.color);
@@ -466,12 +485,12 @@ export class PlayScene extends ArcadeScene {
   private startBanner(): void {
     const W = this.scale.width;
     if (this.rush) {
-      banner(this, W / 2, 600, t('rush'), { color: '#ffd23f', size: 54, hold: 1.2, sub: t('go'), subColor: '#ffffff' });
+      banner(this, W / 2, this.yAt(600), t('rush'), { color: '#ffd23f', size: 54, hold: 1.2, sub: t('go'), subColor: '#ffffff' });
       return;
     }
     const ch = CHAPTERS[this.def.chapter];
     const sub = this.def.intro ? t(this.def.intro) : t('ch' + ch.id);
-    banner(this, W / 2, 600, t('levelN', { n: this.def.id }), { color: '#ffffff', size: 54, hold: 1.3, sub, subColor: '#ffd23f' });
+    banner(this, W / 2, this.yAt(600), t('levelN', { n: this.def.id }), { color: '#ffffff', size: 54, hold: 1.3, sub, subColor: '#ffd23f' });
   }
 
   // ------------------------------------------------------------------ tutorial
@@ -508,10 +527,14 @@ export class PlayScene extends ArcadeScene {
   private showTip(msg: string, wait: Tip['wait'], want?: Tip['want']): void {
     this.tip?.box.destroy();
     const { width } = this.scale;
-    const body = txt(this, 0, 0, msg, { size: 26, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: 560 });
+    // portrait: a wide box under (or over) the board; landscape: a narrower one in the free band
+    // beside it, on the side away from the switch the tip points at
+    const side = this.tipSide(want);
+    const bw = side ? side.w : 620;
+    const body = txt(this, 0, 0, msg, { size: side ? 24 : 26, color: '#ffffff', strokeThickness: 0, shadow: false, wrap: bw - 60 });
     const h = body.height + (wait === 'ok' ? 130 : 60);
-    const c = this.add.container(width / 2, this.tipY(h)).setScrollFactor(0).setDepth(UI_DEPTH + 200);
-    const g = glass(this, 620, h, { color: 0x14204a, alpha: 0.95 });
+    const c = this.add.container(side ? side.x : width / 2, side ? this.scale.height / 2 : this.tipY(h)).setScrollFactor(0).setDepth(UI_DEPTH + 200);
+    const g = glass(this, bw, h, { color: 0x14204a, alpha: 0.95 });
     body.setY(-h / 2 + 30 + body.height / 2);
     c.add([g, body]);
     if (wait === 'ok') {
@@ -537,10 +560,24 @@ export class PlayScene extends ArcadeScene {
     this.sfx('tick', { volume: 0.4 });
   }
 
+  /**
+   * Landscape: the free band beside the board for a tip box (its centre x and width), on the
+   * side away from the switch it points at; null in portrait.
+   */
+  private tipSide(want?: Tip['want']): { x: number; w: number } | null {
+    if (!isLandscape()) return null;
+    const v = this.view, W = this.scale.width;
+    const leftW = v.contentLeft - 28, rightW = W - v.contentRight - 28;
+    const s = want ? this.overlay.switches[want.control] : null;
+    const right = s ? s.x < W / 2 : rightW > leftW;
+    const w = Math.min(420, Math.max(300, right ? rightW : leftW));
+    return { x: right ? Math.min(W - 14 - w / 2, v.contentRight + 14 + w / 2) : Math.max(14 + w / 2, v.contentLeft - 14 - w / 2), w };
+  }
+
   /** Where a tip box of height h goes: in the free band under the board, else over the mountains. */
   private tipY(h: number): number {
     const below = this.view.contentBottom + 12 + h / 2;
-    if (below + h / 2 <= 1062) return below;
+    if (below + h / 2 <= this.scale.height - 218) return below;
     return Math.max(this.view.contentTop - 12 - h / 2, 150 + h / 2);
   }
 
@@ -566,7 +603,8 @@ export class PlayScene extends ArcadeScene {
       tip.box.destroy();
       this.tutStep = 2;
       const s = this.overlay.switches[tip.want.control];
-      banner(this, this.scale.width / 2, this.tipY(60), t('tut_arrow'), { color: '#ffffff', size: 28, hold: 1.6 });
+      // (landscape: over the board's upper part, like the other banners; the bands beside it are too narrow for the line)
+      banner(this, this.scale.width / 2, isLandscape() ? this.yAt(330) : this.tipY(60), t('tut_arrow'), { color: '#ffffff', size: 28, hold: 1.6 });
       if (s) burst(this, s.x, s.y, [0xffd23f, 0xffffff], 20, 200);
     }
   }
@@ -601,7 +639,7 @@ export class PlayScene extends ArcadeScene {
     if (next) { this.meta.level = next; saveMeta(this.meta); registerStrings({ tr: { retry: 'SONRAKİ' }, en: { retry: 'NEXT' } }); }
     this.setScore(score);
     // the stars card over the board
-    const c = this.add.container(W / 2, 600).setScrollFactor(0).setDepth(UI_DEPTH + 150);
+    const c = this.add.container(W / 2, isLandscape() ? this.scale.height / 2 : 600).setScrollFactor(0).setDepth(UI_DEPTH + 150);
     // the menu theme's postcard (theme.ts), the heading painted like the result screen's
     c.add(themeCard(this, 0, 0, STARS_W, STARS_H));
     const head = themeLabel(this, 0, -146, LEVELS.length === this.def.id ? t('allDone') : t('levelDone', { n: this.def.id }), overlayHeadingStyle(true));
@@ -625,7 +663,7 @@ export class PlayScene extends ArcadeScene {
         const s = starImgs[i];
         s.setTint(0xffd23f);
         this.tweens.add({ targets: s, scale: { from: s.scale * 1.8, to: s.scale }, duration: 320, ease: 'Back.easeOut' });
-        burst(this, W / 2 - 120 + i * 120, 550, [0xffd23f, 0xffffff], 22, 260);
+        burst(this, W / 2 - 120 + i * 120, c.y - 50, [0xffd23f, 0xffffff], 22, 260);
         this.sfx('star', { volume: 0.6, rate: 1 + i * 0.15 });
       });
     }

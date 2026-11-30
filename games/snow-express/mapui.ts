@@ -8,7 +8,7 @@
 // it only places images.
 import Phaser from 'phaser';
 import {
-  t, playSfx, getBest, themeCard, skinTexture, labelTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara,
+  t, playSfx, getBest, isLandscape, themeCard, skinTexture, labelTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara,
   glyphAtlas, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton,
 } from '@core';
 import { frameBorder } from '@core/menu-theme';
@@ -16,12 +16,35 @@ import { CHAPTERS } from './levels';
 import { loadMeta, saveMeta, levelOpen, chapterOpen, totalStars, type Meta } from './meta';
 import { makeArt } from './ui';
 import { fmt } from './PlayScene';
-import { ICE, RED, NAVY, MAP_CARD, RUSH_CARD } from './theme';
+import { ICE, RED, NAVY, mapCards } from './theme';
 
-const CARD_W = MAP_CARD.w, CARD_H = MAP_CARD.h;
-const CARD_Y = [272, 556, 840];
-const RUSH_Y = 1080;
 const TILE_W = 120, TILE_H = 62;
+
+/**
+ * Where everything sits, per orientation (decided before the game starts): portrait stacks the
+ * three chapters and the Holiday Rush; landscape sets them two by two, with the stars plate
+ * beside the title.
+ */
+interface MapLayout {
+  title: [number, number]; titleW: number; plate: [number, number]; backY: number; backH: number;
+  card: (ci: number, W: number) => [number, number]; rush: (W: number) => [number, number];
+  tileX0: number; tileDX: number; tileY0: number; tileDY: number; hitH: number;
+  rushHeadY: number; descY: number; descW: number; goY: number;
+}
+const PORTRAIT: MapLayout = {
+  title: [360, 58], titleW: 600, plate: [360, 120], backY: 1214, backH: 76,
+  card: (ci, W) => [W / 2, [272, 556, 840][ci]], rush: (W) => [W / 2, 1080],
+  tileX0: -234, tileDX: 156, tileY0: -40, tileDY: 100, hitH: 100,
+  rushHeadY: -40, descY: -18, descW: 400, goY: 24,
+};
+const LANDSCAPE: MapLayout = {
+  title: [470, 52], titleW: 600, plate: [1010, 52], backY: 654, backH: 64,
+  card: (ci, W) => [W / 2 + (ci % 2 ? 310 : -310), ci < 2 ? 224 : 474], rush: (W) => [W / 2 + 310, 474],
+  tileX0: -219, tileDX: 146, tileY0: -36, tileDY: 92, hitH: 92,
+  rushHeadY: -78, descY: -54, descW: 360, goY: 50,
+};
+let layoutNow: MapLayout | null = null;
+const LAY = (): MapLayout => (layoutNow ??= isLandscape() ? LANDSCAPE : PORTRAIT);
 const GREEN = 0x2f9f5a, SLATE = 0x6a7aa0;
 /** The chapters' ink on the postcards. */
 const CH_INK = ['#1f4f9a', '#17676a', '#5a3f9a'];
@@ -50,14 +73,14 @@ export function prebakeMap(scene: Phaser.Scene): void {
   });
   for (const o of [TOTAL, COUNT, NUM]) glyphAtlas(scene, o);
   labelTexture(scene, t('rush'), RUSH_HEAD);
-  bakePara(scene, t('rushDesc'), BODY, 400);
+  bakePara(scene, t('rushDesc'), BODY, LAY().descW);
   bakeFmt(scene, 'rushBest', ['n'], BEST);
   for (const k of ['playIt', 'back']) labelTexture(scene, t(k), BTN);
   bakeButton(scene, 'button', TILE_W, TILE_H, ICE);
   bakeButton(scene, 'button', TILE_W, TILE_H, GREEN, false, true);
   bakeButton(scene, 'button', TILE_W, TILE_H, SLATE, true);
   bakeButton(scene, 'button', 190, 70, RED);
-  bakeButton(scene, 'button', 300, 76, ICE);
+  bakeButton(scene, 'button', 300, LAY().backH, ICE);
   bakeButton(scene, 'plate', 220, 58, ICE);
 }
 
@@ -90,14 +113,15 @@ export class MapScene extends Phaser.Scene {
     this.cells = [];
     makeArt(this);
     const { width, height } = this.scale;
+    const L = LAY(), { map: MAP_CARD, rush: RUSH_CARD } = mapCards(), CARD_W = MAP_CARD.w, CARD_H = MAP_CARD.h;
     this.root = this.add.container(0, 0);
     const shade = this.add.image(0, 0, skyTexture(this)).setOrigin(0).setDisplaySize(width, height).setInteractive();
     this.root.add(shade);
     this.root.add(frameBorder(this));
-    this.root.add(fitWidth(labelAt(this, width / 2, 58, t('mapTitle'), TITLE), width - 120));
+    this.root.add(fitWidth(labelAt(this, L.title[0], L.title[1], t('mapTitle'), TITLE), L.titleW));
     // the stars won so far, on an ice plate
     const total = totalStars(this.meta);
-    const plate = this.add.container(width / 2, 120);
+    const plate = this.add.container(L.plate[0], L.plate[1]);
     plate.add(this.add.image(0, SKIN_PAD / 2, skinTexture(this, 'plate', 220, 58, 'up', ICE)));
     const totalTxt = new GlyphText(this, 0, 0, `${total}/72`, TOTAL, 0);
     const rowW = 34 + 10 + totalTxt.textWidth;
@@ -106,9 +130,9 @@ export class MapScene extends Phaser.Scene {
     this.root.add(plate);
 
     CHAPTERS.forEach((ch, ci) => {
-      const y = CARD_Y[ci];
+      const [cx, y] = L.card(ci, width);
       const open = chapterOpen(this.meta, ch.id);
-      const card = this.add.container(width / 2, y);
+      const card = this.add.container(cx, y);
       const face = themeCard(this, 0, 0, CARD_W, CARD_H);
       // a chapter still locked is iced over
       if (!open) face.setTint(0xb4c4dc);
@@ -129,7 +153,7 @@ export class MapScene extends Phaser.Scene {
       this.root.add(card);
       ch.levels.forEach((id, k) => {
         const col = k % 4, row = Math.floor(k / 4);
-        const x = width / 2 - 234 + col * 156, yy = y - 40 + row * 100;
+        const x = cx + L.tileX0 + col * L.tileDX, yy = y + L.tileY0 + row * L.tileDY;
         const lvOpen = open && levelOpen(this.meta, id);
         const cur = this.meta.mode === 'journey' && this.meta.level === id;
         const box = new KitButton(this, x, yy, { w: TILE_W, h: TILE_H, color: lvOpen ? (cur ? GREEN : ICE) : SLATE, on: cur, tapWhenOff: true, sfx: null }, () => this.choose(this.cells.findIndex((q) => q.id === id)));
@@ -139,26 +163,27 @@ export class MapScene extends Phaser.Scene {
         const st = this.meta.stars[id] ?? 0;
         for (let s = 0; s < 3; s++) box.add(this.add.image(-26 + s * 26, 44, 'icon-star').setDisplaySize(24, 24).setTint(s < st ? 0xf2b81c : 0xbccbe0));
         // the whole cell (the stars too) takes the tap
-        box.setHit(154, 100, 0, 12);
+        box.setHit(154, L.hitH, 0, 12);
         this.root.add(box);
         this.cells.push({ id, x, y: yy, open: lvOpen, box });
       });
     });
 
     // Holiday Rush
-    const rush = this.add.container(width / 2, RUSH_Y);
+    const [rx, ry] = L.rush(width);
+    const rush = this.add.container(rx, ry);
     rush.add(themeCard(this, 0, 0, RUSH_CARD.w, RUSH_CARD.h));
     if (this.meta.mode === 'rush') rush.add(this.add.graphics().lineStyle(5, 0xffc93a, 1).strokeRoundedRect(-CARD_W / 2 - 4, -RUSH_CARD.h / 2 - 4, CARD_W + 8, RUSH_CARD.h + 8, 26));
-    rush.add(fitWidth(labelAt(this, -CARD_W / 2 + 30, -40, t('rush'), RUSH_HEAD, 0), 380));
-    rush.add(new Para(this, -CARD_W / 2 + 30, -18, t('rushDesc'), BODY, 400, 0, 23));
+    rush.add(fitWidth(labelAt(this, -CARD_W / 2 + 30, L.rushHeadY, t('rush'), RUSH_HEAD, 0), 380));
+    rush.add(new Para(this, -CARD_W / 2 + 30, L.descY, t('rushDesc'), BODY, L.descW, 0, 23));
     const best = getBest('snow-express');
-    rush.add(new FmtLine(this, CARD_W / 2 - 120, -40, BEST, 0.5).set('rushBest', { n: fmt(best) }));
-    const go = new KitButton(this, CARD_W / 2 - 120, 24, { w: 190, h: 70, color: RED, label: t('playIt'), style: BTN, sfx: null }, () => this.choose(this.cells.length - 1));
+    rush.add(new FmtLine(this, CARD_W / 2 - 120, L.rushHeadY, BEST, 0.5).set('rushBest', { n: fmt(best) }));
+    const go = new KitButton(this, CARD_W / 2 - 120, L.goY, { w: 190, h: 70, color: RED, label: t('playIt'), style: BTN, sfx: null }, () => this.choose(this.cells.length - 1));
     rush.add(go);
     this.root.add(rush);
-    this.cells.push({ id: 'rush', x: width / 2 + CARD_W / 2 - 120, y: RUSH_Y + 24, open: true, box: rush });
+    this.cells.push({ id: 'rush', x: rx + CARD_W / 2 - 120, y: ry + L.goY, open: true, box: rush });
 
-    const back = new KitButton(this, width / 2, 1214, { w: 300, h: 76, color: ICE, label: t('back'), style: BTN }, () => this.close());
+    const back = new KitButton(this, width / 2, L.backY, { w: 300, h: L.backH, color: ICE, label: t('back'), style: BTN }, () => this.close());
     this.root.add(back);
 
     this.sel = this.add.graphics();
