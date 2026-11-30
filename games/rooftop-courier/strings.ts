@@ -95,21 +95,18 @@ const S: Record<string, Pair> = {
   hint_watch: ['Kap onu: dünya birkaç saniye yavaşlar, rahat nişan al.', 'Grab it: the world slows down for a few seconds.'],
   hint_express: ['Kap onu: bir süre kolinin saati durur.', 'Grab it: the parcel clock stops for a while.'],
 
-  // controls
-  btnJump: ['ZIPLA', 'JUMP'],
   // the keys (desktop key help)
   kh_steer: ['Yön ver', 'Steer'],
   kh_jump: ['Zıpla · basılı tut: uzun', 'Jump · hold: further'],
   kh_slide: ['Kay · inişte yuvarlan', 'Slide · roll on landing'],
-  btnSlide: ['KAY', 'SLIDE'],
 
   // tutorial
   tut_head: ['İpucu {n}/4', 'Tip {n}/4'],
   tut_steer_touch: ['Sola sağa yönlenmek için sol başparmağını sürükle.', 'Drag your left thumb to steer left and right.'],
   tut_steer_keys: ['← → ya da A / D ile çatıda sola sağa koş.', 'Steer across the roof with ← → or A / D.'],
-  tut_jump_touch: ['ZIPLA\'ya dokun ya da sağda yukarı kaydır. Uzun basarsan daha uzağa zıplarsın.', 'Tap JUMP or swipe up on the right. Hold it to jump further.'],
+  tut_jump_touch: ['Zıplama düğmesine dokun ya da sağda yukarı kaydır. Uzun basarsan daha uzağa zıplarsın.', 'Tap the jump button or swipe up on the right. Hold it to jump further.'],
   tut_jump_keys: ['Boşluk / ↑ ile zıpla. Uzun basarsan daha uzağa zıplarsın.', 'Jump with Space / ↑. Hold it to jump further.'],
-  tut_slide_touch: ['Kirişin altından geçmek için KAY\'a dokun ya da aşağı kaydır.', 'Tap SLIDE or swipe down to slide under the beam.'],
+  tut_slide_touch: ['Kirişin altından geçmek için kayma düğmesine dokun ya da aşağı kaydır.', 'Tap the slide button or swipe down to slide under the beam.'],
   tut_slide_keys: ['Kirişin altından geçmek için ↓ / S ile kay.', 'Slide under the beam with ↓ / S.'],
   tut_vault_touch: ['Alçak duvarın hemen önünde zıpla: elini koyup üstünden aşarsın.', 'Jump right before the low wall to vault it.'],
   tut_vault_keys: ['Alçak duvarın hemen önünde zıpla: elini koyup üstünden aşarsın.', 'Jump right before the low wall to vault it.'],

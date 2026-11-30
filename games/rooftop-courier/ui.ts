@@ -1,12 +1,13 @@
 // Rooftop Courier: the touch pad and the HUD pieces of the Play scene.
 //   - TouchPad: the left thumb drags a floating stick to steer; on the right a JUMP button (held
-//     for a longer jump) and a SLIDE button, and swipes anywhere else on the right half: a tap or
-//     a swipe up jumps (held while the finger stays down), a swipe down slides or rolls.
+//     for a longer jump) and a SLIDE button in the house style (core TouchFace: a symbol, no word),
+//     and swipes anywhere else on the right half: a tap or a swipe up jumps (held while the finger
+//     stays down), a swipe down slides or rolls.
 //   - FlowMeter, the active power-ups (PowerBar: one small chip each, a ring running down round
 //     its icon), the rubber stamp of a delivery, banners, words, the tutorial card and the
 //     first-time power-up hint. Every always-visible readout sits in a core hudChip.
 import Phaser from 'phaser';
-import { txt, hudChip, HudChip, HUD_CHIP_H, HUD_GAP, labelAt, labelTexture, labelWidth, placeLabel, fitWidth } from '@core';
+import { txt, TouchFace, hudChip, HudChip, HUD_CHIP_H, HUD_GAP, labelAt, labelTexture, labelWidth, placeLabel, fitWidth } from '@core';
 import { bannerStyle, subStyle, popStyle, S_STAMP, S_STAMP_SUB, S_CARD_HEAD, S_SKIP } from './labels';
 import { clamp } from './defs';
 
@@ -22,15 +23,17 @@ export class TouchPad {
   private swipe: { id: number; x: number; y: number; t: number; fired: boolean; slid: boolean } | null = null;
   private base: Phaser.GameObjects.Arc;
   private knob: Phaser.GameObjects.Arc;
-  private jumpBtn: Phaser.GameObjects.Container;
-  private slideBtn: Phaser.GameObjects.Container;
+  private jumpBtn: TouchFace;
+  private slideBtn: TouchFace;
+  private jumpBtnId = -1;
+  private slideBtnId = -1;
   private trail: Phaser.GameObjects.Graphics;
   private trailPts: { x: number; y: number; t: number }[] = [];
   /** The buttons, placed from the bottom-right corner: JUMP in the corner, SLIDE above it. */
   readonly JUMP: { x: number; y: number; r: number };
   readonly SLIDE: { x: number; y: number; r: number };
 
-  constructor(private scene: Phaser.Scene, labels: { jump: string; slide: string }) {
+  constructor(private scene: Phaser.Scene) {
     const s = scene;
     const { width: W, height: H } = s.scale;
     const land = W > H;
@@ -41,27 +44,12 @@ export class TouchPad {
     this.base = s.add.circle(0, 0, 84, 0xffffff, 0.1).setStrokeStyle(4, 0xffffff, 0.35).setScrollFactor(0).setDepth(D).setVisible(false);
     this.knob = s.add.circle(0, 0, 40, 0xffffff, 0.38).setScrollFactor(0).setDepth(D).setVisible(false);
     this.trail = s.add.graphics().setScrollFactor(0).setDepth(D);
-    this.jumpBtn = this.button(this.JUMP, 0xff8a3d, labels.jump, 30, 'up');
-    this.slideBtn = this.button(this.SLIDE, 0x3ec1ff, labels.slide, 21, 'down');
+    this.jumpBtn = new TouchFace(s, this.JUMP.x, this.JUMP.y, { icon: 'jump', radius: this.JUMP.r, depth: D });
+    this.slideBtn = new TouchFace(s, this.SLIDE.x, this.SLIDE.y, { icon: 'slide', radius: this.SLIDE.r, depth: D });
     s.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.press(p));
     s.input.on('pointermove', (p: Phaser.Input.Pointer) => this.move(p));
     s.input.on('pointerup', (p: Phaser.Input.Pointer) => this.up(p));
     s.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.up(p));
-  }
-
-  private button(b: { x: number; y: number; r: number }, color: number, label: string, size: number, arrow: 'up' | 'down'): Phaser.GameObjects.Container {
-    const s = this.scene, r = b.r;
-    const g = s.add.graphics();
-    g.fillStyle(0x000000, 0.25).fillCircle(0, 6, r);
-    g.fillStyle(color, 0.42).fillCircle(0, 0, r);
-    g.lineStyle(5, 0xffffff, 0.75).strokeCircle(0, 0, r - 2);
-    g.fillStyle(0xffffff, 0.16).fillEllipse(0, -r * 0.45, r * 1.3, r * 0.6);
-    // an arrow: up over the label (jump), down under it (slide)
-    const up = arrow === 'up';
-    const ay = up ? -r * 0.42 : r * 0.42, h = r * 0.16, w = r * 0.22;
-    g.fillStyle(0xffffff, 0.9).fillTriangle(-w, ay + (up ? h : -h), w, ay + (up ? h : -h), 0, ay + (up ? -h : h));
-    const l = txt(s, 0, up ? r * 0.1 : -r * 0.08, label, { title: true, size, color: '#ffffff', strokeThickness: 5 });
-    return s.add.container(b.x, b.y, [g, l]).setScrollFactor(0).setDepth(UI_DEPTH + 100);
   }
 
   private hit(p: Phaser.Input.Pointer, b: { x: number; y: number; r: number }, extra = 14): boolean {
@@ -71,8 +59,8 @@ export class TouchPad {
   private press(p: Phaser.Input.Pointer): void {
     const { width } = this.scene.scale;
     if (p.x > width - PAUSE_ZONE && p.y < PAUSE_ZONE) return;
-    if (this.hit(p, this.JUMP)) { this.jumpIds.add(p.id); this.jumpBtn.setScale(0.93); return; }
-    if (this.hit(p, this.SLIDE, 10)) { this.downT = 0.12; this.scene.tweens.add({ targets: this.slideBtn, scale: { from: 0.86, to: 1 }, duration: 160 }); return; }
+    if (this.hit(p, this.JUMP)) { this.jumpIds.add(p.id); this.jumpBtnId = p.id; this.jumpBtn.setHeld(true); return; }
+    if (this.hit(p, this.SLIDE, 10)) { this.downT = 0.12; this.slideBtnId = p.id; this.slideBtn.setHeld(true); return; }
     if (p.x < width * 0.5) {
       if (this.stick.id >= 0) return;
       this.stick = { id: p.id, ox: p.x, x: p.x, y: p.y };
@@ -103,7 +91,9 @@ export class TouchPad {
   }
 
   private up(p: Phaser.Input.Pointer): void {
-    if (this.jumpIds.has(p.id)) { this.jumpIds.delete(p.id); this.jumpBtn.setScale(1); }
+    this.jumpIds.delete(p.id);
+    if (p.id === this.jumpBtnId) { this.jumpBtnId = -1; this.jumpBtn.setHeld(false); }
+    if (p.id === this.slideBtnId) { this.slideBtnId = -1; this.slideBtn.setHeld(false); }
     if (p.id === this.stick.id) {
       this.stick.id = -1;
       this.base.setVisible(false); this.knob.setVisible(false);
