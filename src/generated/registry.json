@@ -1,5 +1,5 @@
 {
-  "count": 109,
+  "count": 110,
   "games": [
     {
       "id": "air-hockey",
@@ -338,6 +338,62 @@
       },
       "engine": "phaser",
       "thumb": "thumbs/bomb-maze.png"
+    },
+    {
+      "id": "bosphorus-tour",
+      "engine": "unity",
+      "title": {
+        "tr": "İstanbul Vapuru",
+        "en": "Bosphorus Tour"
+      },
+      "description": {
+        "tr": "İstanbul'da 3B bir şehir vapuru oyunu! Turuncu şeritli, turuncu bacalı, kıçında Türk bayrağı dalgalanan klasik beyaz vapurun kaptanı ol ve gerçek Marmara hatlarında sefer yap: Kadıköy, Bostancı ve Adalar; Kınalıada, Burgazada, Heybeliada ve Büyükada. Bir vardiya, sabah 07:30 seferinden şehir ışıkları altındaki gece seferine kadar altı seferdir. Yolcular iskelede gidecekleri iskelenin renginde bekler: parlayan halkada yavaşla, vapur kendiliğinden yanaşsın, yolcular insin ve binsin, sonra tarifeye yetiş. Sürat teknelerinden, balıkçı teknelerinden, öteki vapurlardan ve yük gemisinden sakın; çay, simit ve can simidi yardım eder. Kolay ya da Normal.",
+        "en": "A 3D Istanbul city-ferry game! Captain a classic white city ferry with an orange stripe, an orange funnel and the Turkish flag at the stern on the real Marmara lines: Kadıköy, Bostancı and the islands, Kınalıada, Burgazada, Heybeliada and Büyükada. One shift is six trips, from the 07:30 morning run to the night crossing under the city lights. Passengers wait on the piers in the colour of their stop: slow down in the glowing ring, the ferry berths by itself, they walk off and on, then keep to the timetable. Dodge motorboats, fishing boats, other ferries and a cargo ship; tea, simit and lifebuoys help. Easy or Normal."
+      },
+      "howTo": {
+        "tr": "Klavye: W/↑ gaz, S/↓ fren ve geri, A/D ya da ←/→ dümen, Boşluk düdük, Shift tam yol, Esc/P duraklat; yanaşmak için iskelenin yanındaki parlayan halkada yavaşla. Dokunmatik: sol altta ◀ ▶ dümen okları, sağ altta gaz, fren, tam yol ve düdük düğmeleri.",
+        "en": "Keyboard: W/↑ throttle, S/↓ brake and reverse, A/D or ←/→ steer, Space horn, Shift full ahead, Esc/P pause; slow down inside the glowing ring beside the pier to dock. Touch: ◀ ▶ steering arrows bottom-left; throttle, brake, full ahead and horn buttons bottom-right."
+      },
+      "genres": [
+        "action",
+        "casual",
+        "arcade"
+      ],
+      "orientation": "adaptive",
+      "controls": [
+        "touch",
+        "keyboard",
+        "gamepad"
+      ],
+      "version": "1.0.4",
+      "credits": [
+        "Game by Ayvago; made with Unity (WebGL) and the Ayvago Unity SDK",
+        "Ferry 3D model: supplied by the owner (made with Tripo)",
+        "Buildings: Ultimate Textured Building Pack by Quaternius (CC0 1.0), quaternius.com",
+        "Trees: Textured Stylized Trees by Quaternius (CC0 1.0), quaternius.com",
+        "Gull 3D model: supplied by the owner (made with Tripo); rigged and animated for the game",
+        "Gull cries: recordings supplied by the owner (seagull_01, seagull_02), cut into three calls for the game",
+        "Small boats (motorboats, fishing boat, rowboats, kayaks, jet ski): Boats LowPoly by Alstra Infinite (Unity Asset Store), supplied by the owner",
+        "Sea, piers, buoys, islands, landmarks, the other city ferries, the cargo ships, sky, the ferry horn, the other sounds and the music: generated procedurally in code",
+        "Fonts: Fredoka and Nunito (SIL OFL 1.1), from the Ayvago Unity SDK"
+      ],
+      "platform": {
+        "addedAt": "2026-11-30",
+        "scoring": {
+          "metric": "points",
+          "order": "desc",
+          "format": "number",
+          "label": {
+            "en": "Score",
+            "tr": "Puan"
+          },
+          "accumulate": false,
+          "minDurationMs": 3000,
+          "maxPerSecond": 300,
+          "maxScore": 60000
+        }
+      },
+      "thumb": "thumbs/bosphorus-tour.png"
     },
     {
       "id": "brick-breaker",
@@ -3101,7 +3157,7 @@
         "keyboard",
         "mouse"
       ],
-      "version": "1.1.5",
+      "version": "1.1.6",
       "credits": [
         "3D models: Kenney Space Kit (CC0) — kenney.nl",
         "Planets: Kenney Planets (CC0) — kenney.nl",
