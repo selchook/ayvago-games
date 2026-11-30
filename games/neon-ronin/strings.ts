@@ -3,8 +3,6 @@ import type { Strings } from '@core';
 
 export const STRINGS: Strings = {
   en: {
-    // touch buttons
-    btnJump: 'JUMP', btnAttack: 'SLASH', btnShoot: 'SHOOT', btnRoll: 'ROLL',
     // the desktop key help (main.ts keyHelp)
     kh_run: 'Run', kh_jump: 'Jump', kh_slash: 'Slash', kh_shoot: 'Shoot', kh_roll: 'Roll',
     // districts and levels
@@ -133,7 +131,6 @@ export const STRINGS: Strings = {
     tipImplant_k: 'Implant earned! Pick it after the level, or now from the pause (P)', tipImplant_t: 'Implant earned! Pick it after the level, or from the pause',
   },
   tr: {
-    btnJump: 'ZIPLA', btnAttack: 'KES', btnShoot: 'ATEŞ', btnRoll: 'YUVARLAN',
     kh_run: 'Koş', kh_jump: 'Zıpla', kh_slash: 'Kes', kh_shoot: 'Ateş et', kh_roll: 'Yuvarlan',
     d0: 'NEON RIHTIM', d1: 'DEVRE ÇARŞISI', d2: 'DUMAN BACALARI', d3: 'ZİRVE KULESİ',
     'lv_1-1': 'İlk Işık', 'lv_1-2': 'Yağmur Koşucusu', 'lv_1-3': 'Pano Tepeleri', 'lv_1-4': 'MK-1 Gardiyan',
