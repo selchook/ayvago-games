@@ -40,6 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { runsOf } from './orient-runs.mjs';
 import { FIXTURE_SLUG, isUnity, servable, minDurationOf } from './game-list.mjs';
 import { useUnityFixture } from './unity-fixture.mjs';
+import { testPort } from './test-port.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -54,7 +55,7 @@ if (fixture) useUnityFixture();
 const slugs = (fixture ? [...only, FIXTURE_SLUG] : only.length ? only : readdirSync(join(root, 'games')))
   .filter((s) => servable(root, s, dev));
 
-const GAME_PORT = Number(process.env.AYVAGO_TEST_PORT) || 4900 + Math.floor(Math.random() * 90);
+const GAME_PORT = testPort(4900, 90);
 const HOST_PORT = 3000;   // http://localhost:3000 is an allowed platform origin in the adapter
 const GAME_ORIGIN = `http://localhost:${GAME_PORT}`;
 
