@@ -269,14 +269,17 @@ const CARD = {
   // Star Squadron's card shows the card bar open over a live 3D fight: the autopilot flies the
   // first sector with a few cards for a while (sped up for software rendering), then a card offer
   // with a rare, an epic and the synergy they make opens in the bar while the fight runs on.
+  // Star Squadron (adaptive): the portrait run opens a card draft over the fight; the landscape
+  // card's logo would cover the bar's left card there, so that run shows the fight itself.
   'star-squadron': {
     stage: `async () => {
-      const p = window.__ayvago.game.scene.getScene('Play');
+      const g = window.__ayvago.game, p = g.scene.getScene('Play');
+      const land = g.scale.width > g.scale.height;
       p.testSpeed = 3;
       p.testAuto(true);
       p.testCards(['spread', 'drone', 'drone', 'homing']);
-      await new Promise((r) => setTimeout(r, 9000));
-      p.testDraft(['homing', 'chain', 'stormMissiles']);
+      await new Promise((r) => setTimeout(r, land ? 12000 : 9000));
+      if (!land) p.testDraft(['homing', 'chain', 'stormMissiles']);
       await new Promise((r) => setTimeout(r, 3500));
     }`,
     pick: 2,
@@ -307,7 +310,7 @@ const CARD = {
     }`,
     pick: 4,
   },
-  // Zombie Grove's card shows the survivor at dusk amid a big horde with weapon effects: the
+  // Zombie Grove (adaptive) card shows the survivor at dusk amid a big horde with weapon effects: the
   // autopilot fights on with evolved weapons (blade spin, warding shields, fires, arrows, the
   // tower shield, the robot) while two hundred zombies and a few sword-carrying Hulks close in,
   // two power-ups glowing on the ground; hints off, nothing hurts the hero (sim.god).
@@ -320,7 +323,9 @@ const CARD = {
       p.sim.player.hp = p.sim.player.maxHp;
       p.sim.god = true;
       p.sim.player.x = 3; p.sim.player.z = 12; p.testSnap();
-      p.testHorde(210);
+      // (landscape sees a wider stretch of the grove: a smaller horde fills it as densely)
+      const g = window.__ayvago.game;
+      p.testHorde(g.scale.width > g.scale.height ? 150 : 210);
       p.testHorde(6, ['tank']);
       p.testPower('rage', -5, -6);
       p.testPower('freeze', 6, -3);
