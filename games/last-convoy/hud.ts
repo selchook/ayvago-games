@@ -1,11 +1,11 @@
 // Last Convoy: the play HUD's pieces. The round action buttons of the right thumb (ATTACK in the
-// corner, DODGE, ABILITY, SWAP, DOG round it, USE popping up with what it would do), each a bolted
-// steel face with an icon, a ring for a cooldown or the heavy charge, its word and, on desktops, its
-// key; and every label the play scene shows (banners, toasts, combo names, hints), painted ahead in
-// Boot under the Ayvago intro.
+// corner, DODGE, ABILITY, SWAP, DOG round it, USE popping up near something to use), each a house
+// touch face with a symbol (no word), a ring for a cooldown or the heavy charge and, on desktops, its
+// key; the word of what USE would do floats over the thing itself (S_PROMPT); and every label the
+// play scene shows (banners, toasts, combo names, hints), painted ahead in Boot under the Ayvago intro.
 import Phaser from 'phaser';
-import { t, labelTexture, labelAt, fitWidth, bakeFmt, glyphAtlas, NUMERIC_GLYPHS, type LabelStyle } from '@core';
-import { makeArt, btnKey, iconKey } from './art';
+import { t, labelTexture, labelAt, bakeFmt, glyphAtlas, NUMERIC_GLYPHS, TouchFace, type LabelStyle, type TouchIcon } from '@core';
+import { makeArt, iconHd } from './art';
 import { MISSIONS } from './defs';
 
 const INK = '#14100c';
@@ -20,6 +20,7 @@ export const S_CRIT: LabelStyle = { size: 28, color: '#ffd84a', stroke: INK, str
 export const S_HURT: LabelStyle = { size: 26, color: '#ff6a5a', stroke: INK, strokeWidth: 5 };
 export const S_FIN: LabelStyle = { size: 22, color: '#ffe8b0', stroke: INK, strokeWidth: 4 };
 export const S_DIST: LabelStyle = { size: 18, color: '#ffffff', stroke: INK, strokeWidth: 4 };
+export const S_PROMPT: LabelStyle = { size: 26, color: '#9affc0', stroke: INK, strokeWidth: 5 };
 export const S_SMALL: LabelStyle = { size: 18, color: '#ffffff', stroke: INK, strokeWidth: 4 };
 export const DIST_GLYPHS = NUMERIC_GLYPHS + 'm';
 
@@ -30,7 +31,8 @@ const TOASTS = ['night', 'gunNoise', 'armor', 'locked2', 'freed', 'safe', 'help'
   'drive_tut', 'drive_tutKey', 'hint_fa', 'hint_fb', 'hint_fc'];
 const BANNERS = ['horde', 'bossIn', 'armorBreak', 'driveGo', 'driveSign', 'crash', 'nitroGo'];
 const FINISHERS = ['whirl', 'cleave', 'lunge', 'doubleTap', 'burst', 'slug', 'headshot', 'piercer', 'spray', 'buckshot', 'rail', 'rollShot', 'pointBlank'];
-export const BUTTON_WORDS = ['attack', 'dodge', 'abilityBtn', 'swap', 'reload', 'dogBtn', 'use', 'use_free', 'use_open', 'use_start', 'use_board', 'use_revive', 'skip'];
+/** What USE would do, shown over the thing in the world. */
+export const USE_WORDS = ['use_free', 'use_open', 'use_start', 'use_board', 'use_revive'];
 
 /** Paints the play scene's words ahead (Boot, under the intro). */
 export function prebakePlay(scene: Phaser.Scene): void {
@@ -40,7 +42,8 @@ export function prebakePlay(scene: Phaser.Scene): void {
   for (const m of MISSIONS) labelTexture(scene, t('m_' + m.n), S_BANNER);
   for (const k of ['loseHero', 'loseSurv', 'loseTruck', 'loseDrive']) labelTexture(scene, t(k), S_RED);
   for (const k of FINISHERS) labelTexture(scene, t('cmb_' + k), S_FIN);
-  for (const k of BUTTON_WORDS) labelTexture(scene, t(k), S_BTN);
+  for (const k of USE_WORDS) labelTexture(scene, t(k), S_PROMPT);
+  labelTexture(scene, t('skip'), S_BTN);
   for (const k of [t('keySpace'), 'Shift', 'Q', 'E', 'F', 'R', 'C', 'K', 'J', 'Tab']) labelTexture(scene, k, S_KEY);
   for (const k of ['it_fuel', 'it_part', 'it_key', 'it_battery']) labelTexture(scene, t(k), S_TOAST);
   bakeFmt(scene, 'itemN', ['item', 'n', 'm'], S_TOAST);
@@ -54,13 +57,19 @@ export function prebakePlay(scene: Phaser.Scene): void {
   glyphAtlas(scene, S_DIST, DIST_GLYPHS);
 }
 
-/** A round action button: a steel face, an icon, a ring for its cooldown or charge, its word, its key. */
+/** What a button's face shows: a house icon, or the game's own art (a weapon, the hero's ability). */
+export type ButtonFace = { icon: TouchIcon } | { art: string };
+
+/**
+ * A round action button in the house style (TouchFace: a symbol on a solid disc with a white ring,
+ * 70% opaque at rest, solid while held, dimmed while it cannot be used, no word), with a ring
+ * round it for a cooldown or the heavy charge and, on desktops, its key.
+ */
 export class ActionButton {
   readonly root: Phaser.GameObjects.Container;
   private ring: Phaser.GameObjects.Graphics;
-  private face: Phaser.GameObjects.Image;
-  readonly icon: Phaser.GameObjects.Image;
-  private lab: Phaser.GameObjects.Image;
+  private face: TouchFace;
+  private shows = '';
   presses = 0;
   private holdId = -1;
   private pop = 0;
@@ -68,15 +77,16 @@ export class ActionButton {
   private zone: Phaser.GameObjects.Zone;
   down = false;
   shown = true;
+  /** The tutorial points at this button (a pulsing ring). */
+  hint = false;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, readonly kind: string, icon: string, label: string, keyHint: string, private color: number) {
+  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, readonly kind: string, face: ButtonFace, keyHint: string, color?: number) {
     this.root = scene.add.container(x, y).setScrollFactor(0).setDepth(9050);
-    this.face = scene.add.image(0, 0, btnKey(kind)).setDisplaySize(r * 2.2, r * 2.2);
-    this.icon = scene.add.image(0, -r * 0.14, iconKey(icon)).setDisplaySize(r * 0.95, r * 0.95);
+    this.face = new TouchFace(scene, 0, 0, { ...('icon' in face ? { icon: face.icon } : {}), color, radius: r });
     this.ring = scene.add.graphics();
-    this.lab = fitWidth(labelAt(scene, 0, r * 0.58, label, S_BTN), r * 1.7);
-    this.root.add([this.face, this.ring, this.icon, this.lab]);
-    if (keyHint) this.root.add(labelAt(scene, 0, r + 14, keyHint, S_KEY));
+    this.root.add([this.face.root, this.ring]);
+    this.show(face);
+    if (keyHint) this.root.add(labelAt(scene, 0, r + 20, keyHint, S_KEY));
     const R = r * 1.15;
     this.zone = scene.add.zone(x, y, R * 2, R * 2).setScrollFactor(0).setDepth(9060)
       .setInteractive(new Phaser.Geom.Circle(R, R, R), Phaser.Geom.Circle.Contains);
@@ -98,11 +108,14 @@ export class ActionButton {
   take(): boolean { const n = this.presses > 0; this.presses = 0; return n; }
   kick(): void { this.pop = 0.16; }
 
-  setLabel(s: string): void {
-    const tex = labelTexture(this.scene, s, S_BTN);
-    if (this.lab.texture.key !== tex) { this.lab.setTexture(tex); this.lab.setScale(1); fitWidth(this.lab, this.r * 1.7); }
+  /** Shows a house icon (taking its colour) or a painted icon of the game's. */
+  show(face: ButtonFace): void {
+    const id = 'icon' in face ? 'i:' + face.icon : 'a:' + face.art;
+    if (id === this.shows) return;
+    this.shows = id;
+    if ('icon' in face) this.face.setIcon(face.icon);
+    else this.face.setTexture(iconHd(this.scene, face.art));
   }
-  setIcon(name: string): void { const k = iconKey(name); if (this.icon.texture.key !== k) this.icon.setTexture(k).setDisplaySize(this.r * 0.95, this.r * 0.95); }
 
   setVisible(on: boolean): void {
     this.shown = on;
@@ -110,21 +123,21 @@ export class ActionButton {
     if (on) this.zone.setInteractive(); else { this.zone.disableInteractive(); this.holdId = -1; this.presses = 0; }
   }
 
-  /** `k` 0..1 filled; ready lights it; `charge` 0..1 the heavy finisher's ring. */
+  /** `k` 0..1 filled (a cooldown); ready lights it, else it is dimmed; `charge` 0..1 the heavy finisher's ring. */
   draw(k: number, ready: boolean, time: number, dt: number, charge = 0): void {
     this.pop = Math.max(0, this.pop - dt);
     const g = this.ring.clear();
-    const R = this.r * 1.03;
-    g.lineStyle(7, 0x0a0806, 0.6).strokeCircle(0, 0, R);
-    if (k > 0 && k < 1) g.lineStyle(7, 0x8a8478, 1).beginPath().arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)).strokePath();
-    else if (ready) g.lineStyle(5, this.color, 0.9).strokeCircle(0, 0, R);
-    if (charge > 0) g.lineStyle(9, charge >= 1 ? 0xffe07a : 0xff8a2a, 1).beginPath().arc(0, 0, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, charge)).strokePath();
-    if (this.kind === 'attack' && this.down) g.fillStyle(this.color, 0.2).fillCircle(0, 0, R - 4);
-    if (ready && (this.kind === 'ability' || this.kind === 'use')) g.lineStyle(4, 0xffffff, 0.35 + Math.sin(time * 8) * 0.3).strokeCircle(0, 0, R + 7);
-    this.face.setTexture(btnKey(ready ? this.kind : 'off'));
-    this.icon.setAlpha(ready ? 1 : 0.45);
-    const s = (this.kind === 'attack' && this.down ? 0.94 : 1) + this.pop * 0.6;
-    this.root.setScale(s);
+    const R = this.r + 6;
+    if (k > 0 && k < 1) {
+      g.lineStyle(7, 0x0a0806, 0.55).strokeCircle(0, 0, R);
+      g.lineStyle(6, 0xffffff, 0.95).beginPath().arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)).strokePath();
+    }
+    if (charge > 0) g.lineStyle(9, charge >= 1 ? 0xffe07a : 0xff8a2a, 1).beginPath().arc(0, 0, R + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, charge)).strokePath();
+    if (ready && (this.kind === 'ability' || this.kind === 'use')) g.lineStyle(4, 0xffffff, 0.35 + Math.sin(time * 8) * 0.3).strokeCircle(0, 0, R + 6);
+    if (this.hint) g.lineStyle(5, 0xffe07a, 0.55 + Math.sin(time * 9) * 0.45).strokeCircle(0, 0, R + 12 + Math.sin(time * 9) * 3);
+    this.face.setAvailable(ready);
+    this.face.setHeld(this.held || (this.kind === 'attack' && this.down));
+    this.root.setScale(1 + this.pop * 0.6);
     if (ready && !this.lastReady && this.kind === 'ability') this.scene.tweens.add({ targets: this.root, scale: 1.18, duration: 120, yoyo: true });
     this.lastReady = ready;
   }

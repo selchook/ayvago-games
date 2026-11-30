@@ -16,7 +16,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, CarSteering, t, isEasy, isLandscape, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, labelAt, labelTexture, fitWidth,
-  FmtLine, GlyphText, isModalOpen, upper, playerCharacter, showKeyHelp, type HudChip, type LabelStyle, type KeyHelpHint,
+  FmtLine, GlyphText, isModalOpen, upper, playerCharacter, showKeyHelp, TOUCH_COLORS, type HudChip, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import { THREE, type World3D } from '@core/three';
 import { View } from './view';
@@ -32,7 +32,7 @@ import { HALF } from './town';
 import {
   SquadScreen, MapScreen, BriefScreen, DraftScreen, SummaryScreen, GarageScreen, CardsScreen, CombosScreen, pauseSides, freedIn, type Panel, type ScreenHost,
 } from './screens';
-import { ActionButton, S_BANNER, S_BIG, S_RED, S_TOAST, S_DMG, S_CRIT, S_HURT, S_FIN, S_DIST, S_BTN, S_KEY, DIST_GLYPHS } from './hud';
+import { ActionButton, S_PROMPT, S_BANNER, S_BIG, S_RED, S_TOAST, S_DMG, S_CRIT, S_HURT, S_FIN, S_DIST, S_BTN, S_KEY, DIST_GLYPHS } from './hud';
 import { renderIconSheet, ICON_SHEET, iconFrame } from './icons';
 
 type Phase = 'squad' | 'map' | 'brief' | 'play' | 'drive' | 'summary' | 'draft' | 'garage' | 'cards' | 'combos' | 'end';
@@ -41,7 +41,6 @@ type Phase = 'squad' | 'map' | 'brief' | 'play' | 'drive' | 'summary' | 'draft' 
 const KEYS_BOTTOM = 96;
 /** How long the first-time keys stay (ms of play). */
 const KEYS_MS = 10000;
-const COL = { attack: 0xe8453a, dodge: 0x3ac8e8, ability: 0xf2b21a, swap: 0x9aa0a8, dog: 0xc89a5a, use: 0x5ad86a };
 const ITEM_ICON: Record<string, string> = { fuel: 'fuel', part: 'part', key: 'key', battery: 'battery' };
 
 /** Controls has no switch for its stick: while the car steering owns the left thumb, its drawing is hidden. */
@@ -92,6 +91,8 @@ export class PlayScene extends ArcadeScene {
   private vignette!: Phaser.GameObjects.Image;
   private arrows: { img: Phaser.GameObjects.Image; dist: GlyphText }[] = [];
   private markers: Phaser.GameObjects.Image[] = [];
+  /** What USE would do ("OPEN", "FREE" ...), over the thing itself: the USE button shows only its symbol. */
+  private usePrompt!: Phaser.GameObjects.Image;
   private btn: Record<'attack' | 'dodge' | 'ability' | 'swap' | 'dog' | 'use', ActionButton> = {} as never;
   private padBox = { left: 0, top: 0 };
   /** A landscape frame (the game's orientation, decided at boot: landscape on desktops and tablets, portrait on phones). */
@@ -177,9 +178,9 @@ export class PlayScene extends ArcadeScene {
     this.steering = new CarSteering(this, {
       touch: this.touch,
       buttons: [
-        { id: 'gas', shape: 'pedal', x: 1180 + ox, y: 560 + oy, w: 150, h: 230, color: 0x2fae5a, label: t('gas'), hit: { right: Infinity, bottom: Infinity } },
-        { id: 'brake', shape: 'pedal', x: 1012 + ox, y: 600 + oy, w: 130, h: 160, color: 0xc8382a, label: t('brake') },
-        { id: 'nitro', shape: 'round', x: 1050 + ox, y: 418 + oy, r: 62, color: 0x3aa8ff, icon: 'bolt', count: true, holds: 'gas', label: t('nitro'), labelY: -84, labelSize: 18 },
+        { id: 'gas', shape: 'pedal', x: 1180 + ox, y: 560 + oy, w: 150, h: 230, color: TOUCH_COLORS.gas, icon: 'gas', hit: { right: Infinity, bottom: Infinity } },
+        { id: 'brake', shape: 'pedal', x: 1012 + ox, y: 600 + oy, w: 130, h: 160, color: TOUCH_COLORS.brake, icon: 'brake' },
+        { id: 'nitro', shape: 'round', x: 1050 + ox, y: 418 + oy, r: 62, color: TOUCH_COLORS.boost, icon: 'boost', count: true, holds: 'gas' },
       ],
       steer: this.land ? { x: 200, y: 600 } : { x: 176, y: this.scale.height - 120 },
     });
@@ -255,6 +256,7 @@ export class PlayScene extends ArcadeScene {
     this.roadBar = this.bar(200);
     this.roadChip = hudChip(this, this.scale.width / 2, P ? y3 : y, { align: 'center', icon: ICON_SHEET, iconFrame: iconFrame('town-sign'), iconSize: 38, text: '', items: [this.roadBar] });
     this.holdRing = this.add.graphics().setDepth(8900);
+    this.usePrompt = labelAt(this, 0, 0, t('use_open'), S_PROMPT).setDepth(8950).setScrollFactor(0).setVisible(false);
     this.vignette = this.add.image(0, 0, 'lc-vignette').setOrigin(0).setDisplaySize(this.scale.width, this.scale.height).setDepth(8800).setScrollFactor(0).setAlpha(0);
     for (const k of ['obj', 'obj', 'surv', 'horde']) {
       const img = this.add.image(0, 0, arrowKey(k)).setDepth(9000).setScrollFactor(0).setVisible(false).setDisplaySize(46, 46);
@@ -273,12 +275,12 @@ export class PlayScene extends ArcadeScene {
     const sp = touch ? k : k * 1.16;
     const at = (deg: number, d: number): [number, number] => [cx + Math.cos(deg * Math.PI / 180) * d * sp, cy - Math.sin(deg * Math.PI / 180) * d * sp];
     const key = (s: string) => (touch ? '' : s);
-    this.btn.attack = new ActionButton(this, cx, cy, 78 * k, 'attack', 'crosshair', t('attack'), key(t('keySpace')), COL.attack);
-    this.btn.dodge = new ActionButton(this, ...at(180, 172), 54 * k, 'dodge', 'dodge', t('dodge'), key('Shift'), COL.dodge);
-    this.btn.ability = new ActionButton(this, ...at(136, 182), 54 * k, 'ability', 'a-heal', t('abilityBtn'), key('C'), COL.ability);
-    this.btn.swap = new ActionButton(this, ...at(92, 172), 50 * k, 'swap', 'swap', t('swap'), key('Q'), COL.swap);
-    this.btn.dog = new ActionButton(this, ...at(160, 300), 46 * k, 'dog', 'paw', t('dogBtn'), key('F'), COL.dog);
-    this.btn.use = new ActionButton(this, ...at(118, 300), 52 * k, 'use', 'hand', t('use'), key('E'), COL.use);
+    this.btn.attack = new ActionButton(this, cx, cy, 78 * k, 'attack', { art: 'crosshair' }, key(t('keySpace')), TOUCH_COLORS.attack);
+    this.btn.dodge = new ActionButton(this, ...at(180, 172), 54 * k, 'dodge', { icon: 'dodge' }, key('Shift'));
+    this.btn.ability = new ActionButton(this, ...at(136, 182), 54 * k, 'ability', { art: 'a-heal' }, key('C'), TOUCH_COLORS.special);
+    this.btn.swap = new ActionButton(this, ...at(92, 172), 50 * k, 'swap', { icon: 'swap' }, key('Q'));
+    this.btn.dog = new ActionButton(this, ...at(160, 300), 46 * k, 'dog', { icon: 'ally' }, key('F'));
+    this.btn.use = new ActionButton(this, ...at(118, 300), 52 * k, 'use', { icon: 'use' }, key('E'));
     const bs = Object.values(this.btn);
     this.padBox = { left: Math.min(...bs.map((b) => b.x - b.r * 1.15)), top: Math.min(...bs.map((b) => b.y - b.r * 1.15)) };
   }
@@ -297,7 +299,7 @@ export class PlayScene extends ArcadeScene {
     this.hud.rightChip.setVisible(false);
     this.bossChip.setVisible(false);
     for (const b of Object.values(this.btn)) b.setVisible(foot && b.kind !== 'use');
-    if (!foot) { for (const a of this.arrows) { a.img.setVisible(false); a.dist.setVisible(false); } this.holdRing.clear(); for (const m of this.markers) m.setVisible(false); }
+    if (!foot) { for (const a of this.arrows) { a.img.setVisible(false); a.dist.setVisible(false); } this.holdRing.clear(); this.usePrompt.setVisible(false); for (const m of this.markers) m.setVisible(false); }
     if (this.sim?.run.kind === 'stand') this.hordeChip.setVisible(false);
     stickShown(this.controls, !drive);
     this.vignette.setAlpha(0);
@@ -373,19 +375,18 @@ export class PlayScene extends ArcadeScene {
     const ab = this.btn;
     const charge = h.step === 'pre3' ? Math.min(1, h.chargeT / (0.35 * s.m.charge)) : 0;
     ab.attack.down = h.step !== 'none' || h.firedT < 0.15;
-    ab.attack.setIcon(h.weapon === 'gun' ? 'crosshair' : 'blade');
+    ab.attack.show({ art: h.weapon === 'gun' ? 'crosshair' : 'blade' });
     ab.attack.draw(1, h.alive, time, dt, charge);
     ab.dodge.draw(h.dodgeCd > 0 ? 1 - h.dodgeCd / 0.75 : 1, h.dodgeCd <= 0, time, dt);
-    ab.ability.setIcon('a-' + H.ability);
+    ab.ability.show({ art: 'a-' + H.ability });
     ab.ability.draw(h.abilityCd > 0 ? 1 - h.abilityCd / (H.cd * s.m.abilityCd) : 1, h.abilityCd <= 0, time, dt);
-    ab.swap.setIcon(h.weapon === 'gun' && h.mag < GUN[H.gun].mag * 0.25 && h.reserve > 0 ? 'reload' : 'swap');
-    ab.swap.setLabel(h.weapon === 'gun' && h.mag === 0 && h.reserve > 0 ? t('reload') : t('swap'));
+    // (an empty gun's button reloads: the recover icon from a quarter of a magazine down)
+    ab.swap.show({ icon: h.weapon === 'gun' && h.mag < GUN[H.gun].mag * 0.25 && h.reserve > 0 ? 'recover' : 'swap' });
     ab.swap.draw(1, h.swapT <= 0, time, dt);
     ab.dog.draw(s.dog.cmdCd > 0 ? 1 - s.dog.cmdCd : 1, s.dog.state !== 'down', time, dt);
     const ctx = s.context();
     if (ctx) {
       if (!ab.use.shown) { ab.use.setVisible(true); ab.use.root.setScale(0.3); this.tweens.add({ targets: ab.use.root, scale: 1, duration: 180, ease: 'Back.easeOut' }); }
-      ab.use.setLabel(t('use_' + ctx.kind));
       ab.use.draw(ctx.need > 0 && h.useT > 0 ? h.useT / ctx.need : 1, true, time, dt);
     } else if (ab.use.shown) ab.use.setVisible(false);
   }
@@ -432,6 +433,10 @@ export class PlayScene extends ArcadeScene {
     };
     const ctx = s.context();
     if (ctx && ctx.need > 0 && h.useT > 0) ring(ctx.x, ctx.z, h.useT / ctx.need, 0x7aff9a);
+    if (ctx) {
+      const p = this.view.screen(ctx.x, 2.8, ctx.z);
+      this.usePrompt.setTexture(labelTexture(this, t('use_' + ctx.kind), S_PROMPT)).setPosition(p.x, p.y - 46 + Math.sin(this.time.now / 160) * 3).setVisible(true);
+    } else this.usePrompt.setVisible(false);
     if (s.stageDef?.kind === 'hold' && s.hold.on) ring(s.hold.x, s.hold.z, s.hold.t / (s.stageDef.secs ?? 30), 0xffd23f);
     // "!" over the crawlers the dog barked at
     let mi = 0;
@@ -747,6 +752,9 @@ export class PlayScene extends ArcadeScene {
     // (the first-time keys along the bottom already say how to move)
     if (k === 'move' && !this.touch && this.keyHint) return;
     this.toast(t('tut_' + k + (this.touch ? '' : 'Key')), 60);
+    // the buttons carry no words: a ring points at the one the step is about
+    const b = ({ attack: 'attack', hold: 'attack', dodge: 'dodge', use: 'use', dog: 'dog', swap: 'swap' } as Record<string, string>)[k];
+    for (const [id, btn] of Object.entries(this.btn)) btn.hint = id === b;
   }
 
   private updateTutorial(dt: number): void {
@@ -776,6 +784,7 @@ export class PlayScene extends ArcadeScene {
     if (!this.tut) return;
     this.tut.skip?.destroy();
     this.tut = null;
+    for (const btn of Object.values(this.btn)) btn.hint = false;
     this.meta.tutorial = true;
     saveMeta(this.meta);
     this.toast(t('tut_done'), 3);
