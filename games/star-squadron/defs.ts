@@ -22,14 +22,11 @@ export const FIELD = {
    */
   xk: 1,
   /**
-   * Landscape: the hull (bottom left) and the card and power buttons (bottom right) sit over the
-   * field's lowest rows: below `cornerZ`, left of `cornerL` and right of `cornerR`. The ship
-   * never enters those two blocks (it slides along their edges), so it never hides under them;
-   * everywhere else, the home row included, it flies the whole width.
+   * The lowest the ship may fly. Portrait: `pBottom`. Landscape: just above the hull (bottom left)
+   * and the card and power buttons (bottom right), the same all the way across, so the ship never
+   * hides under them and nothing stops it sideways.
    */
-  cornerZ: Infinity,
-  cornerL: -Infinity,
-  cornerR: Infinity,
+  floor: 0.9,
 };
 
 /** The portrait field's half width at depth z (the camera looks down at an angle, so the far end is wider). */
@@ -41,32 +38,18 @@ const baseHalfWidth = (z: number): number => 4.15 + (1.8 - z) * 0.085;
  */
 export function setFieldShape(aspect: number): void {
   FIELD.xk = Math.max(1, aspect / (720 / 1280));
-  FIELD.cornerZ = Infinity;
-  FIELD.cornerL = -Infinity;
-  FIELD.cornerR = Infinity;
+  FIELD.floor = FIELD.pBottom;
 }
 
 /** Half the visible width at depth z. */
 export const visibleHalfWidth = (z: number): number => baseHalfWidth(z) * FIELD.xk;
 /** How far the player may go sideways at depth z. */
 export const playerHalfWidth = (z: number): number => Math.min(4.7 * FIELD.xk, visibleHalfWidth(z) - 0.5);
-/** Whether x, z is inside one of landscape's bottom-corner blocks. */
-export const inCorner = (x: number, z: number): boolean => z > FIELD.cornerZ && (x < FIELD.cornerL || x > FIELD.cornerR);
-/**
- * The ship's position kept in its room: its depth range, the field's width at that depth, and out
- * of the bottom-corner blocks the shortest way (up out of the block, or back out of its side), so
- * it slides along a block's edge like a wall.
- */
+/** The ship's position kept in its room: its depth range, then the field's width at that depth. */
 export function clampPlayer(x: number, z: number): [number, number] {
-  let cz = Math.max(FIELD.pTop, Math.min(FIELD.pBottom, z));
+  const cz = Math.max(FIELD.pTop, Math.min(FIELD.floor, z));
   const hw = playerHalfWidth(cz);
-  let cx = Math.max(-hw, Math.min(hw, x));
-  if (inCorner(cx, cz)) {
-    const side = cx < FIELD.cornerL ? FIELD.cornerL : FIELD.cornerR;
-    if (Math.abs(side - cx) < cz - FIELD.cornerZ) cx = side;
-    else cz = FIELD.cornerZ;
-  }
-  return [cx, cz];
+  return [Math.max(-hw, Math.min(hw, x)), cz];
 }
 /** A portrait off-screen bound (|x| beyond it is gone), moved out to the wider field's edge. */
 export const outX = (x: number): number => x + (FIELD.xk - 1) * baseHalfWidth(FIELD.top);
