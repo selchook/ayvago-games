@@ -18,7 +18,7 @@ import { DT, SCORE, CLEAR_COINS, STAR_COINS, WING_IDS, CREW, MOVE, CHIEF, perksO
 import { loadMeta, saveMeta, type Meta } from './meta';
 import { MapScreen, SummaryScreen, HideoutScreen, type Panel, type ScreenHost, type HideoutTab } from './screens';
 import { PlayHud, ActionButton, buttonLayout, S_BANNER, S_BIG, S_ALARM, S_SUBBANNER, S_TOAST, S_WARN, S_GOOD, S_POWER, S_HINT, S_PROMPT, S_BOSS, levelLabel, joinedText } from './hud';
-import { CRIMSON, ROYAL, MOSS, SLATE } from './paint';
+import { ROYAL, MOSS } from './paint';
 import { makeArt, POWER_ICON } from './art';
 import { loadFigures } from './kit';
 
@@ -120,12 +120,12 @@ export class PlayScene extends ArcadeScene {
     const W = this.scale.width, H = this.scale.height;
     const L = buttonLayout(W, H);
     this.btn = {
-      act: new ActionButton(this, L.act[0], L.act[1], L.act[2], 'dr-hand', t('act'), CRIMSON),
-      throw: new ActionButton(this, L.throw[0], L.throw[1], L.throw[2], 'dr-vase', t('throw'), ROYAL, true),
-      power: new ActionButton(this, L.power[0], L.power[1], L.power[2], 'dr-smoke', t('power'), MOSS, true),
-      crew: new ActionButton(this, L.crew[0], L.crew[1], L.crew[2], 'dr-crew', t('crew'), SLATE),
+      act: new ActionButton(this, L.act[0], L.act[1], L.act[2], { icon: 'use' }),
+      throw: new ActionButton(this, L.throw[0], L.throw[1], L.throw[2], { texture: 'dr-vase', color: ROYAL }, true),
+      power: new ActionButton(this, L.power[0], L.power[1], L.power[2], { texture: 'dr-smoke', color: MOSS }, true),
+      crew: new ActionButton(this, L.crew[0], L.crew[1], L.crew[2], { icon: 'ally' }),
       // the stick only walks (quiet); RUN is held to sprint (the armour clanks)
-      run: new ActionButton(this, L.run[0], L.run[1], L.run[2], 'dr-swift', t('run'), SLATE),
+      run: new ActionButton(this, L.run[0], L.run[1], L.run[2], { icon: 'dash' }),
     };
     this.hudp = new PlayHud(this, this.hud);
     this.pickRing = this.add.graphics().setScrollFactor(0).setDepth(9010);
@@ -318,7 +318,6 @@ export class PlayScene extends ArcadeScene {
     const h = s.hero;
     const tg = s.target();
     const verb = h.state === 'hidden' ? 'v_unhide' : !tg ? '' : tg.kind === 'celldoor' ? (h.keys > 0 ? 'v_key' : 'v_pick') : tg.kind === 'barrel' || tg.kind === 'crate' ? 'v_hide' : 'v_' + tg.kind;
-    this.btn.act.setWord(t(verb || 'act'));
     this.btn.act.draw(dt, !!verb);
     this.btn.throw.draw(dt, h.throws > 0 || s.stats.coins > 0, h.throws > 0 ? h.throws : -1);
     if (h.bag.length) this.btn.power.setIcon(POWER_ICON[h.bag[0]]);
@@ -700,9 +699,9 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: img, alpha: 0, delay: ms, duration: 300, onComplete: () => { if (this.toastImg === img) this.toastImg = null; img.destroy(); } });
   }
 
-  /** The verb over the thing ACT would use (keyboard and pad; touch reads it on the button). */
+  /** The verb over the thing ACT would use (every input: the touch button shows only its symbol). */
   private showPrompt(verb: string, tg: ReturnType<Sim['target']>): void {
-    if (!verb || this.touch) { this.clearPrompt(); return; }
+    if (!verb) { this.clearPrompt(); return; }
     if (verb !== this.promptKey) {
       this.clearPrompt();
       this.promptKey = verb;

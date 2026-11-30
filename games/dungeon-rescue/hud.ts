@@ -8,14 +8,15 @@
 //   Chief's alertness bar sits centred below. Landscape (desktops and tablets): one row, the readouts
 //   after the hearts, the level (or alarm) clock left of the coins; a full row wraps to the next.
 //   Touch (whatever the orientation): the stick anywhere on the left half (core Controls; pushed all
-//   the way it sprints), ACT (big, its word follows what it would do), THROW, POWER and CREW.
+//   the way it sprints), the house-style buttons (core TouchFace, symbols, no words): ACT (big; what it
+//   would do shows over the thing in the world), THROW and POWER (the game's art, with counts), CREW, RUN.
 import Phaser from 'phaser';
 import {
-  t, isLandscape, labelTexture, labelAt, fitWidth, skinTexture, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge,
-  type Hud, type HudChip, type LabelStyle,
+  t, isLandscape, labelTexture, hudChip, TouchFace, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge,
+  type Hud, type HudChip, type LabelStyle, type TouchIcon,
 } from '@core';
 import { makeArt, POWER_ICON } from './art';
-import { INK, CRIMSON, ROYAL, GOLD, MOSS, SLATE } from './paint';
+import { INK, GOLD } from './paint';
 import { LEVEL_COUNT, wingOf, inWingOf } from './levels';
 import { WING_IDS, POWER_IDS, CREW_IDS, CREW } from './defs';
 import type { Sim } from './sim';
@@ -29,7 +30,6 @@ export const S_WARN: LabelStyle = { size: 31, color: '#ffb08a', stroke: INK, str
 export const S_GOOD: LabelStyle = { size: 31, color: '#b8ffb0', stroke: INK, strokeWidth: 6 };
 export const S_POWER: LabelStyle = { size: 42, fill: ['#ffffff', '#ffe9a0'], stroke: INK, strokeWidth: 8 };
 export const S_HINT: LabelStyle = { size: 22, color: '#fff2d8', stroke: INK, strokeWidth: 5, body: true };
-export const S_BTN: LabelStyle = { size: 22, color: '#fff6e0', stroke: INK, strokeWidth: 5 };
 export const S_PROMPT: LabelStyle = { size: 22, color: '#ffe9a0', stroke: INK, strokeWidth: 5 };
 export const S_BOSS: LabelStyle = { size: 40, fill: ['#ffffff', '#ffd0a0', '#c8541e'], stroke: INK, strokeWidth: 8 };
 
@@ -45,9 +45,6 @@ export const levelLabel = (n: number): string => t('stageN', { w: WING_IDS.index
 export const joinedText = (id: string): string => t('joined', { name: CREW[id]?.name ?? '' });
 
 /** The touch buttons: [x, y, radius] in each orientation, from the bottom-right corner. */
-/** The touch buttons' opacity at rest (owner request: a little see-through). */
-const BTN_ALPHA = 0.7;
-
 export function buttonLayout(W: number, H: number): Record<'act' | 'throw' | 'power' | 'crew' | 'run', [number, number, number]> {
   // RUN (hold) sits above ACT, where the thumb rests; POWER moved to RUN's old spot (owner request)
   return isLandscape()
@@ -70,48 +67,37 @@ export function prebakePlay(scene: Phaser.Scene): void {
   for (let n = 1; n <= 3; n++) labelTexture(scene, t('needMore', { n }), S_WARN);
   for (const k of HINTS) labelTexture(scene, t(k), S_HINT);
   for (const p of POWER_IDS) labelTexture(scene, t('p_' + p), S_POWER);
-  for (const k of ['act', 'throw', 'power', 'crew', 'run', ...VERBS]) labelTexture(scene, t(k), S_BTN);
   for (const k of VERBS) labelTexture(scene, t(k), S_PROMPT);
-  for (const r of [46, 50, 54, 56, 60, 80, 84]) for (const c of [CRIMSON, ROYAL, MOSS, SLATE]) for (const st of ['up', 'down', 'off'] as const) skinTexture(scene, 'round', r * 2, r * 2, st, c);
 }
 
 // ------------------------------------------------------------------ the touch buttons
 
-/** A round action button: a shield face, an icon, its word, a count badge. */
+/** A round action button in the house style (core TouchFace): a symbol, no word, a count badge. */
 export class ActionButton {
   readonly root: Phaser.GameObjects.Container;
-  private face: Phaser.GameObjects.Image;
-  private ic: Phaser.GameObjects.Image;
-  private lab: Phaser.GameObjects.Image;
+  private face: TouchFace;
   private badge: Phaser.GameObjects.Text | null = null;
   private zone: Phaser.GameObjects.Zone;
   private holdId = -1;
-  private word = '';
-  private iconKey: string;
+  private texKey = '';
   presses = 0;
   releases = 0;
-  private pop = 0;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, iconKey: string, label: string, private color: number, badge = false) {
-    this.root = scene.add.container(x, y).setScrollFactor(0).setDepth(9050);
-    this.face = scene.add.image(0, 0, skinTexture(scene, 'round', r * 2, r * 2, 'up', color));
-    this.ic = scene.add.image(0, -r * 0.14, iconKey).setDisplaySize(r * 0.92, r * 0.92);
-    this.iconKey = iconKey;
-    this.lab = fitWidth(labelAt(scene, 0, r * 0.52, label, S_BTN), r * 1.6);
-    this.word = label;
-    this.root.add([this.face, this.ic, this.lab]);
+  /** `look`: a house icon, or the game's own art (a texture key) for what changes (the vase, the trick in the bag). */
+  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, look: { icon: TouchIcon } | { texture: string; color: number }, badge = false) {
+    this.face = new TouchFace(scene, x, y, 'icon' in look ? { icon: look.icon, radius: r, depth: 9050 } : { texture: look.texture, color: look.color, radius: r, depth: 9050 });
+    if ('texture' in look) this.texKey = look.texture;
+    this.root = this.face.root;
     if (badge) {
-      this.badge = scene.add.text(r * 0.64, -r * 0.62, '0', { fontFamily: 'Nunito', fontSize: '24px', fontStyle: '900', color: '#fff6e0', stroke: INK, strokeThickness: 5 }).setOrigin(0.5);
+      this.badge = scene.add.text(r * 0.68, -r * 0.66, '0', { fontFamily: 'Nunito', fontSize: '24px', fontStyle: '900', color: '#fff6e0', stroke: INK, strokeThickness: 5 }).setOrigin(0.5);
       this.root.add(this.badge);
     }
-    this.root.setAlpha(BTN_ALPHA);
     const R = r * 1.18;
     this.zone = scene.add.zone(x, y, R * 2, R * 2).setScrollFactor(0).setDepth(9060).setInteractive(new Phaser.Geom.Circle(R, R, R), Phaser.Geom.Circle.Contains);
     this.zone.on('pointerdown', (p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
       ev?.stopPropagation?.();
       this.presses++;
       this.holdId = p.id;
-      this.pop = 0.14;
     });
     const up = (p: Phaser.Input.Pointer) => { if (p.id === this.holdId) { this.holdId = -1; this.releases++; } };
     scene.input.on('pointerup', up);
@@ -123,31 +109,17 @@ export class ActionButton {
   takeRelease(): boolean { const n = this.releases > 0; this.releases = 0; return n; }
 
   setVisible(on: boolean): void {
-    this.root.setVisible(on);
+    this.face.setVisible(on);
     if (on) this.zone.setInteractive(); else { this.zone.disableInteractive(); this.holdId = -1; this.presses = 0; this.releases = 0; }
   }
 
-  setWord(text: string): void {
-    if (text === this.word) return;
-    this.word = text;
-    const img = labelAt(this.scene, 0, this.r * 0.52, text, S_BTN);
-    fitWidth(img, this.r * 1.6);
-    this.lab.setTexture(img.texture.key).setScale(img.scaleX);
-    img.destroy();
-  }
+  /** Swaps the game art on the face (the trick at the top of the bag). */
+  setIcon(key: string): void { if (key !== this.texKey) { this.texKey = key; this.face.setTexture(key); } }
 
-  setIcon(key: string): void { if (key !== this.iconKey) { this.iconKey = key; this.ic.setTexture(key).setDisplaySize(this.r * 0.92, this.r * 0.92); } }
-
-  draw(dt: number, enabled = true, count = -1, ring = -1): void {
-    this.pop = Math.max(0, this.pop - dt);
-    const tex = skinTexture(this.scene, 'round', this.r * 2, this.r * 2, this.held ? 'down' : enabled ? 'up' : 'off', this.color);
-    if (this.face.texture.key !== tex) this.face.setTexture(tex);
-    this.root.setScale(1 + this.pop);
-    // see-through at rest so the dungeon shows through; solid while a thumb holds it
-    const a = this.held ? 1 : BTN_ALPHA;
-    if (this.root.alpha !== a) this.root.setAlpha(a);
+  /** Held: solid and a little smaller; dimmed when it cannot be used. */
+  draw(_dt: number, enabled = true, count = -1): void {
+    this.face.setHeld(this.held).setAvailable(enabled || this.held);
     if (this.badge) { this.badge.setVisible(count >= 0); if (count >= 0) { const s = String(count); if (this.badge.text !== s) this.badge.setText(s); } }
-    void ring;
   }
 }
 
