@@ -27,8 +27,8 @@
       "tr": "A/D ya da ←/→ koşar, W, ↑ ya da Boşluk zıplar (uzun basınca daha yükseğe), S ya da ↓ aşağı iner ve dalar, J ya da Z keser, K ya da X ateş eder, L, C ya da Shift yuvarlar, P ya da Esc duraklatır."
     },
     "touch": {
-      "en": "Drag on the left half to run; the stick's direction also shapes your blows (up launches, down slams). JUMP, SLASH, SHOOT and ROLL are on the right.",
-      "tr": "Koşmak için sol yarıda sürükle; çubuğun yönü vuruşlarını da belirler (yukarı fırlatır, aşağı yere çakar). ZIPLA, KES, ATEŞ ve YUVARLAN sağda."
+      "en": "Drag on the left half to run; the stick's direction also shapes your blows (up launches, down slams). On the right: the jump arrow (pointing up), the sword button to slash, the crosshair button to shoot and the swerve arrow to roll.",
+      "tr": "Koşmak için sol yarıda sürükle; çubuğun yönü vuruşlarını da belirler (yukarı fırlatır, aşağı yere çakar). Sağda: zıplama oku (yukarıyı gösterir), kesmek için kılıç düğmesi, ateş etmek için hedef düğmesi ve yuvarlanmak için kaçış oku."
     }
   },
   "tips": [

@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Zombie Grove is a 3D survival game set in a forest camp after dark. Zombies shamble out of the trees from every side, and you have to stay alive until dawn: ten minutes on Normal, seven on Easy. You steer your hero and hold ATTACK; your weapons swing and shoot at the nearest zombie ahead, while the circling Ward Shields and the Sprocket robot fight on their own.\n\nFallen zombies leave gems. Gems fill your XP, and every level offers three cards: a new weapon, a level for one you have, or one of eight trinkets such as Trail Boots or the Lodestone. Each of the eight weapons evolves at level 5 if its paired trinket is in your bag, so the Camp Blade becomes Moonsplitter and the Ashwood Spear Thunder Pike.\n\nCoins you collect go back to the CAMP, where fifteen lasting upgrades, five locked weapons and seven more heroes are waiting. At dawn you can take your coins home or keep going into the endless night under a blood moon.",
-    "tr": "Zombi Korusu, karanlık çöktükten sonra ormandaki bir kampta geçen 3B bir hayatta kalma oyunu. Zombiler ağaçların arasından her yönden çıkıp gelir ve sen şafağa kadar dayanmak zorundasın: Normal'de on, Kolay'da yedi dakika. Kahramanını yönlendirir, SALDIR'ı basılı tutarsın; silahların önündeki en yakın zombiye savrulur ve ateş eder. Etrafında dönen Muhafız Kalkanları ile Robot Dişli ise kendi başına savaşır.\n\nDüşen zombiler kristal bırakır. Kristaller tecrübeni doldurur ve her seviyede üç kart çıkar: yeni bir silah, elindeki bir silaha seviye ya da Patika Botları, Mıknatıs Taşı gibi sekiz eşyadan biri. Sekiz silahın her biri, eşi olan eşya çantandaysa 5. seviyede evrimleşir; Kamp Kılıcı Ay Yaran'a, Dişbudak Mızrak Yıldırım Kargı'ya dönüşür.\n\nTopladığın altınlar KAMP'a gider; orada on beş kalıcı geliştirme, beş kilitli silah ve yedi kahraman daha seni bekler. Şafakta altınlarını alıp dönebilir ya da kanlı ayın altında sonsuz geceye devam edebilirsin."
+    "en": "Zombie Grove is a 3D survival game set in a forest camp after dark. Zombies shamble out of the trees from every side, and you have to stay alive until dawn: ten minutes on Normal, seven on Easy. You steer your hero and hold attack; your weapons swing and shoot at the nearest zombie ahead, while the circling Ward Shields and the Sprocket robot fight on their own.\n\nFallen zombies leave gems. Gems fill your XP, and every level offers three cards: a new weapon, a level for one you have, or one of eight trinkets such as Trail Boots or the Lodestone. Each of the eight weapons evolves at level 5 if its paired trinket is in your bag, so the Camp Blade becomes Moonsplitter and the Ashwood Spear Thunder Pike.\n\nCoins you collect go back to the CAMP, where fifteen lasting upgrades, five locked weapons and seven more heroes are waiting. At dawn you can take your coins home or keep going into the endless night under a blood moon.",
+    "tr": "Zombi Korusu, karanlık çöktükten sonra ormandaki bir kampta geçen 3B bir hayatta kalma oyunu. Zombiler ağaçların arasından her yönden çıkıp gelir ve sen şafağa kadar dayanmak zorundasın: Normal'de on, Kolay'da yedi dakika. Kahramanını yönlendirir, saldırıyı basılı tutarsın; silahların önündeki en yakın zombiye savrulur ve ateş eder. Etrafında dönen Muhafız Kalkanları ile Robot Dişli ise kendi başına savaşır.\n\nDüşen zombiler kristal bırakır. Kristaller tecrübeni doldurur ve her seviyede üç kart çıkar: yeni bir silah, elindeki bir silaha seviye ya da Patika Botları, Mıknatıs Taşı gibi sekiz eşyadan biri. Sekiz silahın her biri, eşi olan eşya çantandaysa 5. seviyede evrimleşir; Kamp Kılıcı Ay Yaran'a, Dişbudak Mızrak Yıldırım Kargı'ya dönüşür.\n\nTopladığın altınlar KAMP'a gider; orada on beş kalıcı geliştirme, beş kilitli silah ve yedi kahraman daha seni bekler. Şafakta altınlarını alıp dönebilir ya da kanlı ayın altında sonsuz geceye devam edebilirsin."
   },
   "howToPlay": [
     {
@@ -9,8 +9,8 @@
       "tr": "Kahramanını KAMP'ta seç (her biri farklı bir silahla başlar), sonra OYNA'ya bas."
     },
     {
-      "en": "Move and hold ATTACK. The aim marker shows which zombie your weapons will go for; a single tap gives one blow from each weapon.",
-      "tr": "Hareket et ve SALDIR'ı basılı tut. Nişan işareti silahlarının hangi zombiye gideceğini gösterir; tek dokunuş her silahtan bir vuruş çıkarır."
+      "en": "Move and hold attack. The aim marker shows which zombie your weapons will go for; a single tap gives one blow from each weapon.",
+      "tr": "Hareket et ve saldırıyı basılı tut. Nişan işareti silahlarının hangi zombiye gideceğini gösterir; tek dokunuş her silahtan bir vuruş çıkarır."
     },
     {
       "en": "Walk over gems to level up. Open the card bar when it suits you (the fight goes on in slow motion) and pick one of three cards.",
@@ -31,8 +31,8 @@
       "tr": "WASD ya da oklar hareket ettirir, saldırmak için J, Boşluk ya da Enter'ı basılı tut. E kartları açar, 1–3 seçer, R yeniler, B sürgün eder. Menüde C kampı açar."
     },
     "touch": {
-      "en": "Drag anywhere to move and hold the ATTACK button on the right. Tap the card button to see your choices; hold a card for its details.",
-      "tr": "Hareket etmek için ekranın herhangi bir yerinde sürükle, sağdaki SALDIR düğmesini basılı tut. Seçenekleri görmek için kart düğmesine dokun; ayrıntı için karta basılı tut."
+      "en": "Drag anywhere to move and hold the round button bottom right, which shows your first weapon. Tap the card button to see your choices; hold a card for its details.",
+      "tr": "Hareket etmek için ekranın herhangi bir yerinde sürükle, sağ alttaki, ilk silahını gösteren yuvarlak düğmeyi basılı tut. Seçenekleri görmek için kart düğmesine dokun; ayrıntı için karta basılı tut."
     }
   },
   "tips": [
