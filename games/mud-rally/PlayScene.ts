@@ -1,4 +1,4 @@
-import { Phaser, ArcadeScene, Controls, CarSteering, RAMP_TIME, shake, flash, t, loc, storage, labelAt, fitWidth, Para, type LabelStyle, isEasy, hudChip, HudChip, HUD_MARGIN, iconButton, tilt, showKeyHelp, isLandscape, keyHelpDue, type CarPadButton, type KeyHelpHint } from '@core';
+import { Phaser, ArcadeScene, Controls, CarSteering, RAMP_TIME, shake, flash, t, loc, storage, labelAt, fitWidth, Para, type LabelStyle, isEasy, hudChip, HudChip, HUD_MARGIN, iconButton, tilt, showKeyHelp, isLandscape, keyHelpDue, TOUCH_COLORS, type CarPadButton, type KeyHelpHint } from '@core';
 import { World3D, THREE, model, grounded } from '@core/three';
 import { LAYOUTS, Track } from './tracks';
 import { buildArena, type Arena } from './scenery';
@@ -270,10 +270,10 @@ export class PlayScene extends ArcadeScene {
     // (portrait: up in the windscreen band above the dash, clear of the gauges and the pad)
     this.pedalsHint = this.portrait ? { x: W - 190, y: 740 } : { x: W - 200, y: NITRO.y - NITRO.r - 6 };
     const buttons: CarPadButton[] = [
-      { id: 'gas', shape: 'pedal', ...GAS, color: 0x2fae5a, label: t('gas'), labelY: -40, hit: { left: 8, top: 20, right: Infinity, bottom: Infinity } },
-      { id: 'brake', shape: 'pedal', ...BRAKE, color: 0xe8402f, label: t('brake'), labelY: -22, hit: { left: 30, top: 16, right: Infinity, bottom: Infinity } },
+      { id: 'gas', shape: 'pedal', ...GAS, color: TOUCH_COLORS.gas, icon: 'gas', hit: { left: 8, top: 20, right: Infinity, bottom: Infinity } },
+      { id: 'brake', shape: 'pedal', ...BRAKE, color: TOUCH_COLORS.brake, icon: 'brake', hit: { left: 30, top: 16, right: Infinity, bottom: Infinity } },
       // a thumb on NITRO keeps the gas on: firing the boost never lifts off the pedal
-      { id: 'nitro', shape: 'round', ...NITRO, color: 0xff7a1a, icon: 'bolt', count: true, holds: 'gas' },
+      { id: 'nitro', shape: 'round', ...NITRO, color: TOUCH_COLORS.boost, icon: 'boost', count: true, holds: 'gas' },
     ];
     this.steering = new CarSteering(this, { touch: this.controls.touchUi, buttons });
 
