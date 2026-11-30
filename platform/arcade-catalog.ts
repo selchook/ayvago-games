@@ -1467,7 +1467,7 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['star', 'squadron', 'retro'],
     orientation: 'any',
     input: ['touch', 'keyboard', 'mouse'],
-    version: '1.1.5',
+    version: '1.1.6',
     addedAt: '2026-11-13',
     portraitCards: true,
   }),
