@@ -423,8 +423,11 @@ export class PlayScene extends ArcadeScene {
       this.goalPos.set(x, 1.3, 0.55);
       this.goalLook.set(x * 0.3, 0.0, -8.5);
     } else {
-      // behind and above the bowler's right shoulder: the bowler low left, the lane and arrows up the middle
-      this.goalPos.set(bx + 0.85, 1.55, bz + 1.85);
+      // behind and above the bowler's right shoulder: the bowler low left, the lane and arrows up the
+      // middle (landscape: a step further back, so the bowler shows whole at the frame's left
+      // instead of a head filling it)
+      if (isLandscape()) this.goalPos.set(bx + 1.0, 1.75, bz + 2.7);
+      else this.goalPos.set(bx + 0.85, 1.55, bz + 1.85);
       this.goalLook.set(bx * 0.2 + 0.05, 0.0, -6);
     }
   }
@@ -1873,6 +1876,8 @@ export class PlayScene extends ArcadeScene {
     }
   }
 
+  private bowlerBox = new THREE.Box3();
+
   private updateCamera(dt: number): void {
     if (this.camLock) { this.goalPos.copy(this.camLock[0]); this.goalLook.copy(this.camLock[1]); this.camPos.copy(this.camLock[0]); this.camLook.copy(this.camLock[1]); }
     const k = this.camRate >= 99 ? 1 : 1 - Math.exp(-dt * this.camRate);
@@ -1887,6 +1892,10 @@ export class PlayScene extends ArcadeScene {
       cam.position.y += (Math.random() - 0.5) * this.shakeAmp * 2;
     }
     cam.lookAt(this.camLook);
+    // never film from inside the bowler or brush past him (the fly-in swings by his shoulder on its
+    // way to the stance): while the lens is that close he steps out of the picture
+    this.bowlerBox.setFromObject(this.bowler.root).expandByScalar(0.6);
+    this.bowler.root.visible = !this.bowlerBox.containsPoint(cam.position);
     if (this.phase === 'aim' || this.phase === 'return' || this.phase === 'approach') {
       const p = this.bowler.root.position;
       this.world.followSun(new THREE.Vector3(p.x * 0.6, 0, Math.min(p.z, this.stanceZ) - 1.2));
