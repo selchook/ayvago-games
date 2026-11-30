@@ -2,10 +2,11 @@
 //   - TouchPad: a floating stick for the left thumb; for the right thumb a big OLLIE button (hold
 //     to crouch, let go to pop; in the air holding it asks for a grind), a MANUAL button, a SPECIAL
 //     button that shows up when the meter is full, and swipes anywhere else on the right half: a
-//     quick swipe is a flip, a swipe held down is a grab (both by direction).
+//     quick swipe is a flip, a swipe held down is a grab (both by direction). The buttons are in
+//     the house style (core TouchFace): jump, manual and special symbols, no words.
 //   - Meter, BalanceBar, banners and toasts for the HUD (every readout in a core hudChip).
 import Phaser from 'phaser';
-import { txt, t, hudChip, HudChip, HUD_CHIP_H, labelAt, labelTexture, labelWidth, placeLabel, fitWidth, GlyphText } from '@core';
+import { txt, t, TouchFace, hudChip, HudChip, HUD_CHIP_H, labelAt, labelTexture, labelWidth, placeLabel, fitWidth, GlyphText } from '@core';
 import { bannerStyle, subStyle, popStyle, S_SUM_LINE, qualityStyle, totalStyle, S_PRAISE, S_CARD_HEAD, S_SKIP, ThemeLine } from './labels';
 import { clamp, type Dir } from './defs';
 
@@ -27,10 +28,12 @@ export class TouchPad {
   private swipe: { id: number; x: number; y: number; t: number; dir: number; at: number; grab: boolean } | null = null;
   private base: Phaser.GameObjects.Arc;
   private knob: Phaser.GameObjects.Arc;
-  private bigBtn: Phaser.GameObjects.Container;
+  private bigBtn: TouchFace;
   private bigRing: Phaser.GameObjects.Graphics;
-  private manBtn: Phaser.GameObjects.Container;
-  private spcBtn: Phaser.GameObjects.Container;
+  private manBtn: TouchFace;
+  private spcBtn: TouchFace;
+  private manId = -1;
+  private spcId = -1;
   private trail: Phaser.GameObjects.Graphics;
   private trailPts: { x: number; y: number; t: number }[] = [];
   private specialOn = false;
@@ -52,28 +55,18 @@ export class TouchPad {
     this.trail = s.add.graphics().setScrollFactor(0).setDepth(D);
     const B = this.BIG, M = this.MAN, SP = this.SPC;
     this.bigRing = s.add.graphics();
-    this.bigBtn = this.button(B.x, B.y, B.r, 0xff5a36, t('btnOllie'), 30, this.bigRing);
-    this.manBtn = this.button(M.x, M.y, M.r, 0x3ec1ff, t('btnManual'), 20);
-    this.spcBtn = this.button(SP.x, SP.y, SP.r, 0xffb020, t('btnSpecial'), 20).setVisible(false);
-    s.tweens.add({ targets: this.spcBtn, scale: 1.1, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.bigBtn = new TouchFace(s, B.x, B.y, { icon: 'jump', radius: B.r, depth: D });
+    // the crouch ring rides on the OLLIE button
+    this.bigBtn.root.add(this.bigRing);
+    this.manBtn = new TouchFace(s, M.x, M.y, { icon: 'manual', radius: M.r, depth: D });
+    this.spcBtn = new TouchFace(s, SP.x, SP.y, { icon: 'special', radius: SP.r, depth: D }).setVisible(false);
+    // the ready SPECIAL breathes (its face, so a held press still shows smaller)
+    s.tweens.add({ targets: this.spcBtn.disc, scale: 1.08, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
     s.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.down(p));
     s.input.on('pointermove', (p: Phaser.Input.Pointer) => this.move(p));
     s.input.on('pointerup', (p: Phaser.Input.Pointer) => this.up(p));
     s.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.up(p));
-  }
-
-  private button(x: number, y: number, r: number, color: number, label: string, size: number, extra?: Phaser.GameObjects.Graphics): Phaser.GameObjects.Container {
-    const s = this.scene;
-    const g = s.add.graphics();
-    g.fillStyle(0x000000, 0.25).fillCircle(0, 6, r);
-    g.fillStyle(color, 0.42).fillCircle(0, 0, r);
-    g.lineStyle(5, 0xffffff, 0.75).strokeCircle(0, 0, r - 2);
-    g.fillStyle(0xffffff, 0.16).fillEllipse(0, -r * 0.45, r * 1.3, r * 0.6);
-    const l = txt(s, 0, 2, label, { title: true, size, color: '#ffffff', strokeThickness: 5 });
-    const c = s.add.container(x, y, extra ? [g, extra, l] : [g, l]).setScrollFactor(0).setDepth(UI_DEPTH + 100);
-    c.setData('face', g);
-    return c;
   }
 
   private hit(p: Phaser.Input.Pointer, b: { x: number; y: number; r: number }, extra = 14): boolean {
@@ -83,9 +76,9 @@ export class TouchPad {
   private down(p: Phaser.Input.Pointer): void {
     const { width } = this.scene.scale;
     if (p.x > width - PAUSE_ZONE && p.y < PAUSE_ZONE) return;
-    if (this.hit(p, this.BIG)) { this.bigId = p.id; this.big = true; this.bigBtn.setScale(0.94); return; }
-    if (this.hit(p, this.MAN, 8)) { this.manualEdge = true; this.scene.tweens.add({ targets: this.manBtn, scale: { from: 0.86, to: 1 }, duration: 160 }); return; }
-    if (this.specialOn && this.hit(p, this.SPC, 8)) { this.specialEdge = true; return; }
+    if (this.hit(p, this.BIG)) { this.bigId = p.id; this.big = true; this.bigBtn.setHeld(true); return; }
+    if (this.hit(p, this.MAN, 8)) { this.manualEdge = true; this.manId = p.id; this.manBtn.setHeld(true); return; }
+    if (this.specialOn && this.hit(p, this.SPC, 8)) { this.specialEdge = true; this.spcId = p.id; this.spcBtn.setHeld(true); return; }
     if (p.x < width * 0.5) {
       if (this.stick.id >= 0) return;
       this.stick = { id: p.id, ox: p.x, oy: p.y, x: p.x, y: p.y };
@@ -119,7 +112,9 @@ export class TouchPad {
   }
 
   private up(p: Phaser.Input.Pointer): void {
-    if (p.id === this.bigId) { this.bigId = -1; this.big = false; this.bigBtn.setScale(1); }
+    if (p.id === this.bigId) { this.bigId = -1; this.big = false; this.bigBtn.setHeld(false); }
+    if (p.id === this.manId) { this.manId = -1; this.manBtn.setHeld(false); }
+    if (p.id === this.spcId) { this.spcId = -1; this.spcBtn.setHeld(false); }
     if (p.id === this.stick.id) {
       this.stick.id = -1;
       this.base.setVisible(false); this.knob.setVisible(false);
@@ -177,7 +172,8 @@ export class TouchPad {
   }
 
   setVisible(v: boolean): void {
-    for (const o of [this.bigBtn, this.manBtn]) o.setVisible(v);
+    this.bigBtn.setVisible(v);
+    this.manBtn.setVisible(v);
     this.spcBtn.setVisible(v && this.specialOn);
   }
 }

@@ -74,11 +74,11 @@ const S: Record<string, Pair> = {
   tut_push_keys: ['İtmek için ↑ ya da W tuşunu basılı tut ve hızlan. ← → ile dön.', 'Hold ↑ or W to push and pick up speed. Steer with ← →.'],
   tut_push_touch: ['Sol başparmakla çubuğu yukarı it ve hızlan; sağa sola çekerek dön.', 'Push the stick up with your left thumb to speed up; steer left and right.'],
   tut_ollie_keys: ['Boşluk tuşunu basılı tut, bırakınca zıpla: ollie!', 'Hold Space and let go to jump: an ollie!'],
-  tut_ollie_touch: ['ZIPLA tuşunu basılı tut, bırakınca zıpla: ollie!', 'Hold OLLIE and let go to jump: an ollie!'],
+  tut_ollie_touch: ['Zıplama düğmesini basılı tut, bırakınca zıpla: ollie!', 'Hold the jump button and let go to jump: an ollie!'],
   tut_flip_keys: ['Zıpla, havadayken J tuşuna bas: kickflip! (Oklarla başka flipler)', 'Ollie, then press J in the air: a kickflip! (Arrows pick other flips)'],
   tut_flip_touch: ['Zıpla, havadayken sağ tarafta yukarı kaydır: kickflip!', 'Ollie, then swipe up on the right in the air: a kickflip!'],
   tut_grind_keys: ['Yeşil halkadaki raya ya da banka zıpla, L tuşunu basılı tut: grind!', 'Jump onto the rail or ledge in the green ring and hold L: a grind!'],
-  tut_grind_touch: ['Yeşil halkadaki raya zıpla ve ZIPLA tuşunu basılı tutmaya devam et: grind!', 'Jump onto the rail in the green ring and keep holding OLLIE: a grind!'],
+  tut_grind_touch: ['Yeşil halkadaki raya zıpla ve zıplama düğmesini basılı tutmaya devam et: grind!', 'Jump onto the rail in the green ring and keep holding the jump button: a grind!'],
   tut_nice: ['GÜZEL!', 'NICE!'],
   tut_done: ['HAZIRSIN!', 'YOU\'RE READY!'],
   tut_doneSub: ['Şimdi hedeflerin peşine düş', 'Now go for the goals'],
@@ -105,15 +105,10 @@ const S: Record<string, Pair> = {
   praise4: ['EFSANE!', 'LEGENDARY!'],
   praise5: ['GÖKLERDE!', 'SKY HIGH!'],
 
-  // touch buttons
-  btnOllie: ['ZIPLA', 'OLLIE'],
-  btnManual: ['MANUEL', 'MANUAL'],
-  btnSpecial: ['ÖZEL', 'SPECIAL'],
-
   // hints
-  hintTouch: ['Sol başparmak: yön ve itiş · Büyük tuşa bas, bırakınca zıpla\nHavada sağ tarafta kaydır: flip · kaydırıp tut: tutuş\nRayın yanında tuşu basılı tut: grind · MANUEL komboyu sürdürür', 'Left thumb: steer and push · Hold the big button, let go to ollie\nIn the air swipe on the right: flip · swipe and hold: grab\nHold the button near a rail: grind · MANUAL keeps combos going'],
+  hintTouch: ['Sol başparmak: yön ve itiş · Büyük tuşa bas, bırakınca zıpla\nHavada sağ tarafta kaydır: flip · kaydırıp tut: tutuş\nRayın yanında tuşu basılı tut: grind · kaykay düğmesi komboyu sürdürür', 'Left thumb: steer and push · Hold the big button, let go to ollie\nIn the air swipe on the right: flip · swipe and hold: grab\nHold the button near a rail: grind · the board button keeps combos going'],
   hintKeys: ['Oklar / WASD: yön ve itiş · Boşluk: basılı tut, bırakınca zıpla\nJ flip · K tutuş (oklarla çeşit) · L grind ya da manuel\nÖzel çubuk dolunca J+K birlikte: özel hareket', 'Arrows / WASD: steer and push · Space: hold, let go to ollie\nJ flip · K grab (arrows pick which) · L grind or manual\nWhen the special bar is full, J+K together: a special trick'],
-  hintSpecial: ['Özel çubuğu doldu! Havada J+K ya da ÖZEL tuşu', 'Special bar full! In the air press J+K or SPECIAL'],
+  hintSpecial: ['Özel çubuğu doldu! Havada J+K ya da yıldız düğmesi', 'Special bar full! In the air press J+K or the star button'],
   hintGotIt: ['TAMAM', 'GOT IT'],
 
   // session end
