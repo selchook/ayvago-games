@@ -415,8 +415,8 @@
     },
     "astro-crew": {
       "about": {
-        "en": "Astro Crew is a 3D action adventure starring a crew of animal astronauts. Every mission is a whole planet to roam. You attack yourself: hold FIRE and your blaster shoots at its own rate, a light aim assist picks the nearest alien in front of you, and one that gets too close takes a punch from the same button.\n\nTwelve missions on desert, purple, ice and lava planets come in five kinds: hunt down nests, fix stranded rovers, defend the dome through hive alerts, collect keycards and hold the beacon, or beat a boss in its lair. Nests wake as you come near, and the longer you stay, the fuller the hive alert gets until a swarm hunts you down. The Dune Titan, the Hive Queen and the Magma King wait at missions 4, 8 and 12.\n\nYou start with Finn the Frog or Barbara the Bee; Fernando the Flamingo joins after mission 4 and Rae the Red Panda after mission 8.",
-        "tr": "Uzay Tayfası, hayvan astronotlardan oluşan bir tayfanın başrolde olduğu 3B bir aksiyon macerası. Her görev dolaşabileceğin koca bir gezegendir. Saldırmak senin elinde: ATEŞ'i basılı tuttukça silahın kendi hızında ateş eder, hafif bir nişan yardımı önündeki en yakın uzaylıyı seçer, fazla yaklaşan da aynı düğmeyle yumruğu yer.\n\nÇöl, mor, buz ve lav gezegenlerindeki on iki görev beş türdür: yuvaları avla, mahsur gezicileri tamir et, kovan alarmlarına karşı kubbeyi koru, anahtar kartları toplayıp işaretçide dayan ya da bir bossu ininde yen. Yuvalar yaklaşınca uyanır; ne kadar oyalanırsan kovan alarmı o kadar dolar ve sonunda bir sürü seni avlamaya gelir. Kum Devi, Kovan Kraliçesi ve Magma Kralı 4., 8. ve 12. görevlerde bekler.\n\nKurbağa Finn ya da Arı Barbara ile başlarsın; Flamingo Fernando 4. görevden, Kızıl Panda Rae 8. görevden sonra tayfaya katılır."
+        "en": "Astro Crew is a 3D action adventure starring a crew of animal astronauts. Every mission is a whole planet to roam. You attack yourself: hold fire and your blaster shoots at its own rate, a light aim assist picks the nearest alien in front of you, and one that gets too close takes a punch from the same button.\n\nTwelve missions on desert, purple, ice and lava planets come in five kinds: hunt down nests, fix stranded rovers, defend the dome through hive alerts, collect keycards and hold the beacon, or beat a boss in its lair. Nests wake as you come near, and the longer you stay, the fuller the hive alert gets until a swarm hunts you down. The Dune Titan, the Hive Queen and the Magma King wait at missions 4, 8 and 12.\n\nYou start with Finn the Frog or Barbara the Bee; Fernando the Flamingo joins after mission 4 and Rae the Red Panda after mission 8.",
+        "tr": "Uzay Tayfası, hayvan astronotlardan oluşan bir tayfanın başrolde olduğu 3B bir aksiyon macerası. Her görev dolaşabileceğin koca bir gezegendir. Saldırmak senin elinde: ateş tuşunu basılı tuttukça silahın kendi hızında ateş eder, hafif bir nişan yardımı önündeki en yakın uzaylıyı seçer, fazla yaklaşan da aynı düğmeyle yumruğu yer.\n\nÇöl, mor, buz ve lav gezegenlerindeki on iki görev beş türdür: yuvaları avla, mahsur gezicileri tamir et, kovan alarmlarına karşı kubbeyi koru, anahtar kartları toplayıp işaretçide dayan ya da bir bossu ininde yen. Yuvalar yaklaşınca uyanır; ne kadar oyalanırsan kovan alarmı o kadar dolar ve sonunda bir sürü seni avlamaya gelir. Kum Devi, Kovan Kraliçesi ve Magma Kralı 4., 8. ve 12. görevlerde bekler.\n\nKurbağa Finn ya da Arı Barbara ile başlarsın; Flamingo Fernando 4. görevden, Kızıl Panda Rae 8. görevden sonra tayfaya katılır."
       },
       "howToPlay": [
         {
@@ -424,8 +424,8 @@
           "tr": "Tayfandan birini seç ve KALKIŞ'a bas, sonra Yıldız Haritası'nda bir gezegen seç; brifing hedefi ve üç yıldızı verir."
         },
         {
-          "en": "Hold FIRE to shoot. Shots lock onto the nearest alien within about 35° of your facing or a few steps away, and you keep facing it as you run. Stand still and the gun turns to the nearest alien all round.",
-          "tr": "Ateş etmek için ATEŞ'i basılı tut. Atışlar baktığın yönün yaklaşık 35° içindeki ya da birkaç adım ötendeki en yakın uzaylıya kilitlenir, koşarken de ona dönük kalırsın. Durursan silah dört bir yandaki en yakın uzaylıya döner."
+          "en": "Hold fire to shoot. Shots lock onto the nearest alien within about 35° of your facing or a few steps away, and you keep facing it as you run. Stand still and the gun turns to the nearest alien all round.",
+          "tr": "Ateş etmek için ateş tuşunu basılı tut. Atışlar baktığın yönün yaklaşık 35° içindeki ya da birkaç adım ötendeki en yakın uzaylıya kilitlenir, koşarken de ona dönük kalırsın. Durursan silah dört bir yandaki en yakın uzaylıya döner."
         },
         {
           "en": "Follow the coloured beams and edge arrows: red to nests, green to rovers, yellow to keycards.",
@@ -446,14 +446,14 @@
           "tr": "WASD ya da oklar yürütür; ateş (yakındakine yumruk) için Boşluk, Z ya da Enter'ı basılı tut; Shift ya da X takla, Q ya da J yetenek, E ya da K meka; P ya da Esc duraklatır. Yıldız Haritası'nda B üssü açar."
         },
         "touch": {
-          "en": "Drag anywhere off the buttons to move. Hold the big FIRE button bottom right; DODGE, SKILL and MECH sit around it, their rings showing when they are ready.",
-          "tr": "Yürümek için düğmelerin dışında herhangi bir yerde sürükle. Sağ alttaki büyük ATEŞ düğmesini basılı tut; TAKLA, YETENEK ve MEKA onun çevresinde, halkaları hazır olduklarını gösterir."
+          "en": "Drag anywhere off the buttons to move. Hold the big crosshair button bottom right to shoot; the swerve arrow (roll), your skill icon and your mech sit around it, ringed when ready.",
+          "tr": "Yürümek için düğmelerin dışında herhangi bir yerde sürükle. Ateş etmek için sağ alttaki büyük hedef düğmesini basılı tut; çevresinde kaçış oku (takla), yetenek simgen ve meka düğmen durur, hazır olunca halkalanır."
         }
       },
       "tips": [
         {
-          "en": "Keep FIRE held while you back away: you stay facing the alien you locked onto, so you retreat and shoot at once.",
-          "tr": "Geri çekilirken ATEŞ'i bırakma: kilitlendiğin uzaylıya dönük kalırsın, böylece hem kaçar hem ateş edersin."
+          "en": "Keep fire held while you back away: you keep facing the alien you locked onto and shoot as you retreat.",
+          "tr": "Geri çekilirken ateşi bırakma: kilitlendiğin uzaylıya dönük kalırsın, böylece hem kaçar hem ateş edersin."
         },
         {
           "en": "Roll before a big target: you are invulnerable for a moment, and a shot within a second after it is a power shot.",
@@ -493,8 +493,8 @@
             "tr": "Silah kendiliğinden ateş ediyor mu?"
           },
           "a": {
-            "en": "No. Since version 1.2 you fire by holding FIRE and stop by letting go; the aim assist only picks the target. Cards like Drone Buddy and Nova still act alone.",
-            "tr": "Hayır. 1.2 sürümünden beri ATEŞ'i basılı tutarak ateş eder, bırakınca durursun; nişan yardımı yalnızca hedefi seçer. Drone Dostu ve Nova gibi kartlar kendi başına çalışır."
+            "en": "No. Since version 1.2 you fire only while holding fire; the aim assist only picks the target. Cards like Drone Buddy and Nova still act alone.",
+            "tr": "Hayır. 1.2 sürümünden beri yalnızca ateş tuşunu basılı tutarken ateş edersin; nişan yardımı yalnızca hedefi seçer. Drone Dostu ve Nova gibi kartlar kendi başına çalışır."
           }
         },
         {
@@ -1746,8 +1746,8 @@
           "tr": "Boşluk ya da ↑ GAZ, ↓ fren; ← ve → makasta yolu seçer, C ise takip kamerasıyla ön koltuk kamerası arasında geçiş yapar."
         },
         "touch": {
-          "en": "Hold GO on the right and BRAKE on the left. At a junction, tap the arrow on the side you want. A small camera button switches to the front seat view.",
-          "tr": "Sağdaki GAZ'ı ve soldaki FREN'i basılı tut. Makasta gitmek istediğin taraftaki oka dokun. Küçük kamera düğmesi ön koltuk görünümüne geçirir."
+          "en": "Hold the green gas pedal on the right and the red brake pedal on the left. At a junction, tap the arrow on the side you want: green for the safe route, orange for the thrill. A small camera button switches to the front seat view.",
+          "tr": "Sağdaki yeşil gaz pedalını ve soldaki kırmızı fren pedalını basılı tut. Makasta gitmek istediğin taraftaki oka dokun: yeşil sakin yol, turuncu heyecan yolu. Küçük kamera düğmesi ön koltuk görünümüne geçirir."
         }
       },
       "tips": [
@@ -1813,8 +1813,8 @@
             "tr": "Telefonda oynanır mı?"
           },
           "a": {
-            "en": "Yes, held upright; on a tablet or a computer it fills a landscape screen. Two thumbs are enough: GO and BRAKE, plus a tap on a side arrow at junctions.",
-            "tr": "Evet, telefonu dik tutarak; tablet ve bilgisayarda yatay ekranda oynanır. İki başparmak yeter: GAZ ve FREN, bir de makaslarda yandaki oka dokunmak."
+            "en": "Yes, held upright; on a tablet or a computer it fills a landscape screen. Two thumbs are enough: gas and brake, plus a tap on a side arrow at junctions.",
+            "tr": "Evet, telefonu dik tutarak; tablet ve bilgisayarda yatay ekranda oynanır. İki başparmak yeter: gaz ve fren, bir de makaslarda yandaki oka dokunmak."
           }
         }
       ]
@@ -2468,8 +2468,8 @@
           "tr": "WASD ya da oklarla yürürsün. Boşluk, Z, Enter ya da J saldırır; fareyle tıklarsan kılıç imlecin yönüne savrulur, basılı tutunca dönüş darbesi dolar. Shift, X, K ya da sağ tık atılır. Sunakta 1–3 ile güç seçilir."
         },
         "touch": {
-          "en": "Touch and drag on the left half of the screen to walk. The ATTACK button swings at the nearest enemy; hold it for the spin. DASH is beside it.",
-          "tr": "Yürümek için ekranın sol yarısına basıp sürükle. SALDIR düğmesi kılıcı en yakın düşmana savurur, basılı tutarsan dönüş darbesi gelir. ATIL düğmesi hemen yanındadır."
+          "en": "Touch and drag on the left half of the screen to walk. The sword button swings at the nearest enemy; hold it for the spin. The dash button (an arrow) is beside it.",
+          "tr": "Yürümek için ekranın sol yarısına basıp sürükle. Kılıçlı düğme kılıcı en yakın düşmana savurur, basılı tutarsan dönüş darbesi gelir. Atılma düğmesi (ok) hemen yanındadır."
         }
       },
       "tips": [
@@ -2680,8 +2680,8 @@
           "tr": "↑ ya da W gaz, ↓ ya da S fren ve geri vites, ← → ya da A / D direksiyon; Boşluk ya da Z turbo, H korna. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "Your left thumb steers with arrow buttons, an on-screen wheel or by tilting the phone. The GAS and BRAKE pedals and the TURBO and HORN buttons are on the right.",
-          "tr": "Sol başparmak ok düğmeleriyle, ekrandaki direksiyonla ya da telefonu eğerek yönlendirir. GAZ ve FREN pedalları ile TURBO ve KORNA düğmeleri sağdadır."
+          "en": "Your left thumb steers with arrow buttons, an on-screen wheel or by tilting the phone. On the right sit the green gas pedal, the red brake pedal, the orange turbo button (a lightning bolt) and the horn button.",
+          "tr": "Sol başparmak ok düğmeleriyle, ekrandaki direksiyonla ya da telefonu eğerek yönlendirir. Sağda yeşil gaz pedalı, kırmızı fren pedalı, turuncu turbo düğmesi (şimşek) ve korna düğmesi var."
         }
       },
       "tips": [
@@ -3750,8 +3750,8 @@
           "tr": "Harita: oklar ya da WASD yürütür, Enter içeri girer, + / - yakınlaştırır, M harita, I kahraman. Savaş: WASD ya da oklar hareket ettirir, J ya da Boşluk saldırır (ağır bitiriş için J'yi basılı tut), K ya da Shift yuvarlar, L ve U yetenek, E ya da Q iksir."
         },
         "touch": {
-          "en": "Map: tap a hex to walk, drag to look around, pinch to zoom. Battle: drag on the left to move; ATTACK, ROLL, two skills and POTION are on the right.",
-          "tr": "Harita: yürümek için altıgene dokun, bakınmak için sürükle, yakınlaştırmak için iki parmağını aç. Savaş: solda sürükleyerek yürü; SALDIR, KAÇIŞ, iki yetenek ve İKSİR sağda."
+          "en": "Map: tap a hex to walk, drag to look around, pinch to zoom. Battle: drag on the left to move; the sword (attack), the curved arrow (roll), two skills and the potion are on the right.",
+          "tr": "Harita: yürümek için altıgene dokun, bakınmak için sürükle, yakınlaştırmak için iki parmağını aç. Savaş: solda sürükleyerek yürü; kılıç (saldırı), kıvrık ok (kaçış), iki yetenek ve iksir sağda."
         },
         "mouse": {
           "en": "The mouse walks, drags and zooms the map and handles the village and hero screens; fights are played on the keyboard.",
@@ -4152,16 +4152,16 @@
           "tr": "OYNA'dan sonra hayatta kalanını ve köpeğini, ardından Kampanya ya da Son Savunma'yı seç (2. görevden sonra açılır)."
         },
         {
-          "en": "Pick a mission on the Northdale map and read its briefing.",
-          "tr": "Northdale haritasında bir görev seç ve brifingini oku."
+          "en": "Pick a mission on the map and read its briefing.",
+          "tr": "Haritada bir görev seç ve brifingini oku."
         },
         {
-          "en": "Follow the yellow arrows and the minimap. Walk over items to take them; hold USE to open chests, free survivors or start a repair, the pump or the radio.",
-          "tr": "Sarı okları ve küçük haritayı izle. Eşyaların üstünden geçince alırsın; sandık açmak, birini kurtarmak ya da tamiri, pompayı veya telsizi başlatmak için KULLAN'ı basılı tut."
+          "en": "Follow the yellow arrows and the minimap. Walk over items to take them; hold use to open chests, free survivors or start a repair, the pump or the radio.",
+          "tr": "Sarı okları ve küçük haritayı izle. Eşyaların üstünden geçince alırsın; sandık açmak, birini kurtarmak ya da tamiri, pompayı veya telsizi başlatmak için kullan tuşunu basılı tut."
         },
         {
-          "en": "Bring everyone back to the convoy, board it and drive to the Northdale sign without wrecking it; then pick a power card and visit the garage.",
-          "tr": "Herkesi konvoya getir, bin ve aracı hurdaya çevirmeden Northdale tabelasına sür; sonra bir güç kartı seç ve garaja uğra."
+          "en": "Bring everyone to the convoy, board it and drive to the Northdale sign; then pick a power card and visit the garage.",
+          "tr": "Herkesi konvoya getir, bin ve Northdale tabelasına sür; sonra bir güç kartı seç ve garaja uğra."
         }
       ],
       "controls": {
@@ -4170,8 +4170,8 @@
           "tr": "WASD ya da oklar yürütür, fare nişan alır. Saldırı: sol tık, Boşluk, J ya da Z; takla: Shift, K ya da X; Q silah ile yakın dövüşü değiştirir; R şarjör; E kullanır (yoksa yetenek); C yetenek; F köpek; P ya da Esc duraklatır. Sürüş: ←/→ direksiyon, ↑ gaz, ↓ fren, Boşluk nitro."
         },
         "touch": {
-          "en": "Drag on the left to move. ATTACK is bottom right with DODGE, ABILITY, SWAP and DOG around it; USE appears when something is in reach. The drive steers with arrows, a wheel or tilt, with GAS, BRAKE and NITRO.",
-          "tr": "Yürümek için solda sürükle. SALDIR sağ alttadır, TAKLA, YETENEK, DEĞİŞ ve KÖPEK etrafındadır; yakında bir şey olunca KULLAN belirir. Sürüşte oklar, direksiyon ya da eğimle yön verilir; GAZ, FREN ve NİTRO sağdadır."
+          "en": "Drag on the left to move. Bottom right: attack (crosshair or blade), the swerve arrow to dodge, your ability icon, two arrows to swap (round arrow: reload), two figures for the dog; a hand appears to use things. Drive: pedals and a nitro bolt.",
+          "tr": "Yürümek için solda sürükle. Sağ altta: saldırı (hedef işareti ya da bıçak), takla için kaçış oku, yetenek simgen, silah değiştirmek için çift ok (dairesel ok: şarjör), köpek için iki figür; kullanılacak bir şey olunca el belirir. Sürüş: pedallar ve nitro şimşeği."
         },
         "mouse": {
           "en": "Point at the ground to aim, hold the left button to attack.",
@@ -4196,7 +4196,7 @@
           "tr": "Şişkolar düşünce patlar, onları uzaktan bitir; boss'un kırmızı halkasından takla atarak çık."
         },
         {
-          "en": "On the drive, slow down before turns and thread the gap in each barricade.",
+          "en": "On the drive, brake before turns and thread each barricade's gap.",
           "tr": "Sürüşte virajlardan önce yavaşla ve her barikattaki boşluktan geç."
         }
       ],
@@ -4239,7 +4239,7 @@
             "tr": "Kolay mod var mı?"
           },
           "a": {
-            "en": "Yes. On Easy zombies are slower, weaker and fewer, and you get more health, ammo and convoy armour. Easy runs do not count for the leaderboard.",
+            "en": "Yes. On Easy zombies are slower, weaker and fewer, and you get more health, ammo and convoy armour. Easy runs stay off the leaderboard.",
             "tr": "Evet. Kolay'da zombiler daha yavaş, zayıf ve azdır; daha çok can, mermi ve konvoy zırhın olur. Kolay oyunlar sıralamaya girmez."
           }
         },
@@ -4259,8 +4259,8 @@
             "tr": "Telefonda çalışır mı?"
           },
           "a": {
-            "en": "Yes. On a phone it plays upright, with an on-screen stick and buttons; tablets and computers play it wide.",
-            "tr": "Evet. Telefonda dik tutularak oynanır, ekranda çubuk ve düğmeler vardır; tablette ve bilgisayarda yatay oynanır."
+            "en": "Yes: upright on phones, with an on-screen stick and buttons, and wide on tablets and computers.",
+            "tr": "Evet: telefonda dik, ekrandaki çubuk ve düğmelerle; tablette ve bilgisayarda yatay oynanır."
           }
         }
       ]
@@ -5046,8 +5046,8 @@
           "tr": "Ok tuşları ya da WASD tahtayı eğer. Bölüm ekranında oklarla seçer, Enter ile başlarsın. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "STICK: put a thumb anywhere and drag; how far you drag sets how steeply the board tips. TILT: tilt the phone itself, and tap CENTRE to make the way you are holding it the flat position.",
-          "tr": "ÇUBUK: başparmağını herhangi bir yere koyup sürükle; ne kadar uzağa sürüklersen tahta o kadar eğilir. EĞİM: telefonun kendisini eğ; tuttuğun açıyı düz kabul ettirmek için ORTALA'ya dokun."
+          "en": "STICK: put a thumb anywhere and drag; how far you drag sets how steeply the board tips. TILT: tilt the phone itself, and tap the teal re-centre button (a round arrow) to make the way you are holding it the flat position.",
+          "tr": "ÇUBUK: başparmağını herhangi bir yere koyup sürükle; ne kadar uzağa sürüklersen tahta o kadar eğilir. EĞİM: telefonun kendisini eğ; tuttuğun açıyı düz kabul ettirmek için turkuaz ortalama düğmesine (dairesel ok) dokun."
         }
       },
       "tips": [
@@ -5546,12 +5546,12 @@
           "tr": "BAŞLA'dan sonra görevine, silahına, özelliğine ve dört çubuğuna bakarak robotunu seç, sonra istasyon haritasında bir bölüm seç."
         },
         {
-          "en": "Tap STUN for your mech's quick shot until a monster falls dizzy; hold it for the charged shot, which also hits a bunny in the air.",
-          "tr": "Canavar sersemleyene kadar ŞOK tuşuna dokunarak robotunun hızlı atışını yap; basılı tutarsan dolu atış çıkar, havadaki tavşana da işler."
+          "en": "Tap the stun button for your mech's quick shot until a monster falls dizzy; hold it for the charged shot, which also hits a bunny in the air.",
+          "tr": "Canavar sersemleyene kadar şok düğmesine dokunarak robotunun hızlı atışını yap; basılı tutarsan dolu atış çıkar, havadaki tavşana da işler."
         },
         {
-          "en": "Next to a dizzy monster, press TOW and it floats behind you on the tractor beam. Walk into a pod's glowing ring to bank it before it wakes up.",
-          "tr": "Sersem bir canavarın yanında ÇEK tuşuna bas; çekici ışınla arkanda süzülür. Uyanmadan önce onu yakalamak için bir kapsülün parlayan halkasına gir."
+          "en": "Next to a dizzy monster, press the tow button and it floats behind you on the tractor beam. Walk into a pod's glowing ring to bank it before it wakes up.",
+          "tr": "Sersem bir canavarın yanında çekme düğmesine bas; çekici ışınla arkanda süzülür. Uyanmadan önce onu yakalamak için bir kapsülün parlayan halkasına gir."
         },
         {
           "en": "Bank the quota to open the exit lift, or every monster to end the level at once. Quick captures build a combo up to ×4.",
@@ -5568,8 +5568,8 @@
           "tr": "WASD ya da oklar yürütür, Shift koşturur, Boşluk ateş eder (basılı tut: dolar), E çeker ya da bırakır, Q gücü kullanır, Esc duraklatır. Robot seçiminde ←/→ robotu, ↑/↓ boyayı seçer, Enter göreve çıkarır."
         },
         "touch": {
-          "en": "Tap a mech and a paint, then DEPLOY. In play the stick on the left walks; STUN (hold to charge), TOW / DROP, POWER and the held DASH are on the right.",
-          "tr": "Bir robota ve boyaya dokun, sonra GÖREVE ÇIK. Oyunda soldaki çubuk yürütür; sağda ŞOK (basılı tut: dolar), ÇEK / BIRAK, GÜÇ ve basılı tutulan KOŞ var."
+          "en": "Tap a mech and a paint, then DEPLOY. In play the stick on the left walks; the stun button (hold to charge), tow / drop, power and the held dash button are on the right.",
+          "tr": "Bir robota ve boyaya dokun, sonra GÖREVE ÇIK. Oyunda soldaki çubuk yürütür; sağda şok (basılı tut: dolar), çek / bırak, güç ve basılı tutulan koşu düğmeleri var."
         },
         "gamepad": {
           "en": "Stick or D-pad walks; A fires (hold to charge), B tows and drops, LB uses the power, LT sprints, Start pauses. On the mech select the D-pad picks the mech and paint, A deploys.",
@@ -5674,8 +5674,8 @@
           "tr": "Oklar ya da WASD: sağ ve sol direksiyon, yukarı GAZ, aşağı fren ve geri vites. Havada GAZ burnu kaldırır, FREN indirir. Boşluk gücü kullanır, Esc duraklatır. Haritada Enter sürer, C hangarı açar."
         },
         "touch": {
-          "en": "Choose ARROWS, WHEEL or TILT steering on the menu for the left thumb; GAS, BRAKE and POWER sit under the right thumb, POWER showing the power you carry.",
-          "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç; GAZ, FREN ve GÜÇ sağ başparmağın altındadır, GÜÇ taşıdığın gücü gösterir."
+          "en": "Choose ARROWS, WHEEL or TILT steering on the menu for the left thumb; the green gas pedal, the red brake pedal and the power button sit under the right thumb, the power button showing the power you carry.",
+          "tr": "Sol başparmak için menüden OKLAR, DİREKSİYON ya da EĞİM seç; yeşil gaz pedalı, kırmızı fren pedalı ve güç düğmesi sağ başparmağın altındadır, güç düğmesi taşıdığın gücü gösterir."
         },
         "gamepad": {
           "en": "The left stick or the D-pad steers; push up for GAS and down to brake, or use RT for GAS and LT to brake. A uses the power, Start pauses.",
@@ -5784,8 +5784,8 @@
           "tr": "← → ya da A / D yönlendirir, ↑ ya da W gaz, ↓ ya da S fren ve geri vites; Boşluk, Z ya da Enter nitro, C kamerayı değiştirir. Garajda oklarla seçer, Enter ya da Boşluk ile alırsın."
         },
         "touch": {
-          "en": "The left thumb steers with arrow buttons, an on-screen wheel or by tilting (tap the wheel to centre it). GAS, BRAKE and NITRO are on the right; the camera button sits under pause.",
-          "tr": "Sol başparmak ok düğmeleriyle, ekrandaki direksiyonla ya da cihazı eğerek yönlendirir (ortalamak için direksiyona dokun). GAZ, FREN ve NİTRO sağda; kamera düğmesi duraklatmanın altında."
+          "en": "The left thumb steers with arrow buttons, an on-screen wheel or by tilting (tap the wheel to centre it). The green gas pedal, the red brake pedal and the orange nitro button are on the right; the camera button sits under pause.",
+          "tr": "Sol başparmak ok düğmeleriyle, ekrandaki direksiyonla ya da cihazı eğerek yönlendirir (ortalamak için direksiyona dokun). Yeşil gaz pedalı, kırmızı fren pedalı ve turuncu nitro düğmesi sağda; kamera düğmesi duraklatmanın altında."
         },
         "gamepad": {
           "en": "D-pad or left stick: ← → steer, ↑ accelerates, ↓ brakes. A or RT fires nitro, clicking the left stick changes the camera, Start pauses; in the garage the D-pad chooses and A buys.",
@@ -5996,8 +5996,8 @@
           "tr": "A/D ya da ←/→ koşar, W, ↑ ya da Boşluk zıplar (uzun basınca daha yükseğe), S ya da ↓ aşağı iner ve dalar, J ya da Z keser, K ya da X ateş eder, L, C ya da Shift yuvarlar, P ya da Esc duraklatır."
         },
         "touch": {
-          "en": "Drag on the left half to run; the stick's direction also shapes your blows (up launches, down slams). JUMP, SLASH, SHOOT and ROLL are on the right.",
-          "tr": "Koşmak için sol yarıda sürükle; çubuğun yönü vuruşlarını da belirler (yukarı fırlatır, aşağı yere çakar). ZIPLA, KES, ATEŞ ve YUVARLAN sağda."
+          "en": "Drag on the left half to run; the stick's direction also shapes your blows (up launches, down slams). On the right: the jump arrow (pointing up), the sword button to slash, the crosshair button to shoot and the swerve arrow to roll.",
+          "tr": "Koşmak için sol yarıda sürükle; çubuğun yönü vuruşlarını da belirler (yukarı fırlatır, aşağı yere çakar). Sağda: zıplama oku (yukarıyı gösterir), kesmek için kılıç düğmesi, ateş etmek için hedef düğmesi ve yuvarlanmak için kaçış oku."
         }
       },
       "tips": [
@@ -6916,8 +6916,8 @@
           "tr": "Hızını yelkenle ayarla (az, yarım ya da tam yelken) ve hedefe dümen kır. Kenardaki oklar ve sağ üstteki harita düşmanların, kalelerin ve sandıkların yerini gösterir."
         },
         {
-          "en": "Bring the enemy alongside and fire the side it is on: PORT for the left, STARBOARD for the right. The guns aim ahead of the target.",
-          "tr": "Düşmanı yanına al ve onun olduğu taraftan ateş et: sol için İSKELE, sağ için SANCAK. Toplar hedefin önüne nişan alır."
+          "en": "Bring the enemy alongside and fire the side it is on: port for the left, starboard for the right. The guns aim ahead of the target.",
+          "tr": "Düşmanı yanına al ve onun olduğu taraftan ateş et: sol için iskele, sağ için sancak. Toplar hedefin önüne nişan alır."
         },
         {
           "en": "Sail through the loot: chests give gold, barrels repair one heart and bottles give ten seconds of rapid reload. When the hull is low, sit in the green-marked cove to repair.",
@@ -6930,8 +6930,8 @@
           "tr": "← → dümen, ↑ ↓ (ya da W / S) yelkeni açar ya da toplar, A ya da Z iskele, D ya da X sancak toplarını ateşler, Boşluk hedefi olan tarafı ateşler, M haritayı büyütür."
         },
         "touch": {
-          "en": "Choose the helm under PLAY: arrows, a wheel or tilting the phone. PORT and STARBOARD are on the right with the sail buttons above them; tap the chart to enlarge it.",
-          "tr": "Dümeni OYNA'nın altından seç: oklar, dümen çarkı ya da telefonu eğmek. Sağda İSKELE ve SANCAK, üstlerinde yelken tuşları var; haritayı büyütmek için ona dokun."
+          "en": "Choose the helm under PLAY: arrows, a wheel or tilting the phone. The red left and right arrow buttons on the right fire the port and starboard guns, with the sail buttons above them; tap the chart to enlarge it.",
+          "tr": "Dümeni OYNA'nın altından seç: oklar, dümen çarkı ya da telefonu eğmek. Sağdaki kırmızı sol ve sağ ok düğmeleri iskele ve sancak toplarını ateşler, üstlerinde yelken tuşları var; haritayı büyütmek için ona dokun."
         }
       },
       "tips": [
@@ -8534,8 +8534,8 @@
           "tr": "WASD ya da oklar yürütür, J ya da Boşluk saldırır, K ya da Shift yuvarlar, L özel, E fıçı fırlatır. Denizde: A/D ya da ←/→ dümen, W/S ya da ↑/↓ yelken, J ya da Boşluk ateş, K kaç."
         },
         "touch": {
-          "en": "Drag on the left half to walk or steer. ATTACK, DODGE, SPECIAL and KEG sit round your right thumb; at sea they become FIRE and EVADE, with the SAIL lever beside them.",
-          "tr": "Yürümek ya da dümen kırmak için sol yarıda sürükle. SALDIR, YUVARLAN, ÖZEL ve FIÇI sağ başparmağının çevresinde; denizde ATEŞ ve KAÇ olur, yanlarında YELKEN kolu durur."
+          "en": "Drag on the left half to walk or steer. The attack (sword), dodge (curved arrow), special (star) and keg (bomb) buttons sit round your right thumb; at sea the sword becomes the cannons' crosshair, with the sail lever beside them.",
+          "tr": "Yürümek ya da dümen kırmak için sol yarıda sürükle. Saldırı (kılıç), kaçış (kıvrık ok), özel (yıldız) ve fıçı (bomba) düğmeleri sağ başparmağının çevresinde; denizde kılıç topların nişangâhına döner, yanlarında yelken kolu durur."
         }
       },
       "tips": [
@@ -8738,8 +8738,8 @@
           "tr": "← → ya da A / D yönlendirir. Boşluk, ↑, W, Z ya da Enter zıplatır. Esc ya da P duraklatır."
         },
         "touch": {
-          "en": "The left thumb steers with arrow buttons, an on-screen wheel or by tilting the phone, whichever you picked on the menu. The big red JUMP button sits under the right thumb.",
-          "tr": "Sol başparmak, menüde ne seçtiysen onunla yönlendirir: ok düğmeleri, ekrandaki direksiyon ya da telefonu eğmek. Büyük kırmızı ZIPLA düğmesi sağ başparmağın altında."
+          "en": "The left thumb steers with arrow buttons, an on-screen wheel or by tilting the phone, whichever you picked on the menu. The big blue jump button (an up arrow) sits under the right thumb.",
+          "tr": "Sol başparmak, menüde ne seçtiysen onunla yönlendirir: ok düğmeleri, ekrandaki direksiyon ya da telefonu eğmek. Büyük mavi zıplama düğmesi (yukarı ok) sağ başparmağın altında."
         }
       },
       "tips": [
@@ -9056,8 +9056,8 @@
           "tr": "1–9 o numaralı makası ya da sinyali çevirir; istersen oklarla seçip Boşluk ya da Enter ile çevirirsin. Z Sıcak Kakao'yu, X Kar Küresi'ni kullanır, M menüden yolculuk haritasını açar."
         },
         "touch": {
-          "en": "Tap a switch or a signal to flip it, and tap the COCOA and GLOBE buttons to use a power.",
-          "tr": "Çevirmek için makasa ya da sinyale dokun; güç kullanmak için KAKAO ve KÜRE düğmelerine dokun."
+          "en": "Tap a switch or a signal to flip it, and tap the cocoa cup or the snow globe in the bottom corners to use a power.",
+          "tr": "Çevirmek için makasa ya da sinyale dokun; güç kullanmak için alt köşelerdeki kakao fincanına ya da kar küresine dokun."
         }
       },
       "tips": [
@@ -10750,8 +10750,8 @@
           "tr": "WASD ya da oklarla koşarsın, Boşluk zıplatır (daha yükseğe için basılı tut), Shift ya da X atılır, Esc ya da P duraklatır. Haritada oklar bölüm seçer, Enter oynatır, S dükkânı açar."
         },
         "touch": {
-          "en": "Touch the left half of the screen for the stick. JUMP jumps (hold for higher), DASH dashes. Tap the map pins and buttons to choose.",
-          "tr": "Çubuk için ekranın sol yarısına dokun. ZIPLA zıplatır (daha yükseğe için basılı tut), ATIL atılır. Seçmek için haritadaki iğnelere ve düğmelere dokun."
+          "en": "Touch the left half of the screen for the stick. The up-arrow button jumps (hold for higher), the dash button dashes. Tap the map pins and buttons to choose.",
+          "tr": "Çubuk için ekranın sol yarısına dokun. Yukarı oklu düğme zıplatır (daha yükseğe için basılı tut), atılma düğmesi atılır. Seçmek için haritadaki iğnelere ve düğmelere dokun."
         },
         "gamepad": {
           "en": "The left stick or D-pad runs, A jumps, B dashes, Start pauses. On the map and in the shop A selects and B goes back.",
@@ -10839,8 +10839,8 @@
             "tr": "Telefonda çalışır mı?"
           },
           "a": {
-            "en": "Yes. Hold the phone sideways: the left thumb runs with the stick and the right thumb has the JUMP and DASH buttons.",
-            "tr": "Evet. Telefonu yan tut: sol başparmak çubukla koşar, sağ başparmakta ZIPLA ve ATIL düğmeleri vardır."
+            "en": "Yes. Phones play upright, tablets and computers in landscape: the left thumb runs with the stick and the right thumb has the jump and dash buttons.",
+            "tr": "Evet. Telefonda dik, tablet ve bilgisayarda yatay oynanır: sol başparmak çubukla koşar, sağ başparmakta zıplama ve atılma düğmeleri vardır."
           }
         }
       ]
@@ -11483,8 +11483,8 @@
     },
     "zombie-grove": {
       "about": {
-        "en": "Zombie Grove is a 3D survival game set in a forest camp after dark. Zombies shamble out of the trees from every side, and you have to stay alive until dawn: ten minutes on Normal, seven on Easy. You steer your hero and hold ATTACK; your weapons swing and shoot at the nearest zombie ahead, while the circling Ward Shields and the Sprocket robot fight on their own.\n\nFallen zombies leave gems. Gems fill your XP, and every level offers three cards: a new weapon, a level for one you have, or one of eight trinkets such as Trail Boots or the Lodestone. Each of the eight weapons evolves at level 5 if its paired trinket is in your bag, so the Camp Blade becomes Moonsplitter and the Ashwood Spear Thunder Pike.\n\nCoins you collect go back to the CAMP, where fifteen lasting upgrades, five locked weapons and seven more heroes are waiting. At dawn you can take your coins home or keep going into the endless night under a blood moon.",
-        "tr": "Zombi Korusu, karanlık çöktükten sonra ormandaki bir kampta geçen 3B bir hayatta kalma oyunu. Zombiler ağaçların arasından her yönden çıkıp gelir ve sen şafağa kadar dayanmak zorundasın: Normal'de on, Kolay'da yedi dakika. Kahramanını yönlendirir, SALDIR'ı basılı tutarsın; silahların önündeki en yakın zombiye savrulur ve ateş eder. Etrafında dönen Muhafız Kalkanları ile Robot Dişli ise kendi başına savaşır.\n\nDüşen zombiler kristal bırakır. Kristaller tecrübeni doldurur ve her seviyede üç kart çıkar: yeni bir silah, elindeki bir silaha seviye ya da Patika Botları, Mıknatıs Taşı gibi sekiz eşyadan biri. Sekiz silahın her biri, eşi olan eşya çantandaysa 5. seviyede evrimleşir; Kamp Kılıcı Ay Yaran'a, Dişbudak Mızrak Yıldırım Kargı'ya dönüşür.\n\nTopladığın altınlar KAMP'a gider; orada on beş kalıcı geliştirme, beş kilitli silah ve yedi kahraman daha seni bekler. Şafakta altınlarını alıp dönebilir ya da kanlı ayın altında sonsuz geceye devam edebilirsin."
+        "en": "Zombie Grove is a 3D survival game set in a forest camp after dark. Zombies shamble out of the trees from every side, and you have to stay alive until dawn: ten minutes on Normal, seven on Easy. You steer your hero and hold attack; your weapons swing and shoot at the nearest zombie ahead, while the circling Ward Shields and the Sprocket robot fight on their own.\n\nFallen zombies leave gems. Gems fill your XP, and every level offers three cards: a new weapon, a level for one you have, or one of eight trinkets such as Trail Boots or the Lodestone. Each of the eight weapons evolves at level 5 if its paired trinket is in your bag, so the Camp Blade becomes Moonsplitter and the Ashwood Spear Thunder Pike.\n\nCoins you collect go back to the CAMP, where fifteen lasting upgrades, five locked weapons and seven more heroes are waiting. At dawn you can take your coins home or keep going into the endless night under a blood moon.",
+        "tr": "Zombi Korusu, karanlık çöktükten sonra ormandaki bir kampta geçen 3B bir hayatta kalma oyunu. Zombiler ağaçların arasından her yönden çıkıp gelir ve sen şafağa kadar dayanmak zorundasın: Normal'de on, Kolay'da yedi dakika. Kahramanını yönlendirir, saldırıyı basılı tutarsın; silahların önündeki en yakın zombiye savrulur ve ateş eder. Etrafında dönen Muhafız Kalkanları ile Robot Dişli ise kendi başına savaşır.\n\nDüşen zombiler kristal bırakır. Kristaller tecrübeni doldurur ve her seviyede üç kart çıkar: yeni bir silah, elindeki bir silaha seviye ya da Patika Botları, Mıknatıs Taşı gibi sekiz eşyadan biri. Sekiz silahın her biri, eşi olan eşya çantandaysa 5. seviyede evrimleşir; Kamp Kılıcı Ay Yaran'a, Dişbudak Mızrak Yıldırım Kargı'ya dönüşür.\n\nTopladığın altınlar KAMP'a gider; orada on beş kalıcı geliştirme, beş kilitli silah ve yedi kahraman daha seni bekler. Şafakta altınlarını alıp dönebilir ya da kanlı ayın altında sonsuz geceye devam edebilirsin."
       },
       "howToPlay": [
         {
@@ -11492,8 +11492,8 @@
           "tr": "Kahramanını KAMP'ta seç (her biri farklı bir silahla başlar), sonra OYNA'ya bas."
         },
         {
-          "en": "Move and hold ATTACK. The aim marker shows which zombie your weapons will go for; a single tap gives one blow from each weapon.",
-          "tr": "Hareket et ve SALDIR'ı basılı tut. Nişan işareti silahlarının hangi zombiye gideceğini gösterir; tek dokunuş her silahtan bir vuruş çıkarır."
+          "en": "Move and hold attack. The aim marker shows which zombie your weapons will go for; a single tap gives one blow from each weapon.",
+          "tr": "Hareket et ve saldırıyı basılı tut. Nişan işareti silahlarının hangi zombiye gideceğini gösterir; tek dokunuş her silahtan bir vuruş çıkarır."
         },
         {
           "en": "Walk over gems to level up. Open the card bar when it suits you (the fight goes on in slow motion) and pick one of three cards.",
@@ -11514,8 +11514,8 @@
           "tr": "WASD ya da oklar hareket ettirir, saldırmak için J, Boşluk ya da Enter'ı basılı tut. E kartları açar, 1–3 seçer, R yeniler, B sürgün eder. Menüde C kampı açar."
         },
         "touch": {
-          "en": "Drag anywhere to move and hold the ATTACK button on the right. Tap the card button to see your choices; hold a card for its details.",
-          "tr": "Hareket etmek için ekranın herhangi bir yerinde sürükle, sağdaki SALDIR düğmesini basılı tut. Seçenekleri görmek için kart düğmesine dokun; ayrıntı için karta basılı tut."
+          "en": "Drag anywhere to move and hold the round button bottom right, which shows your first weapon. Tap the card button to see your choices; hold a card for its details.",
+          "tr": "Hareket etmek için ekranın herhangi bir yerinde sürükle, sağ alttaki, ilk silahını gösteren yuvarlak düğmeyi basılı tut. Seçenekleri görmek için kart düğmesine dokun; ayrıntı için karta basılı tut."
         }
       },
       "tips": [

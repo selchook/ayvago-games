@@ -158,7 +158,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.2.2",
+      "version": "1.2.3",
       "credits": [
         "3D models: Quaternius Ultimate Space Kit (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Interface and Casino Audio (CC0) — kenney.nl",
@@ -585,7 +585,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.5",
+      "version": "1.0.6",
       "credits": [
         "3D models: Kenney Coaster Kit, Fantasy Town Kit and Mini Characters (CC0) — kenney.nl",
         "Sound effects: Kenney Impact Sounds and Foley Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org"
@@ -807,8 +807,8 @@
         "en": "Draw your sword and descend into the cursed crypt! Every floor is a set of connected rooms: step inside and the doors slam shut until every skeleton, slime, ghost, zombie, orc and vampire is down. Smash pots, open chests, find the key to the golden vault and dash past spike and saw traps. At shrines, choose one of three blessings: a keener blade, orbiting blades, a vampire sword and more. Every third floor a giant guardian waits. The gold you collect goes to the bank: buy lasting upgrades at the camp and go deeper."
       },
       "howTo": {
-        "tr": "Klavye: WASD/oklar yürü, tıkla ya da Boşluk ile imlece saldır (basılı tut: dönüş darbesi), Shift/K/sağ tık atıl. Dokunmatik: solda sürükle yürü, SALDIR ve ATIL düğmeleri. Puan: geçilen kat ve altın.",
-        "en": "Keys: WASD/arrows to walk, click or Space to strike at the cursor (hold for a spin), Shift/K/right click to dash. Touch: drag on the left to walk, ATTACK and DASH buttons. Score: floors cleared plus gold."
+        "tr": "Klavye: WASD/oklar yürü, tıkla ya da Boşluk ile imlece saldır (basılı tut: dönüş darbesi), Shift/K/sağ tık atıl. Dokunmatik: solda sürükle yürü, kılıçlı düğmeyle saldır, oklu düğmeyle atıl. Puan: geçilen kat ve altın.",
+        "en": "Keys: WASD/arrows to walk, click or Space to strike at the cursor (hold for a spin), Shift/K/right click to dash. Touch: drag on the left to walk, the sword button strikes, the arrow button dashes. Score: floors cleared plus gold."
       },
       "genres": [
         "action",
@@ -819,7 +819,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "credits": [
         "3D models: Kenney Mini Dungeon, Graveyard Kit, Platformer Kit and Mini Characters (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org; Kenney Impact Sounds (CC0) — kenney.nl"
@@ -887,7 +887,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.4",
+      "version": "1.0.5",
       "credits": [
         "3D models: Kenney Road Pack (3D road tiles), City Kit Suburban, City Kit Commercial, City Kit Roads, Nature Kit, Car Kit, Food Kit and Mini Characters (CC0) — kenney.nl",
         "Sound effects: Kenney Impact Sounds and Interface Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org; the horn, doorbell, till, tyre screech, rain and town ambience are made in the game"
@@ -959,7 +959,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.6",
+      "version": "1.0.7",
       "credits": [
         "3D models: Quaternius Updated Modular Dungeon and Ultimate Animated Character Pack (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Foley Audio (CC0) — kenney.nl",
@@ -1100,7 +1100,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "credits": [
         "3D models: Kenney Racing Kit, Nature Kit and Platformer Kit (CC0) — kenney.nl",
         "3D athletes: Kenney Mini Characters 2.0 (CC0) — kenney.nl",
@@ -1248,7 +1248,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.4.2",
+      "version": "1.4.3",
       "credits": [
         "3D heroes: Quaternius RPG Characters (CC0) — quaternius.com",
         "Weapons: Quaternius Medieval Weapons (CC0) — quaternius.com",
@@ -1354,7 +1354,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.2.5",
+      "version": "1.2.6",
       "credits": [
         "Skateboards: Ayvago's own black and blue board models and their skins",
         "3D models: Kenney Mini Skate, Mini Characters, City Kit Suburban, City Kit Industrial, City Kit Commercial, City Kit Roads and Nature Kit (CC0) — kenney.nl",
@@ -1390,7 +1390,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.2",
+      "version": "1.0.3",
       "credits": [
         "3D models: Quaternius Zombie Apocalypse Kit and Buildings Pack (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact, Foley, Interface and Casino Audio (CC0) — kenney.nl",
@@ -1682,7 +1682,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "credits": [
         "3D models: Kenney Platformer Kit and Nature Kit (CC0) — kenney.nl",
         "Sound effects: Kenney Impact Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org"
@@ -1839,8 +1839,8 @@
         "en": "Cute monsters have escaped from a space station's containment lab! Pick one of four mechs at the start of every run: Mike's rapid twin blaster, Leela's piercing charge beam, Stan's spread shot or George's plasma lobber. Walk room by room, stun the monsters, drag them on the tractor beam and drop them into a pod's glowing ring. Hopping frogs, bunnies that leap over quick shots, runners, birbs that spook the others, fish that split in two, ninjas that vanish, spiky cactoros, punching yetis and orcs, aliens that lob orbs and mushroom kings that puff spore clouds; the ones left loose eat snacks and evolve. Laser gates, sweeping turrets, locked doors, conveyor belts, ice and teleporters. Twenty levels in four sectors, each ending with a giant boss. Powers, hangar upgrades and paints unlocked with stars. Easy or Normal."
       },
       "howTo": {
-        "tr": "Klavye: WASD/oklar yürü, Shift koş, Boşluk ateş (basılı tut: robotun dolu atışı), E çek/bırak, Q güç. Dokunmatik: solda çubuk; sağda ŞOK, ÇEK, GÜÇ ve basılı tutulan KOŞ.",
-        "en": "Keyboard: WASD/arrows walk, Shift sprint, Space fire (hold for your mech's charged shot), E tow/drop, Q power. Touch: the stick on the left; STUN, TOW, POWER and the held DASH on the right."
+        "tr": "Klavye: WASD/oklar yürü, Shift koş, Boşluk ateş (basılı tut: robotun dolu atışı), E çek/bırak, Q güç. Dokunmatik: solda çubuk; sağda şok, çekme, güç ve basılı tutulan koşu düğmeleri.",
+        "en": "Keyboard: WASD/arrows walk, Shift sprint, Space fire (hold for your mech's charged shot), E tow/drop, Q power. Touch: the stick on the left; the stun, tow, power and held dash buttons on the right."
       },
       "genres": [
         "action",
@@ -1852,7 +1852,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.1.1",
+      "version": "1.1.2",
       "credits": [
         "3D models: Quaternius Ultimate Modular Sci-Fi, Animated Mech Pack, Ultimate Monsters (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Sci-fi Sounds (CC0) — kenney.nl",
@@ -1888,7 +1888,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.4",
+      "version": "1.0.5",
       "credits": [
         "3D models: Kenney Space Kit (CC0) — kenney.nl",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Sci-fi Sounds (CC0) — kenney.nl",
@@ -1926,7 +1926,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.5.5",
+      "version": "1.5.6",
       "credits": [
         "3D models: Kenney Toy Car Kit, Racing Kit, Nature Kit, Platformer Kit and Mini Characters (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -1993,7 +1993,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.1.2",
+      "version": "1.1.3",
       "credits": [
         "3D models: Quaternius Cyberpunk Game Kit (CC0) — quaternius.com",
         "Sound effects: Juhani Junkala and Kenney (CC0) — kenney.nl",
@@ -2305,7 +2305,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.1.2",
+      "version": "1.1.3",
       "credits": [
         "3D models: Kenney Pirate Kit (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Interface Sounds (CC0) — kenney.nl"
@@ -2481,7 +2481,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.1.3",
+      "version": "1.1.4",
       "credits": [
         "3D models: Quaternius Ultimate Modular Ruins Pack and Ultimate Platformer Pack (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Foley Audio (CC0) — kenney.nl",
@@ -2612,7 +2612,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.1.4",
+      "version": "1.1.5",
       "credits": [
         "3D models: Kenney Retro Urban Kit, Mini Characters, City Kit Commercial and City Kit Industrial (CC0) — kenney.nl",
         "Sound effects: Kenney Impact Sounds and Foley Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org"
@@ -2807,8 +2807,8 @@
         "en": "Raid island after island in a 3D pirate brawler and sail your ship between them: chain sword combos, dodge the red warnings, set your sails, fire broadsides at skeleton rowboats and a ghost ship, swim out to hidden islets, and beat the Kraken and Captain Bonebeard."
       },
       "howTo": {
-        "tr": "Dokunmatik: solda sürükleyerek yürü ya da dümen kır; sağda SALDIR/ATEŞ, YUVARLAN/KAÇ, ÖZEL, FIÇI ve denizde YELKEN kolu. Klavye: WASD/oklar (denizde W/S ya da ↑/↓ yelken), J ya da Boşluk saldırı ve top atışı, K ya da Shift kaçış, L özel, E fıçı.",
-        "en": "Touch: drag on the left to walk or steer; ATTACK/FIRE, DODGE/EVADE, SPECIAL, KEG and at sea the SAIL lever on the right. Keys: WASD/arrows (at sea W/S or ↑/↓ set the sails), J or Space attack and fire, K or Shift dodge, L special, E keg."
+        "tr": "Dokunmatik: solda sürükleyerek yürü ya da dümen kır; sağda saldırı/ateş, kaçış, özel ve fıçı düğmeleri, denizde yelken kolu. Klavye: WASD/oklar (denizde W/S ya da ↑/↓ yelken), J ya da Boşluk saldırı ve top atışı, K ya da Shift kaçış, L özel, E fıçı.",
+        "en": "Touch: drag on the left to walk or steer; the attack/fire, dodge, special and keg buttons and at sea the sail lever on the right. Keys: WASD/arrows (at sea W/S or ↑/↓ set the sails), J or Space attack and fire, K or Shift dodge, L special, E keg."
       },
       "genres": [
         "action",
@@ -2819,7 +2819,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.3.2",
+      "version": "1.3.3",
       "credits": [
         "3D models: Quaternius Pirate Kit (CC0) — quaternius.com",
         "Props and sounds: Kenney (CC0) — kenney.nl",
@@ -2887,7 +2887,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.1.5",
+      "version": "1.1.6",
       "credits": [
         "3D models: Kenney Car Kit and Platformer Kit (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org"
@@ -2991,7 +2991,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.0.4",
+      "version": "1.0.5",
       "credits": [
         "3D models: Kenney Holiday Kit and Train Kit (CC0) — kenney.nl",
         "Sound effects: Kenney Impact Sounds and Interface Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org; the chug, whistle, sleigh bells, trombone and jingle are made in the game"
@@ -3526,8 +3526,8 @@
         "en": "A 3D obstacle course over floating sky islands, full of traps! Run, jump and dash past spinning saws, spikes that rise on a rhythm, rolling spiked logs, cannonballs, bombs with lit fuses and swinging spiked balls to reach the flag. Bounce off springs, pull levers to open gates, open chests with keys and catch your breath at checkpoints. Collect coins, find gems and every stage's three stars, and beat the traps with the Thunder, Shield, Magnet and Spring powers. Four worlds, twenty stages; buy lasting upgrades in the shop between stages. Easy or Normal."
       },
       "howTo": {
-        "tr": "Soldaki çubukla ya da WASD/oklarla koş; ZIPLA ya da Boşluk ile zıpla (basılı tut, daha yükseğe), ATIL ya da Shift/X ile atıl. Kalpler biterse tur biter; düşersen kontrol noktasından devam edersin.",
-        "en": "Run with the stick on the left or WASD/arrows; JUMP or Space to jump (hold for higher), DASH or Shift/X to dash. The run ends when your hearts run out; a fall puts you back on the last checkpoint."
+        "tr": "Soldaki çubukla ya da WASD/oklarla koş; zıplama düğmesi ya da Boşluk ile zıpla (basılı tut, daha yükseğe), atılma düğmesi ya da Shift/X ile atıl. Kalpler biterse tur biter; düşersen kontrol noktasından devam edersin.",
+        "en": "Run with the stick on the left or WASD/arrows; the jump button or Space to jump (hold for higher), the dash button or Shift/X to dash. The run ends when your hearts run out; a fall puts you back on the last checkpoint."
       },
       "genres": [
         "action",
@@ -3539,7 +3539,7 @@
         "keyboard",
         "gamepad"
       ],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "credits": [
         "3D models: Quaternius Ultimate Platformer Pack (CC0) — quaternius.com",
         "Sounds: Juhani Junkala (CC0) — opengameart.org; Kenney Impact and Foley Audio (CC0) — kenney.nl",
@@ -3784,7 +3784,7 @@
         "touch",
         "keyboard"
       ],
-      "version": "1.2.4",
+      "version": "1.2.5",
       "credits": [
         "3D models: Kenney Mini Forest and Mini Characters (CC0) — kenney.nl",
         "Sound effects: Juhani Junkala (CC0) — opengameart.org; Kenney Impact, Foley and Casino Audio (CC0) — kenney.nl"
