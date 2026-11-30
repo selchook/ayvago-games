@@ -2,7 +2,7 @@
 // bar, the level and XP chip, the weapon tray with level pips, the boss bar and the banners. Every
 // always-visible readout sits in a core HUD chip.
 import Phaser from 'phaser';
-import { txt, t, hudChip, HudChip, HUD_GAP, labelAt, fitWidth } from '@core';
+import { txt, t, hudChip, HudChip, HUD_GAP, labelAt, fitWidth, TouchFace } from '@core';
 import { bannerStyle, S_SUB, S_WARN, S_WARN_SUB } from './labels';
 import { MAX_LEVEL, BUFF_IDS, BUFF_TIME, type WeaponId, type PassiveId, type BuffId } from './defs';
 import { weaponArt, passiveArt, powerArt, POWER_HUE, HEART } from './art';
@@ -371,16 +371,16 @@ export function bossWarning(scene: Phaser.Scene, name: string): void {
 
 /**
  * The big round ATTACK button on the right thumb's side: hold it to keep every weapon attacking at
- * its own rate, tap it for one attack each. It shows the first weapon's icon, a ring with a
- * segment per manual weapon that fills as it cools down (gold when ready), a glow that pulses when
- * a zombie is in reach, and the keys on a keyboard. It tracks its own pointer, so a thumb sliding a
- * little off it keeps attacking until it lifts.
+ * its own rate, tap it for one attack each. A house touch face (TouchFace: no word, 70% opaque at
+ * rest, solid while held, dimmed with nothing to attack with) showing the first weapon's icon, a
+ * ring with a segment per manual weapon that fills as it cools down (gold when ready), a glow that
+ * pulses when a zombie is in reach, and the keys on a keyboard. It tracks its own pointer, so a
+ * thumb sliding a little off it keeps attacking until it lifts.
  */
 export class AttackButton {
   readonly root: Phaser.GameObjects.Container;
   private g: Phaser.GameObjects.Graphics;
-  private icon: Phaser.GameObjects.Image;
-  private label: Phaser.GameObjects.Text;
+  private face: TouchFace;
   private keys: Phaser.GameObjects.Text | null = null;
   private zone: Phaser.GameObjects.Zone;
   private pointer = -1;
@@ -393,10 +393,8 @@ export class AttackButton {
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, readonly r: number, keyHint: string) {
     this.root = scene.add.container(x, y).setScrollFactor(0).setDepth(UI_DEPTH + 2);
     this.g = scene.add.graphics();
-    this.icon = scene.add.image(0, -r * 0.2, '__WHITE').setVisible(false);
-    this.label = txt(scene, 0, r * 0.38, t('attack'), { title: true, size: Math.round(r * 0.27), strokeThickness: 5 });
-    if (this.label.width > r * 1.6) this.label.setScale((r * 1.6) / this.label.width);
-    this.root.add([this.g, this.icon, this.label]);
+    this.face = new TouchFace(scene, 0, 0, { icon: 'attack', radius: r });
+    this.root.add([this.g, this.face.root]);
     if (keyHint) {
       this.keys = txt(scene, 0, r + 30, keyHint, { title: true, size: 17, color: '#ffe0c8', strokeThickness: 4 });
       this.root.add(this.keys);
@@ -427,14 +425,12 @@ export class AttackButton {
   /** A press from the keyboard: the button reacts the same way. */
   kick(): void { this.flashT = 0.18; }
 
-  /** The first manual weapon's icon in the middle. */
+  /** The first manual weapon's icon on the face (the house attack symbol with none). */
   setIcon(key: string): void {
     if (key === this.iconKey) return;
     this.iconKey = key;
-    this.icon.setVisible(!!key);
-    if (!key) return;
-    const s = this.r * 0.78;
-    this.icon.setTexture(key).setDisplaySize(s, s);
+    if (key) this.face.setTexture(key);
+    else this.face.setIcon('attack');
   }
 
   setVisible(on: boolean): void {
@@ -449,18 +445,13 @@ export class AttackButton {
   draw(held: boolean, ready: number[], reach: boolean, time: number, dt: number, dim = false): void {
     const g = this.g.clear(), r = this.r;
     this.flashT = Math.max(0, this.flashT - dt);
-    const press = held || this.flashT > 0;
-    this.root.setScale(press ? 0.93 : 1);
+    this.face.setHeld(held || this.flashT > 0).setAvailable(!dim);
     // the pulse: a gold glow when a zombie is in reach and the button is not held
     if (reach && !held && !dim) {
       const k = 0.5 + Math.sin(time * 7) * 0.5;
       g.fillStyle(0xffb04a, 0.1 + k * 0.12).fillCircle(0, 0, r + 26 + k * 6);
       g.lineStyle(4, 0xffd23f, 0.35 + k * 0.5).strokeCircle(0, 0, r + 20 + k * 5);
     }
-    g.fillStyle(0x000000, 0.3).fillCircle(0, 6, r);
-    g.fillStyle(press ? 0xff6a3a : 0xc8402e, dim ? 0.35 : press ? 0.95 : 0.78).fillCircle(0, 0, r);
-    g.fillStyle(0xffffff, dim ? 0.04 : press ? 0.22 : 0.14).fillCircle(0, -r * 0.3, r * 0.64);
-    g.lineStyle(4, 0xffffff, dim ? 0.25 : press ? 0.95 : 0.7).strokeCircle(0, 0, r);
     // a ring segment per manual weapon, filling as it cools down
     const n = ready.length, gap = n > 1 ? 0.16 : 0;
     for (let i = 0; i < n; i++) {
@@ -473,7 +464,5 @@ export class AttackButton {
         g.beginPath(); g.arc(0, 0, r + 9, a0, a0 + span * Math.min(1, k), false); g.strokePath();
       }
     }
-    this.icon.setAlpha(dim ? 0.4 : 1);
-    this.label.setAlpha(dim ? 0.55 : 1);
   }
 }
