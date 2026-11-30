@@ -16,7 +16,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, t, isEasy, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, labelAt, labelTexture, fitWidth,
-  bakeFmt, glyphAtlas, FmtLine, GlyphText, isModalOpen, NUMERIC_GLYPHS, showKeyHelp, type HudChip, type LabelStyle, type KeyHelpHint,
+  bakeFmt, glyphAtlas, FmtLine, GlyphText, isModalOpen, NUMERIC_GLYPHS, showKeyHelp, TouchFace, TOUCH_COLORS, type HudChip, type TouchIcon, type LabelStyle, type KeyHelpHint,
 } from '@core';
 import type { World3D } from '@core/three';
 import { View } from './view';
@@ -28,7 +28,7 @@ import { THEME } from './arena';
 import type { Spot } from './world';
 import { rollCards, CARD, type CardId } from './powers';
 import { loadMeta, saveMeta, crewOpen, type Meta } from './meta';
-import { makeArt, iconImg, setIcon, ARROW, ARROW_RED, ARROW_CYAN, BTN_FACE } from './art';
+import { makeArt, iconImg, setIcon, ARROW, ARROW_RED, ARROW_CYAN } from './art';
 import {
   CrewScreen, MapScreen, BriefScreen, DraftScreen, SummaryScreen, BaseScreen, pauseSides, type Panel, type ScreenHost,
 } from './screens';
@@ -43,7 +43,6 @@ const S_BIG: LabelStyle = { size: 78, fill: ['#ffffff', '#9af0ff', '#4ac8ff'], s
 const S_TOAST: LabelStyle = { size: 26, color: '#fff2cc', stroke: INK, strokeWidth: 5 };
 /** How far the hint line rises while the first-time keys show along the bottom. */
 const KEY_HINT_LIFT = 110;
-const S_BTN: LabelStyle = { size: 17, color: '#ffffff', stroke: INK, strokeWidth: 4 };
 const S_KEY: LabelStyle = { size: 15, color: '#ffe08a', stroke: INK, strokeWidth: 4 };
 const S_DMG: LabelStyle = { size: 26, color: '#ffffff', stroke: INK, strokeWidth: 5 };
 const S_CRIT: LabelStyle = { size: 34, color: '#ffd84a', stroke: INK, strokeWidth: 6 };
@@ -69,32 +68,40 @@ export function prebakePlay(scene: Phaser.Scene): void {
   bakeFmt(scene, 'keyN', ['n', 'm'], S_TOAST);
   bakeFmt(scene, 'crystalsN', ['n'], S_TOAST);
   for (const m of MISSIONS) labelTexture(scene, t('m_' + m.n), S_BANNER);
-  for (const k of ['fireBtn', 'dodge', 'skillBtn', 'mech']) labelTexture(scene, t(k), S_BTN);
   for (const k of [t('keySpace'), 'Shift', 'Q', 'E']) labelTexture(scene, k, S_KEY);
   for (const b of ['titan', 'queen', 'king']) labelTexture(scene, t('b_' + b), S_BOSS);
   for (const o of [S_DMG, S_CRIT, S_HURT]) glyphAtlas(scene, o);
 }
 
-/** A round action button: a glass disc, an icon, a ring for its cooldown or charge, its words. */
+/**
+ * A round action button in the house style (TouchFace: a symbol on a solid disc with a white ring,
+ * no word, 70% opaque at rest, solid while held, dimmed while it cannot be used): a house icon
+ * (FIRE, DODGE) or the game's own art (the hero's skill, the hero's mech) on the face, a ring round
+ * it for its cooldown or charge and, on desktops, its key.
+ */
 class ActionButton {
   readonly root: Phaser.GameObjects.Container;
   private ring: Phaser.GameObjects.Graphics;
-  private face: Phaser.GameObjects.Image;
-  readonly icon: Phaser.GameObjects.Image;
+  private face: TouchFace;
+  /** The game's art on the face (skill and mech; null for a house icon). */
+  readonly icon: Phaser.GameObjects.Image | null = null;
   presses = 0;
   /** The finger holding it down (-1: none); FIRE fires while it is held. */
   private holdId = -1;
   private pop = 0;
   private lastReady = false;
 
-  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, private kind: 'fire' | 'dodge' | 'skill' | 'mech', icon: string, label: string, keyHint: string, private color: number) {
+  constructor(private scene: Phaser.Scene, x: number, y: number, readonly r: number, private kind: 'fire' | 'dodge' | 'skill' | 'mech', face: { icon: TouchIcon } | { art: string; color: number }, keyHint: string) {
     this.root = scene.add.container(x, y).setScrollFactor(0).setDepth(9050);
-    this.face = scene.add.image(0, 0, BTN_FACE + kind).setDisplaySize(r * 2.2, r * 2.2);
-    this.icon = iconImg(scene, 0, -r * 0.14, icon, r * 0.95);
+    this.face = new TouchFace(scene, 0, 0, 'icon' in face ? { icon: face.icon, radius: r } : { color: face.color, radius: r });
+    if ('art' in face) {
+      // (the skill's icons are painted, the mechs' are frames of the icon sheet: the art sits on the face)
+      this.icon = iconImg(scene, 0, 0, face.art, ActionButton.artSize(r, kind));
+      this.face.root.add(this.icon);
+    }
     this.ring = scene.add.graphics();
-    const lab = fitWidth(labelAt(scene, 0, r * 0.56, label, S_BTN), r * 1.7);
-    this.root.add([this.face, this.ring, this.icon, lab]);
-    if (keyHint) this.root.add(labelAt(scene, 0, r + 16, keyHint, S_KEY));
+    this.root.add([this.ring, this.face.root]);
+    if (keyHint) this.root.add(labelAt(scene, 0, r + 22, keyHint, S_KEY));
     // a generous hit circle; the press never starts the movement stick
     const R = r * 1.15;
     const zone = scene.add.zone(x, y, R * 2, R * 2).setScrollFactor(0).setDepth(9060)
@@ -112,6 +119,9 @@ class ActionButton {
     this.zoneObj = zone;
   }
 
+  /** The size of the game's art on a face of radius `r` (the mechs' sheet frames have room round the model). */
+  static artSize(r: number, kind: 'skill' | 'mech' | 'fire' | 'dodge'): number { return r * (kind === 'mech' ? 1.6 : 1.2); }
+
   /** A finger is on it (pressed on the button and not lifted yet). */
   get held(): boolean { return this.holdId >= 0; }
 
@@ -124,19 +134,19 @@ class ActionButton {
 
   setVisible(on: boolean): void { this.root.setVisible(on); if (on) this.zoneObj.setInteractive(); else { this.zoneObj.disableInteractive(); this.holdId = -1; this.presses = 0; } }
 
-  /** `k` 0..1 filled; ready lights it; a count badge for the skill's charges. */
+  /** `k` 0..1 filled (a cooldown, the mech's charge or time left); ready lights it, else it is dimmed. */
   draw(k: number, ready: boolean, time: number, dt: number): void {
     this.pop = Math.max(0, this.pop - dt);
     const g = this.ring.clear();
-    const R = this.r * 1.02;
-    g.lineStyle(7, 0x0a0620, 0.6).strokeCircle(0, 0, R);
-    if (k > 0) g.lineStyle(7, ready ? this.color : 0x8a84b0, 1).beginPath().arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)).strokePath();
-    if (ready && this.kind === 'mech') g.lineStyle(4, 0xffffff, 0.4 + Math.sin(time * 8) * 0.3).strokeCircle(0, 0, R + 7);
-    // FIRE glows while it is held (by a finger, a key or the pad)
-    if (this.kind === 'fire' && this.down) g.fillStyle(this.color, 0.22).fillCircle(0, 0, R - 4).lineStyle(4, 0xffffff, 0.75).strokeCircle(0, 0, R + 6);
-    this.face.setTexture(BTN_FACE + (ready ? this.kind : 'off'));
-    this.icon.setAlpha(ready ? 1 : 0.5);
-    const s = (this.kind === 'fire' && this.down ? 0.94 : 1) + this.pop * 0.6 + (ready && this.kind === 'mech' ? Math.sin(time * 8) * 0.03 : 0);
+    const R = this.r + 7;
+    if (k > 0 && k < 1) {
+      g.lineStyle(7, 0x0a0620, 0.55).strokeCircle(0, 0, R);
+      g.lineStyle(6, 0xffffff, 0.95).beginPath().arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)).strokePath();
+    }
+    if (ready && this.kind === 'mech') g.lineStyle(4, 0xffffff, 0.4 + Math.sin(time * 8) * 0.3).strokeCircle(0, 0, R + 4);
+    this.face.setAvailable(ready);
+    this.face.setHeld(this.held || (this.kind === 'fire' && this.down));
+    const s = 1 + this.pop * 0.6 + (ready && this.kind === 'mech' ? Math.sin(time * 8) * 0.03 : 0);
     this.root.setScale(s);
     if (ready && !this.lastReady && this.kind !== 'dodge') this.scene.tweens.add({ targets: this.root, scale: 1.18, duration: 120, yoyo: true });
     this.lastReady = ready;
@@ -340,10 +350,10 @@ export class PlayScene extends ArcadeScene {
     const sp = touch ? k : k * 1.14;
     const at = (deg: number, d: number): [number, number] => [cx + Math.cos(deg * Math.PI / 180) * d * sp, cy - Math.sin(deg * Math.PI / 180) * d * sp];
     const key = (s: string) => (touch ? '' : s);
-    this.btnFire = new ActionButton(this, cx, cy, 80 * k, 'fire', 'p-aim', t('fireBtn'), key(t('keySpace')), 0xff5a5a);
-    this.btnDodge = new ActionButton(this, ...at(178, 178), 58 * k, 'dodge', 'p-dodge', t('dodge'), key('Shift'), 0x5ae8ff);
-    this.btnSkill = new ActionButton(this, ...at(132, 192), 56 * k, 'skill', SKILL_ICON[hero], t('skillBtn'), key('Q'), 0xff8a2a);
-    this.btnMech = new ActionButton(this, ...at(88, 182), 56 * k, 'mech', 'mech-' + hero, t('mech'), key('E'), 0xffd84a);
+    this.btnFire = new ActionButton(this, cx, cy, 80 * k, 'fire', { icon: 'fire' }, key(t('keySpace')));
+    this.btnDodge = new ActionButton(this, ...at(178, 178), 58 * k, 'dodge', { icon: 'dodge' }, key('Shift'));
+    this.btnSkill = new ActionButton(this, ...at(132, 192), 56 * k, 'skill', { art: SKILL_ICON[hero], color: TOUCH_COLORS.boost }, key('Q'));
+    this.btnMech = new ActionButton(this, ...at(88, 182), 56 * k, 'mech', { art: 'mech-' + hero, color: TOUCH_COLORS.special }, key('E'));
     const bs = [this.btnFire, this.btnDodge, this.btnSkill, this.btnMech];
     this.padBox = { left: Math.min(...bs.map((b) => b.root.x - b.r * 1.15)), top: Math.min(...bs.map((b) => b.root.y - b.r * 1.15)) };
   }
@@ -589,8 +599,8 @@ export class PlayScene extends ArcadeScene {
     this.view.setHero(h);
     this.mapView.setHero(h);
     this.baseView.setHero(h);
-    setIcon(this.btnSkill.icon, SKILL_ICON[h], this.btnSkill.r * 0.95);
-    setIcon(this.btnMech.icon, 'mech-' + h, this.btnMech.r * 0.95);
+    setIcon(this.btnSkill.icon!, SKILL_ICON[h], ActionButton.artSize(this.btnSkill.r, 'skill'));
+    setIcon(this.btnMech.icon!, 'mech-' + h, ActionButton.artSize(this.btnMech.r, 'mech'));
   }
 
   private openMap(): void {

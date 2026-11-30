@@ -14,7 +14,6 @@ export const ARROW_RED = 'ac-arrow-red';
 export const ARROW_CYAN = 'ac-arrow-cyan';
 export const STAR_ON = 'ac-star-on';
 export const STAR_OFF = 'ac-star-off';
-export const BTN_FACE = 'ac-btn-';
 export const RING = 'ac-ring';
 const INK = '#170c3a';
 
@@ -263,17 +262,6 @@ export function makeArt(scene: Phaser.Scene): void {
     });
   }
   bake(scene, RING, 128, 128, (c) => { c.strokeStyle = '#ffffff'; c.lineWidth = 10; c.beginPath(); c.arc(64, 64, 56, 0, Math.PI * 2); c.stroke(); });
-  // the round action buttons: a glass disc in the button's colour
-  for (const [k, col] of [['fire', '#ff5a5a'], ['dodge', '#5ae8ff'], ['skill', '#ff8a2a'], ['mech', '#ffd84a'], ['off', '#6a648a']] as [string, string][]) {
-    bake(scene, BTN_FACE + k, 176, 176, (c) => {
-      c.save(); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 10; c.shadowOffsetY = 5;
-      c.fillStyle = 'rgba(10,6,32,0.55)'; c.beginPath(); c.arc(88, 88, 78, 0, Math.PI * 2); c.fill(); c.restore();
-      c.lineWidth = 5; c.strokeStyle = col; c.beginPath(); c.arc(88, 88, 76, 0, Math.PI * 2); c.stroke();
-      const g = c.createRadialGradient(70, 60, 6, 88, 88, 70);
-      g.addColorStop(0, 'rgba(255,255,255,0.28)'); g.addColorStop(1, 'rgba(255,255,255,0.02)');
-      c.fillStyle = g; c.beginPath(); c.arc(88, 88, 70, 0, Math.PI * 2); c.fill();
-    });
-  }
 }
 
 /** An icon (sheet frame or painted) as an image of `size` px. */

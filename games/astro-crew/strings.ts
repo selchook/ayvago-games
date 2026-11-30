@@ -82,7 +82,7 @@ const tr: Record<string, string> = {
   // pause
   yourCards: 'Kartların', noCards: 'Henüz kart yok: seviye atladıkça seçersin.', missionCard: 'Görev',
   // play
-  fireBtn: 'ATEŞ', dodge: 'TAKLA', skillBtn: 'YETENEK', mech: 'MEKA', keySpace: 'Boşluk',
+  keySpace: 'Boşluk',
   alertN: 'Saldırı {n}/{m}', bossIn: 'BOSS GELİYOR!', rage: 'Öfkelendi!', mechReady: 'MEKA HAZIR!', mechGo: 'MEKA!',
   keyN: 'Anahtar kart {n}/{m}', beacon: 'İşaretçiye dön ve dayan!',
   hiveAlert: 'KOVAN ALARMI!', alertDome: 'Kubbeye saldırıyorlar!', alertHunt: 'Seni avlamaya geliyorlar!', alertEnd: 'Alarm atlatıldı!',
@@ -171,7 +171,7 @@ const en: Record<string, string> = {
   join_flamingo: 'Fernando the Flamingo joins the crew!', join_panda: 'Rae the Red Panda joins the crew!',
   baseTitle: 'Base', baseSub: 'Grow your base with crystals; modules stay with you for every run.', buy: 'BUY', maxed: 'MAX', toMap: 'STAR MAP', poor: 'Not enough crystals', bought: 'Built!', rankN: 'Rank {n}',
   yourCards: 'Your cards', noCards: 'No cards yet: you pick one at every level-up.', missionCard: 'Mission',
-  fireBtn: 'FIRE', dodge: 'DODGE', skillBtn: 'SKILL', mech: 'MECH', keySpace: 'Space',
+  keySpace: 'Space',
   alertN: 'Attack {n}/{m}', bossIn: 'BOSS INCOMING!', rage: 'Enraged!', mechReady: 'MECH READY!', mechGo: 'MECH!',
   keyN: 'Keycard {n}/{m}', beacon: 'Back to the beacon and hold out!',
   hiveAlert: 'HIVE ALERT!', alertDome: 'They are going for the dome!', alertHunt: 'They are coming for you!', alertEnd: 'Alert beaten back!',
