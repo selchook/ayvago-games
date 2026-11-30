@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { runsOf } from './orient-runs.mjs';
 import { FIXTURE_SLUG, isUnity, servable } from './game-list.mjs';
 import { useUnityFixture } from './unity-fixture.mjs';
+import { testPort } from './test-port.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -39,7 +40,7 @@ const slugs = (fixture ? [...only, FIXTURE_SLUG] : only.length ? only : readdirS
   .filter((s) => servable(root, s, dev));
 if (!slugs.length) { console.error('nothing to test — run npm run build first (or pass --dev)'); process.exit(1); }
 
-const PORT = Number(process.env.AYVAGO_TEST_PORT) || 4300 + Math.floor(Math.random() * 500);
+const PORT = testPort(4300, 500);
 const server = spawn('npx', dev ? ['vite', '--port', String(PORT), '--strictPort'] : ['vite', 'preview', '--port', String(PORT), '--strictPort'],
   { cwd: root, stdio: 'pipe', detached: true, env: { ...process.env, VITE_CACHE_DIR: join(tmpdir(), `ayvago-vite-${PORT}`) } });
 await new Promise((r) => { server.stdout.on('data', (d) => String(d).includes('Local') && r()); setTimeout(r, 10000); });

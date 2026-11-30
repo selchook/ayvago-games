@@ -55,6 +55,7 @@ import { deflateSync, crc32 } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { FIXTURE_SLUG, metaOf } from './game-list.mjs';
 import { useUnityFixture } from './unity-fixture.mjs';
+import { testPort } from './test-port.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -1451,7 +1452,7 @@ async function capture(browser, slug, land, tune) {
 const framesDir = process.env.CARD_FRAMES;
 const fromFrames = args.includes('--from-frames');
 if (fromFrames && !framesDir) throw new Error('--from-frames needs CARD_FRAMES=<dir>');
-const PORT = Number(process.env.AYVAGO_TEST_PORT) || 5600 + Math.floor(Math.random() * 300);
+const PORT = testPort(5600, 300);
 const server = fromFrames ? null : spawn('npx', dev ? ['vite', '--port', String(PORT), '--strictPort'] : ['vite', 'preview', '--port', String(PORT), '--strictPort'],
   { cwd: root, stdio: 'pipe', detached: true, env: { ...process.env, VITE_CACHE_DIR: join(tmpdir(), `ayvago-vite-${PORT}`) } });
 if (server) await new Promise((r) => { server.stdout.on('data', (d) => String(d).includes('Local') && r()); setTimeout(r, 10000); });

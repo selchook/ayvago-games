@@ -17,6 +17,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { runsOf } from './orient-runs.mjs';
+import { testPort } from './test-port.mjs';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -33,7 +34,7 @@ const slugs = (only.length ? only : readdirSync(join(root, 'games')).filter(uses
   .filter((s) => existsSync(dist ? join(root, 'dist', 'games', s, 'index.html') : join(root, 'games', s, 'index.html')));
 if (!slugs.length) { console.error('no 3D game to check' + (dist ? ' (run npm run build first)' : '')); process.exit(1); }
 
-const PORT = Number(process.env.AYVAGO_TEST_PORT) || 4800 + Math.floor(Math.random() * 400);
+const PORT = testPort(4800, 400);
 const server = spawn('npx', dist ? ['vite', 'preview', '--port', String(PORT), '--strictPort'] : ['vite', '--port', String(PORT), '--strictPort'],
   { cwd: root, stdio: 'pipe', detached: true, env: { ...process.env, VITE_CACHE_DIR: join(tmpdir(), `ayvago-vite-${PORT}`) } });
 await new Promise((r) => { server.stdout.on('data', (d) => String(d).includes('Local') && r()); setTimeout(r, 10000); });
