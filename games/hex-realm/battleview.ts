@@ -9,6 +9,7 @@
 // 1.2: the loose crates (one merged mesh, rebuilt as they break), a ring under the soft target, the
 // heavy charge as a filling gold ring on the ground and a glow on the weapon hand (no pips over the
 // head), the perfect dodge, and the foes' states shown on them (burning embers, stun stars, roots).
+import { isLandscape } from '@core';
 import { THREE } from '@core/three';
 import { FOE, CLASS, POWER_COLOR, CHARGE_T, type FoeKind, type ArenaKind, type ClassId, type ComboId } from './defs';
 import { buildArena, type ArenaLayout, type ArenaLook } from './arena';
@@ -97,6 +98,8 @@ const SHRINE: Placed = { key: villageKey('Prop_Chimney2'), x: 0, y: 0, z: 0, rot
 export interface FoeView { fig: Figure; pool: FigurePool; bar: BarState; animN: number; spawnT: number }
 
 const tmpV = new THREE.Vector3();
+/** Portrait (phones): how much further back the fight's camera rides, so the narrow view keeps the foes around the hero. */
+const PORTRAIT_BACK = 1.4;
 const tmpW = new THREE.Vector3();
 
 export class BattleView {
@@ -137,6 +140,8 @@ export class BattleView {
   shakeK = 0;
   /** The menu's backdrop looks from a little further. */
   camDist = 1;
+  /** A portrait frame (phones): the camera rides further back (`PORTRAIT_BACK`). */
+  private portrait = !isLandscape();
   lookAhead = 0;
 
   constructor(cls: ClassId, private menu = false) {
@@ -573,17 +578,20 @@ export class BattleView {
     const L = this.layout;
     const look = 1;
     // landscape: the camera keeps near the arena's middle sideways (the wide view shows the rest) and
-    // holds the hero a little above the screen's middle, clear of the thumbs
-    const cx = L ? Math.max(0, L.hx - 6.5) : 99;
+    // holds the hero a little above the screen's middle, clear of the thumbs; portrait (phones): the
+    // narrow view rides further back and follows the hero closer to the walls
+    const port = this.portrait;
+    const cx = L ? Math.max(0, L.hx - (port ? 3.4 : 6.5)) : 99;
     const tx = Math.max(-cx, Math.min(cx, h.x));
     const tz = h.z + 0.4 - this.lookAhead;
-    const want = tmpV.set(tx, 10.6 * look * this.camDist, tz + 7.4 * look * this.camDist);
+    const dk = this.camDist * (port ? PORTRAIT_BACK : 1);
+    const want = tmpV.set(tx, 10.6 * look * dk, tz + 7.4 * look * dk);
     if (this.camPos.lengthSq() === 0) this.camPos.copy(want); else this.camPos.lerp(want, Math.min(1, dt * 6));
     this.shakeT = Math.max(0, this.shakeT - dt);
     const sk = this.shakeT > 0 ? this.shakeK * (this.shakeT / 0.3) : 0;
     if (this.shakeT <= 0) this.shakeK = 0;
     cam.position.copy(this.camPos).add(tmpV.set((Math.random() - 0.5) * sk, (Math.random() - 0.5) * sk, 0));
-    cam.lookAt(this.camPos.x, 0.4, this.camPos.z - 7.4 * look * this.camDist - 1.2);
+    cam.lookAt(this.camPos.x, 0.4, this.camPos.z - 7.4 * look * dk - 1.2);
     // the effects
     this.syncFx(b, dt, camQ);
   }

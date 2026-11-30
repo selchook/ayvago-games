@@ -39,11 +39,48 @@ const seenHints = new Set<string>();
 
 const FOV = 34;
 const TILT = THREE.MathUtils.degToRad(52);
-const BAR_Y = 1214;
-const PANEL_Y = 1030;
-const DOCK_Y = 1082;
-/** The first-time keys sit above the build dock and the wave bar (the dock's tip line starts at y 960). */
-const KEY_HELP_BOTTOM = 330;
+/**
+ * The play screen per orientation (the game is adaptive: landscape 1280 × 720 on desktops and
+ * tablets, portrait 720 × 1280 on phones, decided once at boot).
+ * - Portrait: the map's rows run down the screen; the wave bar (CALL WAVE and the speed) along the
+ *   bottom, the build dock (or a tower's card) above it.
+ * - Landscape: the camera turns a quarter (`yaw`), so the long map runs across the wide screen from
+ *   the portal on the left to the keep on the right, its tiles as large as in portrait; the build
+ *   dock (or a tower's card) in the bottom-left corner, CALL WAVE and the speed beside it.
+ */
+interface PlayLayout {
+  land: boolean;
+  /** The camera's turn in play: 0 (rows down the screen) or a quarter (rows across). */
+  yaw: number;
+  /** The wave bar's row, CALL WAVE's centre and width; the dock's and the tower card's centres. */
+  barY: number; waveX: number; waveW: number;
+  dock: { x: number; y: number }; panel: { x: number; y: number };
+  /** The first-time keys' lift over the bottom panels. */
+  keyHelpBottom: number;
+  /** The room between the HUD and the bottom panels where the map shows (focus and build checks). */
+  view: { x0: number; x1: number; y0: number; y1: number };
+}
+const DOCK_W = 696, SPEED_W = 136;
+const playLayout = (width: number, height: number): PlayLayout => {
+  if (width > height) {
+    const dockX = HUD_MARGIN + DOCK_W / 2, waveL = HUD_MARGIN + DOCK_W + 14, waveR = width - HUD_MARGIN - SPEED_W - 14;
+    return {
+      land: true, yaw: -Math.PI / 2,
+      barY: height - 80, waveX: (waveL + waveR) / 2, waveW: waveR - waveL,
+      dock: { x: dockX, y: height - 80 }, panel: { x: dockX, y: height - 139 },
+      keyHelpBottom: 170,
+      view: { x0: 60, x1: width - 60, y0: 180, y1: height - 180 },
+    };
+  }
+  return {
+    land: false, yaw: 0,
+    barY: 1214, waveX: (HUD_MARGIN + (width - HUD_MARGIN - SPEED_W - 14)) / 2, waveW: width - 2 * HUD_MARGIN - SPEED_W - 14,
+    dock: { x: width / 2, y: 1082 }, panel: { x: width / 2, y: 1030 },
+    // (the dock's tip line starts at y 960)
+    keyHelpBottom: 330,
+    view: { x0: 60, x1: 660, y0: 230, y1: 900 },
+  };
+};
 /** A press that moves less than this (game pixels) is a tap; more is a drag that pans the map. */
 const TAP_SLOP_TOUCH = 18;
 const TAP_SLOP_MOUSE = 8;
@@ -73,6 +110,8 @@ export class PlayScene extends ArcadeScene {
 
   // camera
   private cam = { x: 0, z: 0, zoom: 1, tx: 0, tz: 0, tzoom: 1, D0: 20, yaw: 0 };
+  /** The play screen's layout for this run's orientation (set in create). */
+  private L!: PlayLayout;
   private shakeT = 0;
   private shakeAmp = 0;
   private drag: { x: number; y: number; moved: boolean; ui: boolean; right: boolean } | null = null;
@@ -218,6 +257,8 @@ export class PlayScene extends ArcadeScene {
 
     // HUD: score / wave / lives come from the core HUD; gold, speed and the boss bar are chips
     const { width } = this.scale;
+    const L = this.L = playLayout(width, this.scale.height);
+    const BAR_Y = L.barY;
     this.goldChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: 'ck-coin', iconSize: 30, text: '0', color: '#ffd23f', minWidth: 110 });
     this.bossBar = this.add.graphics();
     this.bossBar.setData('chipWidth', 150);
@@ -235,9 +276,9 @@ export class PlayScene extends ArcadeScene {
     this.boltG = this.add.graphics().setDepth(45).setScrollFactor(0);
     this.hint = txt(this, width / 2, 262, '', { size: 25, color: '#f4ecff', stroke: LABEL_STROKE, strokeThickness: 7, wrap: 640 }).setDepth(9400).setScrollFactor(0).setAlpha(0);
 
-    this.waveBtn = new WaveButton(this, (HUD_MARGIN + (width - HUD_MARGIN - 136 - 14)) / 2, BAR_Y, width - 2 * HUD_MARGIN - 136 - 14, 92, () => this.callWave());
-    this.dock = new BuildDock(this, width / 2, DOCK_Y, (k) => { this.pickKind(k); this.syncModal(); });
-    this.towerCard = new TowerCard(this, width / 2, PANEL_Y, () => this.upgradeSelected(), () => this.sellSelected(), () => { this.deselect(); this.syncModal(); }, () => this.cycleMode());
+    this.waveBtn = new WaveButton(this, L.waveX, BAR_Y, L.waveW, 92, () => this.callWave());
+    this.dock = new BuildDock(this, L.dock.x, L.dock.y, (k) => { this.pickKind(k); this.syncModal(); });
+    this.towerCard = new TowerCard(this, L.panel.x, L.panel.y, () => this.upgradeSelected(), () => this.sellSelected(), () => { this.deselect(); this.syncModal(); }, () => this.cycleMode());
     this.vignette = this.redEdges();
 
     this.setupInput();
@@ -299,12 +340,16 @@ export class PlayScene extends ArcadeScene {
     if (!this.selectable(this.focus)) this.focus = MAPS.findIndex((_, i) => this.selectable(i));
     if (this.focus < 0) this.focus = 0;
     // the menu theme's pieces and labels (screens.ts), painted under the Ayvago intro
-    const title = add(themeLabel(this, width / 2, 196, t('chooseMap'), SCR.TITLE).setScrollFactor(0).setDepth(UI_DEPTH));
+    // portrait: one column (the title, the talents row, the maps, the powers, PLAY); landscape: the
+    // title and the talents row on top, the maps on the left of the powers' board, PLAY under them
+    const land = this.L.land;
+    const title = add(themeLabel(this, width / 2, land ? 66 : 196, t('chooseMap'), SCR.TITLE).setScrollFactor(0).setDepth(UI_DEPTH));
     title.setScale(Math.min(1, 640 / title.width));
     if (meta) this.talentRow(add);
-    const cw = SCR.MAP_TILE.w, ch = SCR.MAP_TILE.h, y = meta ? 600 : 900;
+    const cw = SCR.MAP_TILE.w, ch = SCR.MAP_TILE.h, y = land ? 368 : meta ? 600 : 900;
+    const mapsX = land && meta ? 460 : width / 2;
     MAPS.forEach((def, i) => {
-      const x = width / 2 + (i - 1) * (cw + 12);
+      const x = mapsX + (i - 1) * (cw + 12);
       const box = this.add.container(x, y).setScrollFactor(0).setDepth(UI_DEPTH);
       const open = this.selectable(i);
       const bg = skinImage(this, 0, 0, 'board', cw, ch, open ? 'up' : 'off');
@@ -341,10 +386,10 @@ export class PlayScene extends ArcadeScene {
       add(box);
     });
     if (meta) this.loadoutRow(add);
-    add(new SkinButton(this, width / 2, meta ? 1124 : 1166, t('playMap'), () => { if (!this.talentBoard) this.startMap(this.focus); },
+    add(new SkinButton(this, land ? mapsX : width / 2, land ? 590 : meta ? 1124 : 1166, t('playMap'), () => { if (!this.talentBoard) this.startMap(this.focus); },
       { width: SCR.PLAY_BTN.w, height: SCR.PLAY_BTN.h, size: SCR.BTN.play, variant: 'primary', baked: true }).setScrollFactor(0).setDepth(UI_DEPTH));
     const touch = this.sys.game.device.input.touch;
-    const hint = add(themeLabel(this, width / 2, 1240, touch ? t('selectTouch') : meta ? t('selectKeys2') : t('selectKeys'), SCR.HINT).setScrollFactor(0).setDepth(UI_DEPTH));
+    const hint = add(themeLabel(this, width / 2, land ? 676 : 1240, touch ? t('selectTouch') : meta ? t('selectKeys2') : t('selectKeys'), SCR.HINT).setScrollFactor(0).setDepth(UI_DEPTH));
     hint.setScale(Math.min(1, 660 / hint.width));
     this.drawSelect();
     this.previewMap(this.focus);
@@ -353,7 +398,7 @@ export class PlayScene extends ArcadeScene {
   /** The shard counter and the TALENTS button (with a NEW badge until the board was opened). */
   private talentRow(add: <O extends Phaser.GameObjects.GameObject>(o: O) => O): void {
     const { width } = this.scale;
-    const y = 282;
+    const y = this.L.land ? 146 : 282;
     const chip = add(this.add.container(width / 2 - 150, y).setScrollFactor(0).setDepth(UI_DEPTH));
     const w = SCR.SHARD_CHIP.w;
     const count = new GlyphText(this, -w / 2 + 72, 0, String(this.meta.shards), SCR.SHARDS, 0);
@@ -377,11 +422,15 @@ export class PlayScene extends ArcadeScene {
     const m = this.meta;
     const c = add(this.add.container(0, 0).setScrollFactor(0).setDepth(UI_DEPTH));
     this.loadoutUi = c;
-    const y = 930, tw = SCR.POWER_TILE;
-    c.add(skinImage(this, width / 2, y - 10, 'board', SCR.LOADOUT.w, SCR.LOADOUT.h));
-    c.add(new FmtLine(this, width / 2, y - 98, SCR.POWERS_HEAD).set('powersTitle', { n: m.loadout.length, m: slots(m) }));
+    // portrait: a row of four under the maps; landscape: two by two on a board right of the maps
+    const land = this.L.land, tw = SCR.POWER_TILE;
+    const bx = land ? 1010 : width / 2, by = land ? 368 : 920;
+    const y0 = land ? by - (tw + 14) / 2 + 12 : 930;
+    c.add(skinImage(this, bx, by, 'board', SCR.LOADOUT.w, SCR.LOADOUT.h));
+    c.add(new FmtLine(this, bx, by - SCR.LOADOUT.h / 2 + 30, SCR.POWERS_HEAD).set('powersTitle', { n: m.loadout.length, m: slots(m) }));
     POWER_IDS.forEach((id, i) => {
-      const x = width / 2 + (i - 1.5) * (tw + 14);
+      const x = land ? bx + (i % 2 ? 1 : -1) * (tw + 14) / 2 : width / 2 + (i - 1.5) * (tw + 14);
+      const y = land ? y0 + Math.floor(i / 2) * (tw + 14) : y0;
       const unlocked = powerUnlocked(m, id), on = m.loadout.includes(id);
       const tile = on ? skinImage(this, x, y, 'plate', tw, tw, 'on', POWER_COLOR[id]) : skinImage(this, x, y, 'plate', tw, tw, unlocked ? 'up' : 'off', STONE);
       const art = this.add.image(x, y - 12, this.textures.exists(powerArt(id)) ? powerArt(id) : '__WHITE').setDisplaySize(82, 82).setAlpha(unlocked ? (on ? 1 : 0.6) : 0.22);
@@ -399,19 +448,19 @@ export class PlayScene extends ArcadeScene {
       hit.on('pointerup', () => { if (!this.talentBoard) this.toggleLoadout(id); });
       c.add(hit);
     });
-    if (m.loadout.length >= 3) c.add(themeLabel(this, width / 2, y + 86, t('threeSlower'), SCR.SLOWER));
+    if (m.loadout.length >= 3) c.add(themeLabel(this, bx, land ? by + SCR.LOADOUT.h / 2 - 26 : y0 + 86, t('threeSlower'), SCR.SLOWER));
   }
 
   private toggleLoadout(id: PowerId): void {
     const m = this.meta;
     if (!powerUnlocked(m, id)) {
       this.sfx('error', { volume: 0.4 });
-      pop(this, this.scale.width / 2, 840, t('powerLocked'), '#ffc27a', 24, true);
+      pop(this, this.L.land ? 1010 : this.scale.width / 2, this.L.land ? 170 : 840, t('powerLocked'), '#ffc27a', 24, true);
       return;
     }
     if (!toggleLoadout(m, id)) {
       this.sfx('error', { volume: 0.4 });
-      if (!m.loadout.includes(id)) pop(this, this.scale.width / 2, 840, t('slotsFull'), '#ffc27a', 24, true);
+      if (!m.loadout.includes(id)) pop(this, this.L.land ? 1010 : this.scale.width / 2, this.L.land ? 170 : 840, t('slotsFull'), '#ffc27a', 24, true);
       return;
     }
     this.sfx(m.loadout.includes(id) ? 'arm' : 'move', { volume: 0.55 });
@@ -455,7 +504,7 @@ export class PlayScene extends ArcadeScene {
   private previewMap(i: number): void {
     this.loadBoard(i);
     const m = this.board!.map;
-    this.cam.D0 = this.fitDistance(m.W + 1.2);
+    this.cam.D0 = this.fitMap(m.W + 1.2, m.H + 2.5);
     this.cam.zoom = this.cam.tzoom = 0.82;
     this.cam.x = this.cam.tx = 0;
     this.cam.z = this.cam.tz = 1.5;
@@ -504,26 +553,34 @@ export class PlayScene extends ArcadeScene {
     this.lowWarned = false;
     this.deselect();
     const m = this.sim.map;
-    this.cam.D0 = this.fitDistance(m.W + 0.7);
-    this.cam.yaw = 0;
+    this.cam.D0 = this.fitMap(m.W + 0.7, m.H + 2);
+    this.cam.yaw = this.L.yaw;
     // the camera sweeps from the spawn down to the field
     const s = m.spawns[0];
-    this.cam.x = this.cam.tx = 0;
-    this.cam.z = this.board!.Z(s.r) + 2;
     this.cam.zoom = 1.25;
     this.cam.tzoom = 1;
-    // the field settles with the keep clear of the build dock
-    this.cam.tz = Math.max(0.9, this.board!.Z(m.keep.r) - 4.3);
+    if (this.L.land) {
+      // landscape: from the portal on the left to the whole field, a little above the dock
+      this.cam.z = this.board!.Z(s.r) + 2;
+      this.cam.x = this.cam.tx = -1.2;
+      this.cam.tz = 0;
+    } else {
+      this.cam.x = this.cam.tx = 0;
+      this.cam.z = this.board!.Z(s.r) + 2;
+      // the field settles with the keep clear of the build dock
+      this.cam.tz = Math.max(0.9, this.board!.Z(m.keep.r) - 4.3);
+    }
     this.cursor = { c: Math.floor(m.W / 2), r: Math.floor(m.H / 2) };
     this.setPlayUi(true);
     playMusic(this, 'stage1');
     this.sfx('portal', { volume: 0.6 });
-    const title = labelAt(this, this.scale.width / 2, 420, upper(t('m_' + m.def.id)), bannerStyle('#ffffff', 56)).setScrollFactor(0).setDepth(9500);
+    const ty = this.L.land ? 250 : 420;
+    const title = labelAt(this, this.scale.width / 2, ty, upper(t('m_' + m.def.id)), bannerStyle('#ffffff', 56)).setScrollFactor(0).setDepth(9500);
     fitWidth(title, this.scale.width - 60);
     const ts = title.scale;
     title.setScale(ts * 0.3);
     this.tweens.add({ targets: title, scale: ts, duration: 420, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: title, alpha: 0, y: 380, delay: 1600, duration: 500, onComplete: () => title.destroy() });
+    this.tweens.add({ targets: title, alpha: 0, y: ty - 40, delay: 1600, duration: 500, onComplete: () => title.destroy() });
     const touch = this.sys.game.device.input.touch;
     this.time.delayedCall(900, () => {
       // a power that is new to the player gets its own hint
@@ -531,7 +588,7 @@ export class PlayScene extends ArcadeScene {
       if (fresh) { this.seenPowers.add(fresh); seenHints.add('h_power_' + fresh); this.hintQueue.push('h_power:' + fresh); }
       this.showHint(touch ? 'h_build_touch' : 'h_build_mouse');
       // desktop, once: the keys and what they do for the first seconds of the map, above the build dock
-      if (!this.keyHint && this.phase === 'play' && !this.isOver) this.keyHint = showKeyHelp(this, { bottom: KEY_HELP_BOTTOM });
+      if (!this.keyHint && this.phase === 'play' && !this.isOver) this.keyHint = showKeyHelp(this, { bottom: this.L.keyHelpBottom });
       // (the first-time keys already list the keyboard controls)
       if (touch || !this.keyHint) this.queueHint(touch ? 'h_pan' : 'h_build_keys');
       else seenHints.add('h_build_keys');
@@ -564,6 +621,17 @@ export class PlayScene extends ArcadeScene {
     return width / 2 / Math.tan(h);
   }
 
+  /** The distance that fits the map across the screen: its width (portrait) or its length (landscape, turned a quarter). */
+  private fitMap(across: number, along: number): number {
+    return this.fitDistance(this.L.land ? along : across);
+  }
+
+  /** Looks at (x, z) with the look point `down` units towards the bottom of the screen (the camera's turn applied). */
+  private lookAt(x: number, z: number, down: number): void {
+    if (this.L.land) { this.cam.tx = x - down; this.cam.tz = z; }
+    else { this.cam.tx = x; this.cam.tz = z + down; }
+  }
+
   private clampCam(): void {
     if (!this.board) return;
     const { W, H } = this.board.map;
@@ -571,10 +639,17 @@ export class PlayScene extends ArcadeScene {
     const v = THREE.MathUtils.degToRad(FOV / 2);
     const hw = D * Math.tan(v) * (this.scale.width / this.scale.height);
     const hd = (D * Math.tan(v)) / Math.sin(TILT);
-    const mx = Math.max(0, W / 2 - hw + 0.4);
-    this.cam.tx = Phaser.Math.Clamp(this.cam.tx, -mx, mx);
-    const zMin = -H / 2 + hd * 0.62 - 0.6, zMax = H / 2 - hd * 0.62 + 2.2;
-    this.cam.tz = zMin > zMax ? (zMin + zMax) / 2 : Phaser.Math.Clamp(this.cam.tz, zMin, zMax);
+    // the map's extent across the screen and up it (landscape: turned a quarter, its rows across);
+    // `side` and `down` are the look point along the screen's right and down
+    const land = this.L.land;
+    const across = land ? H : W, deep = land ? W : H;
+    let side = land ? this.cam.tz : this.cam.tx, down = land ? -this.cam.tx : this.cam.tz;
+    const mx = Math.max(0, across / 2 - hw + 0.4);
+    side = Phaser.Math.Clamp(side, -mx, mx);
+    const zMin = -deep / 2 + hd * 0.62 - 0.6, zMax = deep / 2 - hd * 0.62 + 2.2;
+    down = zMin > zMax ? (zMin + zMax) / 2 : Phaser.Math.Clamp(down, zMin, zMax);
+    if (land) { this.cam.tz = side; this.cam.tx = -down; }
+    else { this.cam.tx = side; this.cam.tz = down; }
   }
 
   private updateCamera(dt: number): void {
@@ -584,7 +659,7 @@ export class PlayScene extends ArcadeScene {
       if (this.bossCam.t <= 0) { Object.assign(c, { tx: this.bossCam.back.tx, tz: this.bossCam.back.tz, tzoom: this.bossCam.back.tzoom }); this.bossCam = null; }
     }
     if (this.phase === 'select') c.yaw += dt * 0.12;
-    else c.yaw += (0 - c.yaw) * Math.min(1, dt * 3);
+    else c.yaw += (this.L.yaw - c.yaw) * Math.min(1, dt * 3);
     if (this.phase === 'play' && !this.isOver) this.clampCam();
     const k = Math.min(1, dt * 7);
     c.x += (c.tx - c.x) * k;
@@ -676,8 +751,10 @@ export class PlayScene extends ArcadeScene {
       dr.moved = true;
       const D = this.cam.D0 / this.cam.zoom;
       const upp = (2 * D * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / this.scale.height;
-      this.cam.tx -= (p.x - p.prevPosition.x) * upp;
-      this.cam.tz -= ((p.y - p.prevPosition.y) * upp) / Math.sin(TILT);
+      // the map follows the finger (landscape: the screen's right is +z, its down is -x)
+      const dsx = (p.x - p.prevPosition.x) * upp, dsy = ((p.y - p.prevPosition.y) * upp) / Math.sin(TILT);
+      if (this.L.land) { this.cam.tz -= dsx; this.cam.tx += dsy; }
+      else { this.cam.tx -= dsx; this.cam.tz -= dsy; }
       this.cam.x = this.cam.tx;
       this.cam.z = this.cam.tz;
       this.bossCam = null;
@@ -780,7 +857,11 @@ export class PlayScene extends ArcadeScene {
     if (this.draft) { this.cursorOn = true; this.draft.key(code); return; }
     if (this.cardList) { if (code === 'Escape' || code === 'KeyC' || code === 'Enter' || code === 'Space') this.cardList.close(); return; }
     const m = this.sim.map;
-    const move: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    // the cursor moves the way the arrow points on the screen (landscape: the map is turned a
+    // quarter, its rows run across and its columns up)
+    const move: Record<string, [number, number]> = this.L.land
+      ? { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }
+      : { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (move[code]) {
       if (this.cursorOn) {
         this.cursor.c = Phaser.Math.Clamp(this.cursor.c + move[code][0], 0, m.W - 1);
@@ -860,10 +941,8 @@ export class PlayScene extends ArcadeScene {
     if (!this.board) return;
     const x = this.board.X(c), z = this.board.Z(r);
     const s = this.screen(x, GRASS_Y, z);
-    if (s.y > 900 || s.y < 230 || s.x < 60 || s.x > 660) {
-      this.cam.tx = x;
-      this.cam.tz = z + 1.8;
-    }
+    const V = this.L.view;
+    if (s.y > V.y1 || s.y < V.y0 || s.x < V.x0 || s.x > V.x1) this.lookAt(x, z, 1.8);
   }
 
   // ------------------------------------------------------------------ building
@@ -1414,8 +1493,9 @@ export class PlayScene extends ArcadeScene {
       case 'waveClear': {
         const k = this.screen(this.board!.keep.position.x, 1.6, this.board!.keep.position.z);
         if (sim.over !== 'win') {
-          const box = fitWidth(labelAt(this, this.scale.width / 2, 610, upper(t('waveClear')), bannerStyle('#9dffb8', 44)), this.scale.width - 60).setScrollFactor(0).setDepth(9500);
-          const sub = labelAt(this, this.scale.width / 2, 666, upper(t('bonusGold', { n: ev.gold })), bannerStyle('#ffd23f', 30)).setScrollFactor(0).setDepth(9500).setAlpha(0);
+          const wy = this.L.land ? 300 : 610;
+          const box = fitWidth(labelAt(this, this.scale.width / 2, wy, upper(t('waveClear')), bannerStyle('#9dffb8', 44)), this.scale.width - 60).setScrollFactor(0).setDepth(9500);
+          const sub = labelAt(this, this.scale.width / 2, wy + 56, upper(t('bonusGold', { n: ev.gold })), bannerStyle('#ffd23f', 30)).setScrollFactor(0).setDepth(9500).setAlpha(0);
           const bs = box.scale;
           box.setScale(bs * 0.3);
           this.tweens.add({ targets: box, scale: bs, duration: 300, ease: 'Back.easeOut' });
@@ -1619,7 +1699,7 @@ export class PlayScene extends ArcadeScene {
     }
     if (sim.gold > gold) {
       pop(this, this.goldChip.x + 80, this.goldChip.y + 44, '+' + (sim.gold - gold), '#ffd23f', 28);
-      this.flyCoins(this.scale.width / 2, 640, 8);
+      this.flyCoins(this.scale.width / 2, this.L.land ? 356 : 640, 8);
       this.sfx('coins', { volume: 0.6 });
     }
     if (sim.drafts === 0) this.glow(col.glow, 0.16, 300);
@@ -1708,15 +1788,18 @@ export class PlayScene extends ArcadeScene {
     this.sfx('fanfare', { volume: 0.8 });
     // the camera moves to the keep, which shows above the card
     const k = this.board!.keep.position;
-    this.cam.tx = k.x;
-    this.cam.tz = k.z + 2.6;
+    this.lookAt(k.x, k.z, 2.6);
     this.cam.tzoom = 1.3;
     for (let i = 0; i < 4; i++) this.time.delayedCall(i * 260, () => this.fx.spark(k.x + (Math.random() - 0.5), 2 + Math.random(), k.z + (Math.random() - 0.5), [0xffd23f, 0x9dffb8, 0xc04cff, 0xffffff][i], 24, 4));
 
     const { width } = this.scale;
     const last = this.mapIx >= MAPS.length - 1;
     const add = <O extends Phaser.GameObjects.GameObject>(o: O): O => { this.clearUi.push(o); return o; };
-    const box = add(this.add.container(width / 2, 700).setScrollFactor(0).setDepth(9600));
+    // portrait: under the keep; landscape: on the right, a little smaller, the keep on the left
+    const land = this.L.land;
+    if (land) { this.cam.tx = k.x; this.cam.tz = k.z + 2.4; }
+    const CK = land ? 0.84 : 1;
+    const box = add(this.add.container(land ? width - 330 : width / 2, land ? this.scale.height / 2 + 16 : 700).setScrollFactor(0).setDepth(9600));
     // the menu theme's board and labels (screens.ts), painted under the Ayvago intro
     box.add(skinImage(this, 0, last ? -40 : 0, 'board', SCR.CLEAR_CARD.w, SCR.CLEAR_CARD.h[last ? 1 : 0]));
     // one line, shrunk to fit the card (the Turkish "all maps cleared" is long)
@@ -1774,8 +1857,8 @@ export class PlayScene extends ArcadeScene {
     box.add(next);
     this.clearUi.push(next);
     if (!last) box.add(new SkinButton(this, 0, 284, t('finish'), () => this.finishRun(), { width: SCR.FINISH_BTN.w, height: SCR.FINISH_BTN.h, size: SCR.BTN.finish, color: STONE, baked: true }));
-    box.setScale(0.6).setAlpha(0);
-    this.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 360, delay: 500, ease: 'Back.easeOut' });
+    box.setScale(0.6 * CK).setAlpha(0);
+    this.tweens.add({ targets: box, scale: CK, alpha: 1, duration: 360, delay: 500, ease: 'Back.easeOut' });
   }
 
   /** Between maps: back to the map select (talents and loadout), the next map picked. */
@@ -1801,8 +1884,7 @@ export class PlayScene extends ArcadeScene {
     this.shake3(0.6, 0.8);
     this.sfx('lose', { volume: 0.8 });
     playMusic(this, false);
-    this.cam.tx = k.x;
-    this.cam.tz = k.z + 2.6;
+    this.lookAt(k.x, k.z, 2.6);
     this.cam.tzoom = 1.3;
     this.endGame({ win: false, title: t('keepFallen'), delay: 1400 });
   }
@@ -1832,7 +1914,7 @@ export class PlayScene extends ArcadeScene {
   /** A boss arrives: a ribbon with its portrait and name, and the camera looks at it for a moment. */
   private bossIntro(e: Enemy): void {
     const { width } = this.scale;
-    const y = 560;
+    const y = this.L.land ? 330 : 560;
     const box = this.add.container(-width, y).setScrollFactor(0).setDepth(9550);
     const band = this.add.graphics();
     band.fillStyle(0x000000, 0.35).fillRect(-width / 2 - 40, -76 + 8, width + 80, 152);
@@ -1851,8 +1933,7 @@ export class PlayScene extends ArcadeScene {
     // the camera swings to the spawn and back (a drag by the player cancels the return)
     if (!this.bossCam) {
       this.bossCam = { t: 1.8, back: { tx: this.cam.tx, tz: this.cam.tz, tzoom: this.cam.tzoom } };
-      this.cam.tx = e.x;
-      this.cam.tz = e.z + 2;
+      this.lookAt(e.x, e.z, 2);
       this.cam.tzoom = Math.max(this.cam.tzoom, 1.15);
     }
   }
@@ -2143,7 +2224,7 @@ export class PlayScene extends ArcadeScene {
     this.cam.x = this.cam.tx;
     this.cam.z = this.cam.tz;
     this.cam.zoom = this.cam.tzoom;
-    this.cam.yaw = 0;
+    this.cam.yaw = this.phase === 'select' ? 0 : this.L.yaw;
     this.shakeT = 0;
     this.updateCamera(0);
     this.world.camera.updateMatrixWorld();
@@ -2167,7 +2248,8 @@ export class PlayScene extends ArcadeScene {
     for (let r = 0; r < m.H; r++) for (let c = 0; c < m.W; c++) {
       if (!this.sim!.canBuild(c, r)) continue;
       const p = this.testCellScreen(c, r);
-      if (p.y > 260 && p.y < 900 && p.x > 70 && p.x < 650) out.push({ c, r, x: p.x, y: p.y });
+      const V = this.L.view;
+      if (p.y > V.y0 + 30 && p.y < V.y1 && p.x > V.x0 + 10 && p.x < V.x1 - 10) out.push({ c, r, x: p.x, y: p.y });
     }
     return out;
   }

@@ -20,9 +20,13 @@
 // tracked quest; the spoils list the gold on the left and the items (with EQUIP for better ones and
 // their stat changes against what is worn) on the right; the pause gets the cards on its left and
 // the quest and the controls on its right.
+// The game is adaptive: on phones (portrait 720 × 1280) the village and the hero screen put the
+// title, the tabs (in rows) and the purse at the head, the content column under them (drawn at `PK`
+// of its size) and LEAVE at the foot; the class choice's board sits under the live hero; the map,
+// the spoils and the draft stack their columns; the pause's strip goes under the pause card.
 import Phaser from 'phaser';
 import {
-  t, getLang, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
+  t, getLang, isLandscape, labelTexture, skinTexture, SKIN_PAD, bake, bakeButton, bakeFmt, bakePara, glyphAtlas, themeCard,
   labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, pushModal, type LabelStyle,
 } from '@core';
 import {
@@ -40,7 +44,7 @@ import { COLS, ROWS, PLACE_HEX, CAMPS, BRIDGE, type HexMap } from './hexmap';
 import {
   BOARD_W, BOARD_H, SIDE_X, CX, CW, TILE_W, TILE_H, QUEST_H, TILE3_W, TILE3_H, ROW_W, ROW_H, SMITH_H, GEAR_W, GEAR_H, SLOT_W, SLOT_H, DETAIL_H,
   STATS_H, CLASS_BOARD_W, CLASS_BOARD_X, CLASS_W, CLASS_H, TUT_W, TUT_H, HINT_H, LOOT_W, LOOT_H, LOOT_ROW_W, LOOT_ROW_H, SUMMARY_W, SUMMARY_H,
-  COMBO_W, COMBO_H, SHRINE_H, CARD_W, CARD_H, DRAFT_W, DRAFT_H, PCARDS_W, PCARDS_H, MAP_W, MAP_H,
+  COMBO_W, COMBO_H, SHRINE_H, CARD_W, CARD_H, DRAFT_W, DRAFT_H, PCARDS_W, PCARDS_H, MAP_W, MAP_H, PORT_SIZES,
 } from './sizes';
 
 export const OVERLAY_DEPTH = 9600;
@@ -55,8 +59,19 @@ export const SCREEN_CARDS = [
   { w: PCARDS_W, h: PCARDS_H },
 ];
 
+/** A portrait frame (phones; the orientation is decided once at boot). */
+const PORT = (): boolean => !isLandscape();
+/** Whether a screen lays its left column out as a head (a side screen in portrait). */
+const sideHead0 = (side: boolean): boolean => side && PORT();
+/**
+ * Portrait: the title's row, the tabs' first row, the purse's row, where the content's top (y 40)
+ * lands and its size, the keys' line, the toast's and LEAVE's rows, the board's middle.
+ */
+const P_TITLE_Y = 80, P_TABS_Y = 182, P_PURSE_Y = 318, P_TOP = 360, PK = 0.92;
+const P_KEYS_Y = 1000, P_TOAST_Y = 1040, P_LEAVE_Y = 1092, P_BOARD_Y = 600;
 /** The draft's cards' row. */
-const DRAFT_Y = 336;
+const DRAFT_Y_LAND = 336, DRAFT_Y_PORT = 580;
+const draftY = (): number => (PORT() ? DRAFT_Y_PORT : DRAFT_Y_LAND);
 /** The content column's top and the toast's line (over the content, under the board's rim). */
 const TOP = 84;
 const TOAST_Y = 40;
@@ -155,8 +170,10 @@ const SPARK = 'hr-spark';
 export function* screenBake(scene: Phaser.Scene): Generator<void, void, void> {
   // the pause's cards first (the platform may pause at any moment), then the class choice
   yield* bakePauseCards(scene);
-  for (const c of SCREEN_CARDS) { themeCard(scene, 0, 0, c.w, c.h).destroy(); yield; }
-  for (const [w, h] of [[BOARD_W, BOARD_H], [CLASS_BOARD_W, BOARD_H], [LOOT_W, LOOT_H], [DRAFT_W, DRAFT_H]]) { skinTexture(scene, 'board', w, h); yield; }
+  const port = PORT();
+  for (const c of port ? [...SCREEN_CARDS, { w: PORT_SIZES.map[0], h: PORT_SIZES.map[1] }] : SCREEN_CARDS) { themeCard(scene, 0, 0, c.w, c.h).destroy(); yield; }
+  const boards = port ? [PORT_SIZES.board, [CLASS_BOARD_W, BOARD_H], PORT_SIZES.loot, PORT_SIZES.draft] : [[BOARD_W, BOARD_H], [CLASS_BOARD_W, BOARD_H], [LOOT_W, LOOT_H], [DRAFT_W, DRAFT_H]];
+  for (const [w, h] of boards) { skinTexture(scene, 'board', w, h); yield; }
   for (const c of CLASS_IDS) {
     labelTexture(scene, t('c_' + c), S_CLASS);
     labelTexture(scene, t('c_' + c), S_CLASS_BIG);
@@ -176,12 +193,13 @@ export function* screenBake(scene: Phaser.Scene): Generator<void, void, void> {
   yield;
   for (const k of ['innTitle', 'marketTitle', 'smithTitle', 'questsTitle', 'shrineTitle', 'heroTitle', 'chooseTitle', 'mapTitle', 'victory', 'draftTitle']) labelTexture(scene, t(k), S_TITLE);
   yield;
-  for (const k of ['innSub', 'marketSub', 'smithSub', 'questsSub', 'shrineSub', 'heroSub']) { bakePara(scene, t(k), S_SUB, SIDE_PARA); yield; }
+  for (const k of ['innSub', 'marketSub', 'smithSub', 'questsSub', 'shrineSub', 'heroSub']) { bakePara(scene, t(k), S_SUB, port ? P_PARA : SIDE_PARA); yield; }
   for (const k of ['draftSub', 'lootNone']) bakePara(scene, t(k), S_SUB, 620);
   bakePara(scene, t('noCards'), S_SUB, CW - 80);
   yield;
   bakeButton(scene, 'button', TAB_W, TAB_H, STONE, false, true);
   bakeButton(scene, 'button', TAB_W, TAB_H, BLUE, false, true);
+  if (port) { bakeButton(scene, 'button', PORT_SIZES.tab3, TAB_H, STONE, false, true); bakeButton(scene, 'button', PORT_SIZES.tab3, TAB_H, BLUE, false, true); }
   bakeButton(scene, 'button', 300, 70, CRIMSON);
   bakeButton(scene, 'button', 300, 70, BLUE);
   yield;
@@ -247,7 +265,7 @@ export function* screenBake(scene: Phaser.Scene): Generator<void, void, void> {
   for (const k of ['staffFound', 'beltUp']) bakePara(scene, t(k), S_GREEN_LINE, LOOT_SIDE);
   bakeFmt(scene, 'soldN', ['n'], S_SUB);
   labelTexture(scene, t('screenKeys'), S_KEYS);
-  bakePara(scene, t('screenKeys'), S_KEYS, SIDE_PARA);
+  bakePara(scene, t('screenKeys'), S_KEYS, port ? P_PARA : SIDE_PARA);
   yield;
   yield* bakePowers(scene);
   void POWER_IDS;
@@ -306,7 +324,11 @@ function paintCard(c: CanvasRenderingContext2D, w: number, h: number, r: CardRar
 
 /** The cards under the pause (and their quest and controls cards). */
 function* bakePauseCards(scene: Phaser.Scene): Generator<void, void, void> {
-  themeCard(scene, 0, 0, PCARDS_W, PCARDS_H).destroy();
+  if (PORT()) {
+    themeCard(scene, 0, 0, PORT_SIZES.pause[0], PORT_SIZES.pause[1]).destroy();
+    for (const q of QUEST_IDS) bakePara(scene, t('qd_' + q), P_BODY, P_PAUSE_PARA);
+    bakePara(scene, t('sumDone'), P_BODY, P_PAUSE_PARA);
+  } else themeCard(scene, 0, 0, PCARDS_W, PCARDS_H).destroy();
   for (const r of ['common', 'rare', 'epic', 'legendary'] as CardRarity[]) bake(scene, CARD_KEY(r), CARD_W + 24, CARD_H + 24, (c) => paintCard(c, CARD_W, CARD_H, r));
   yield;
   for (const k of ['yourCards', 'pQuest', 'pControls']) labelTexture(scene, t(k), P_HEAD);
@@ -374,6 +396,8 @@ interface Focusable { btn: KitButton; x: number; y: number }
 const TAB_W = 300, TAB_H = 58;
 /** Widths of the left column's line, the quests' and the map's paragraphs, the spoils' left column. */
 const SIDE_PARA = 360;
+/** Portrait: the head's line width, the pause strip's quest line width. */
+const P_PARA = 600, P_PAUSE_PARA = 300;
 const QUEST_PARA = TILE_W - 110;
 const MAP_PARA = 580;
 const LOOT_SIDE = 400;
@@ -394,6 +418,10 @@ export class Panel {
   protected tab = 0;
   private toastImg: Phaser.GameObjects.Image | Phaser.GameObjects.Container | null = null;
   protected side: boolean;
+  /** Portrait: the head and foot pieces that are rebuilt with the content (a tab's title, the purse). */
+  protected head!: Phaser.GameObjects.Container;
+  /** Where the content's units land on the screen: x' = x · k + x0 (identity in landscape). */
+  protected view = { k: 1, x: 0, y: 0 };
   closed = false;
 
   constructor(protected scene: Phaser.Scene, protected host: ScreenHost, o: { board?: [number, number]; side?: boolean; title?: string; sub?: string; dim?: number; titleY?: number } = {}) {
@@ -402,11 +430,22 @@ export class Panel {
     this.root = scene.add.container(0, 0).setScrollFactor(0).setDepth(OVERLAY_DEPTH);
     const dim = scene.add.rectangle(0, 0, width, height, 0x06040c, o.dim ?? 0.66).setOrigin(0).setInteractive();
     this.root.add(dim);
-    if (o.board) this.root.add(scene.add.image(width / 2, height / 2 + SKIN_PAD / 2, skinTexture(scene, 'board', o.board[0], o.board[1])));
-    if (o.title) this.root.add(this.side ? fitWidth(labelAt(scene, SIDE_X, 66, o.title, S_TITLE), 390) : fitWidth(labelAt(scene, width / 2, o.titleY ?? 76, o.title, S_TITLE), 860));
-    if (o.sub) this.root.add(this.side ? new Para(scene, SIDE_X, 100, o.sub, S_SUB, SIDE_PARA, 0.5, 24) : new Para(scene, width / 2, (o.titleY ?? 76) + 30, o.sub, S_SUB, 620, 0.5, 24));
+    const port = PORT();
+    // portrait: the side screens' board fills the screen; the others pass their own portrait board
+    const board = o.board && this.side && port ? PORT_SIZES.board : o.board;
+    if (board) this.root.add(scene.add.image(width / 2, (sideHead0(this.side) ? P_BOARD_Y : height / 2) + SKIN_PAD / 2, skinTexture(scene, 'board', board[0], board[1])));
+    const sideHead = this.side && port;
+    if (o.title) this.root.add(sideHead ? fitWidth(labelAt(scene, width / 2, P_TITLE_Y, o.title, S_TITLE), 560) : this.side ? fitWidth(labelAt(scene, SIDE_X, 66, o.title, S_TITLE), 390) : fitWidth(labelAt(scene, width / 2, o.titleY ?? 76, o.title, S_TITLE), port ? 620 : 860));
+    if (o.sub) this.root.add(sideHead ? new Para(scene, width / 2, P_TITLE_Y + 34, o.sub, S_SUB, P_PARA, 0.5, 24) : this.side ? new Para(scene, SIDE_X, 100, o.sub, S_SUB, SIDE_PARA, 0.5, 24) : new Para(scene, width / 2, (o.titleY ?? 76) + 30, o.sub, S_SUB, 620, 0.5, 24));
     this.content = scene.add.container(0, 0);
     this.root.add(this.content);
+    this.head = scene.add.container(0, 0);
+    this.root.add(this.head);
+    // portrait: the content column (centred on CX, from y 40) drawn smaller under the head
+    if (sideHead) {
+      this.view = { k: PK, x: width / 2 - CX * PK, y: P_TOP - 40 * PK };
+      this.content.setPosition(this.view.x, this.view.y).setScale(PK);
+    }
     this.root.setAlpha(0);
     scene.tweens.add({ targets: this.root, alpha: 1, duration: 140 });
     // Esc closes the screen instead of pausing the round
@@ -415,10 +454,28 @@ export class Panel {
 
   private release: () => void;
 
-  /** Tab buttons stacked in the left column from y. */
+  /** A point of the content column on the screen (the portrait view applied). */
+  protected P(x: number, y: number): { x: number; y: number } {
+    return { x: x * this.view.k + this.view.x, y: y * this.view.k + this.view.y };
+  }
+
+  /** A side-column piece rebuilt with the content: in the content (landscape) or the head (portrait). */
+  protected sideAdd(o: Phaser.GameObjects.GameObject): void {
+    if (this.side && PORT()) this.head.add(o); else this.content.add(o);
+  }
+
+  /** Tab buttons stacked in the left column from y (portrait: in rows of two or three under the title). */
   protected makeTabs(keys: string[], y: number, onTab: (i: number) => void): void {
+    const port = this.side && PORT();
+    const per = keys.length > 4 ? 3 : 2, tw = port && per === 3 ? PORT_SIZES.tab3 : TAB_W;
+    const at = (i: number): [number, number] => {
+      if (!port) return [SIDE_X, y + i * (TAB_H + 8)];
+      const row = Math.floor(i / per), inRow = Math.min(per, keys.length - row * per);
+      return [this.scene.scale.width / 2 + ((i % per) - (inRow - 1) / 2) * (tw + 10), P_TABS_Y + row * (TAB_H + 10)];
+    };
     keys.forEach((k, i) => {
-      const b = new KitButton(this.scene, SIDE_X, y + i * (TAB_H + 8), { w: TAB_W, h: TAB_H, color: i === this.tab ? BLUE : STONE, on: i === this.tab, label: t(k), style: S_TAB, sfx: 'ui-click' }, () => { this.tab = i; this.refreshTabs(); onTab(i); });
+      const [tx, ty] = at(i);
+      const b = new KitButton(this.scene, tx, ty, { w: port ? tw : TAB_W, h: TAB_H, color: i === this.tab ? BLUE : STONE, on: i === this.tab, label: t(k), style: S_TAB, sfx: 'ui-click' }, () => { this.tab = i; this.refreshTabs(); onTab(i); });
       this.root.add(b);
       this.tabs.push(b);
     });
@@ -429,11 +486,14 @@ export class Panel {
   /** Clears the content and the focus list (keeps the focused index when it still exists). */
   protected clear(): void {
     this.content.removeAll(true);
+    this.head.removeAll(true);
     this.focus = [];
   }
 
+  /** A button the keyboard can reach, at its place in the content's units. */
   protected addFocus(btn: KitButton, x: number, y: number): KitButton {
-    this.focus.push({ btn, x, y });
+    const p = this.P(x, y);
+    this.focus.push({ btn, x: p.x, y: p.y });
     return btn;
   }
 
@@ -484,7 +544,8 @@ export class Panel {
   /** A short painted message over the content (or the board's foot). */
   toast(key: string, vars?: Record<string, number>): void {
     this.toastImg?.destroy();
-    const x = this.side ? CX : this.scene.scale.width / 2, y = this.side ? TOAST_Y : this.scene.scale.height - 60;
+    const port = this.side && PORT();
+    const x = this.side && !port ? CX : this.scene.scale.width / 2, y = port ? P_TOAST_Y : this.side ? TOAST_Y : this.scene.scale.height - 60;
     this.toastImg = vars ? new FmtLine(this.scene, x, y, S_TOAST).set(key, vars) : labelAt(this.scene, x, y, t(key), S_TOAST);
     this.root.add(this.toastImg);
     const img = this.toastImg;
@@ -519,6 +580,8 @@ export class Panel {
 
   /** The LEAVE / CLOSE button (the left column's foot by default). */
   protected leaveButton(label = 'leave', x = SIDE_X, y = 646): KitButton {
+    // portrait: the foot of the screen (a side screen's default place)
+    if (PORT() && x === SIDE_X && y === 646) { x = this.scene.scale.width / 2; y = P_LEAVE_Y; }
     const b = new KitButton(this.scene, x, y, { w: 300, h: 70, color: CRIMSON, label: t(label), style: S_BTN }, () => this.close());
     this.root.add(b);
     return b;
@@ -527,7 +590,8 @@ export class Panel {
   /** The keyboard's keys (keyboard players only): over LEAVE in the left column, or a line at (x, y). */
   protected keysLine(key = 'screenKeys', x?: number, y?: number): void {
     if (this.host.touch) return;
-    if (x === undefined || y === undefined) this.root.add(new Para(this.scene, SIDE_X, 568, t(key), S_KEYS, SIDE_PARA, 0.5, 19));
+    if ((x === undefined || y === undefined) && PORT()) this.root.add(new Para(this.scene, this.scene.scale.width / 2, P_KEYS_Y, t(key), S_KEYS, P_PARA, 0.5, 19));
+    else if (x === undefined || y === undefined) this.root.add(new Para(this.scene, SIDE_X, 568, t(key), S_KEYS, SIDE_PARA, 0.5, 19));
     else this.root.add(labelAt(this.scene, x, y, t(key), S_KEYS));
   }
 
@@ -599,10 +663,20 @@ export class Panel {
   /** The purse and potions, two by two in the left column. */
   protected purse(camp: Campaign, y = 498): void {
     const s = this.scene;
+    const port = this.side && PORT();
     const at = (x: number, yy: number, ic: string, size: number, text: string) => {
-      this.content.add(s.add.image(x, yy, icon(ic)).setDisplaySize(size, size));
-      this.content.add(new GlyphText(s, x + 24, yy, text, S_PURSE, 0));
+      const img = s.add.image(x, yy, icon(ic)).setDisplaySize(size, size), gt = new GlyphText(s, x + 24, yy, text, S_PURSE, 0);
+      if (port) this.head.add([img, gt]); else this.content.add([img, gt]);
     };
+    if (port) {
+      // portrait: one row under the tabs
+      const w = this.scene.scale.width;
+      at(w / 2 - 300, P_PURSE_Y, 'coin', 36, String(camp.s.gold));
+      at(w / 2 - 140, P_PURSE_Y, 'sigil', 38, String(camp.s.sigils));
+      at(w / 2 + 10, P_PURSE_Y, 'potion', 38, `${camp.s.potions}/${camp.s.potionMax}`);
+      at(w / 2 + 160, P_PURSE_Y, 'heart', 34, `${Math.round(camp.s.hp)}/${camp.maxHp}`);
+      return;
+    }
     at(SIDE_X - 136, y, 'coin', 36, String(camp.s.gold));
     at(SIDE_X + 34, y, 'sigil', 38, String(camp.s.sigils));
     at(SIDE_X - 136, y + 46, 'potion', 38, `${camp.s.potions}/${camp.s.potionMax}`);
@@ -627,8 +701,14 @@ export class VillageScreen extends Panel {
     this.clear();
     const titles = ['innTitle', 'marketTitle', 'smithTitle', 'shrineTitle', 'questsTitle'];
     const subs = ['innSub', 'marketSub', 'smithSub', 'shrineSub', 'questsSub'];
-    this.content.add(fitWidth(labelAt(this.scene, SIDE_X, 62, t(titles[this.tab]), S_TITLE), 390));
-    this.content.add(new Para(this.scene, SIDE_X, 92, t(subs[this.tab]), S_SUB, SIDE_PARA, 0.5, 24));
+    if (PORT()) {
+      const w = this.scene.scale.width;
+      this.sideAdd(fitWidth(labelAt(this.scene, w / 2, P_TITLE_Y, t(titles[this.tab]), S_TITLE), 560));
+      this.sideAdd(new Para(this.scene, w / 2, P_TITLE_Y + 34, t(subs[this.tab]), S_SUB, P_PARA, 0.5, 24));
+    } else {
+      this.content.add(fitWidth(labelAt(this.scene, SIDE_X, 62, t(titles[this.tab]), S_TITLE), 390));
+      this.content.add(new Para(this.scene, SIDE_X, 92, t(subs[this.tab]), S_SUB, SIDE_PARA, 0.5, 24));
+    }
     this.purse(this.camp);
     [this.inn, this.market, this.smith, this.shrine, this.quests][this.tab].call(this);
     if (this.fi >= this.focus.length) this.fi = this.focus.length - 1;
@@ -712,7 +792,8 @@ export class VillageScreen extends Panel {
       const b = new KitButton(s, bx, 18, { w: 152, h: 54, color: GOLDC, label: cost ? t('empower') : t('maxed'), style: S_BTN_S, tapWhenOff: true, sfx: null }, () => {
         if (!b.enabled) { this.deny(b, !cost ? 'maxed' : c.s.sigils < cost.sigils ? 'noSigils' : 'poor'); return; }
         c.buyRank(k); c.save(); this.host.sfx('levelup', 0.55); this.host.changed(); this.build(); this.toast('empowered');
-        this.sparkle(CX + lx + 40, y - 6);
+        const sp = this.P(CX + lx + 40, y - 6);
+        this.sparkle(sp.x, sp.y);
       });
       b.setEnabled(ok);
       box.add(b);
@@ -1019,9 +1100,16 @@ export class ClassScreen extends Panel {
   constructor(scene: Phaser.Scene, cur: ClassId, host: ScreenHost, private onSee: (c: ClassId) => void, private onPick: (c: ClassId) => void, private closable: boolean) {
     super(scene, host, { dim: 0 });
     this.sel = cur;
-    const { height } = scene.scale;
-    this.root.addAt(scene.add.image(CLASS_BOARD_X, height / 2 + SKIN_PAD / 2, skinTexture(scene, 'board', CLASS_BOARD_W, BOARD_H)), 1);
-    this.root.add(fitWidth(labelAt(scene, CLASS_BOARD_X, 66, t('chooseTitle'), S_TITLE), CLASS_BOARD_W - 60));
+    const { width, height } = scene.scale;
+    // landscape: the board on the right of the hero; portrait: under the hero, at the screen's foot
+    if (PORT()) {
+      this.view = { k: 1, x: width / 2 - CLASS_BOARD_X, y: height - 24 - BOARD_H / 2 - 360 };
+      this.content.setPosition(this.view.x, this.view.y);
+    }
+    const v = this.view;
+    // (the board's middle is y 360 in the landscape layout the offset moves)
+    this.root.addAt(scene.add.image(CLASS_BOARD_X + v.x, (PORT() ? BOARD_H / 2 + 15 : height / 2) + v.y + SKIN_PAD / 2, skinTexture(scene, 'board', CLASS_BOARD_W, BOARD_H)), 1);
+    this.root.add(fitWidth(labelAt(scene, CLASS_BOARD_X + v.x, 66 + v.y, t('chooseTitle'), S_TITLE), CLASS_BOARD_W - 60));
     this.build();
   }
 
@@ -1074,9 +1162,10 @@ export class MapScreen extends Panel {
     super(scene, host, { dim: 0.7 });
     this.onClose = onClose;
     const s = scene, { width, height } = s.scale;
-    this.root.add(themeCard(s, width / 2, height / 2, MAP_W, MAP_H));
-    // the hexes seen so far, in ink and wash (on the left)
-    const R = 21, ox = 300, oy = 372;
+    const port = PORT();
+    this.root.add(themeCard(s, width / 2, height / 2, port ? PORT_SIZES.map[0] : MAP_W, port ? PORT_SIZES.map[1] : MAP_H));
+    // the hexes seen so far, in ink and wash (on the left; on top in portrait, under the title)
+    const R = port ? 27 : 21, ox = port ? width / 2 : 300, oy = port ? 476 : 372;
     const pos = (c: number, r: number) => ({ x: ox + (c + (r & 1 ? 0.5 : 0) - (COLS - 1) / 2 - 0.25) * R * 1.732, y: oy + (r - (ROWS - 1) / 2) * R * 1.5 });
     const g = s.add.graphics();
     const WASH: Record<string, number> = {
@@ -1122,11 +1211,12 @@ export class MapScreen extends Panel {
     party.fillStyle(0x2c4a9a, 1).fillCircle(pp.x, pp.y, 10).lineStyle(4, 0xffd23f, 1).strokeCircle(pp.x, pp.y, 10);
     this.root.add(party);
     s.tweens.add({ targets: party, alpha: 0.4, duration: 450, yoyo: true, repeat: -1 });
-    // the right column: the title, the tracked quest and what to do, the legend
-    const rx = 890;
-    this.root.add(fitWidth(labelAt(s, rx, 70, t('mapTitle'), { ...S_TITLE, size: 46 }), 600));
+    // the right column: the title, the tracked quest and what to do, the legend (portrait: the title
+    // over the map, the rest under it, the legend in two columns)
+    const rx = port ? width / 2 : 890;
+    this.root.add(fitWidth(labelAt(s, rx, port ? 76 : 70, t('mapTitle'), { ...S_TITLE, size: 46 }), 600));
     const q = camp.tracked();
-    let y = 130;
+    let y = port ? 872 : 130;
     if (q || camp.s.victory) {
       this.root.add(labelAt(s, rx, y, t('tracked'), V_KEY));
       y += 34;
@@ -1139,12 +1229,13 @@ export class MapScreen extends Panel {
     const lg = s.add.graphics();
     this.root.add(lg);
     LEGEND.forEach((k, i) => {
-      const ly = Math.max(y, 330) + i * 40, lx = rx - 200;
+      const ly = port ? Math.max(y, 996) + (i % 3) * 40 : Math.max(y, 330) + i * 40, lx = port ? rx - 260 + Math.floor(i / 3) * 300 : rx - 200;
       if (k === 'lgYou') lg.fillStyle(0x2c4a9a, 1).fillCircle(lx, ly, 10).lineStyle(4, 0xffd23f, 1).strokeCircle(lx, ly, 10);
       else this.root.add(s.add.image(lx, ly, icon(({ lgGoal: 'marker', lgVillage: 'heart', lgDungeon: 'marker', lgCastle: 'skull', lgCamp: 'banner' } as Record<string, string>)[k])).setDisplaySize(30, 30).setAlpha(k === 'lgDungeon' ? 0.75 : 1));
-      this.root.add(labelAt(s, lx + 30, ly, t(k), V_LEG, 0));
+      this.root.add(fitWidth(labelAt(s, lx + 30, ly, t(k), V_LEG, 0), port ? 250 : 500));
     });
-    this.focus.push({ btn: this.leaveButton('close', rx, 640), x: rx, y: 640 });
+    const cy = port ? 1190 : 640;
+    this.focus.push({ btn: this.leaveButton('close', rx, cy), x: rx, y: cy });
     this.fi = 0;
     this.showFocus();
     void QUEST;
@@ -1163,10 +1254,14 @@ const placeIcon = (pl: string): string => (pl === 'village' ? 'heart' : pl === '
 /** The spoils: the gold, the XP, a level and the quest on the left; the items on the right (EQUIP the better ones). */
 export class LootScreen extends Panel {
   constructor(scene: Phaser.Scene, sp: Spoils, private camp: Campaign, host: ScreenHost, onClose: () => void) {
-    super(scene, host, { dim: 0.55, board: [LOOT_W, LOOT_H] });
+    super(scene, host, { dim: 0.55, board: PORT() ? PORT_SIZES.loot : [LOOT_W, LOOT_H] });
     this.onClose = onClose;
     const s = scene, { width, height } = s.scale;
-    const lx = width / 2 - LOOT_W / 2 + 250, top = height / 2 - LOOT_H / 2;
+    // landscape: the gold, the XP and the news on the left, the items on the right; portrait: the
+    // news on top, the items under them, ONWARD at the foot
+    const port = PORT();
+    const BH = port ? PORT_SIZES.loot[1] : LOOT_H;
+    const lx = port ? width / 2 : width / 2 - LOOT_W / 2 + 250, top = height / 2 - BH / 2;
     let y = top + 76;
     this.root.add(fitWidth(labelAt(s, lx, y, t('victory'), S_TITLE), LOOT_SIDE));
     y += 78;
@@ -1197,14 +1292,16 @@ export class LootScreen extends Panel {
     }
     if (sp.quest) { const p = new Para(s, lx, y - 16, t('questDoneN', { name: t('q_' + sp.quest) }), S_GREEN_LINE, LOOT_SIDE, 0.5, 32); this.root.add(p); y += p.textHeight + 14; }
     if (sp.staff || sp.quest === 'port') { const p = new Para(s, lx, y - 16, t(sp.staff ? 'staffFound' : 'beltUp'), S_GREEN_LINE, LOOT_SIDE, 0.5, 32); this.root.add(p); y += p.textHeight + 10; }
-    if (sp.sold) this.root.add(new FmtLine(s, lx, top + LOOT_H - 150, S_SUB, 0.5).set('soldN', { n: sp.sold }));
-    const go = new KitButton(s, lx, top + LOOT_H - 82, { w: 300, h: 70, color: BLUE, label: t('onward'), style: S_BTN }, () => this.close());
+    if (sp.sold) this.root.add(new FmtLine(s, lx, top + BH - 150, S_SUB, 0.5).set('soldN', { n: sp.sold }));
+    const go = new KitButton(s, lx, top + BH - 82, { w: 300, h: 70, color: BLUE, label: t('onward'), style: S_BTN }, () => this.close());
     this.root.add(go);
     // the items, each with EQUIP when it beats what is worn
-    const rx = width / 2 + LOOT_W / 2 - 30 - LOOT_ROW_W / 2;
+    const rx = port ? width / 2 : width / 2 + LOOT_W / 2 - 30 - LOOT_ROW_W / 2;
     const items = sp.items.slice(0, 4);
-    if (!items.length) this.root.add(new Para(s, rx, height / 2 - 20, t('lootNone'), S_SUB, 620, 0.5, 26));
-    const y0 = height / 2 - ((items.length - 1) * (LOOT_ROW_H + 12)) / 2;
+    // (portrait: the items' middle between the news, which end by y ~500, and the sold line)
+    const iy0 = port ? Math.max(y + 20, 520) + (top + BH - 180 - Math.max(y + 20, 520)) / 2 : height / 2;
+    if (!items.length) this.root.add(new Para(s, rx, iy0 - 20, t('lootNone'), S_SUB, 620, 0.5, 26));
+    const y0 = iy0 - ((items.length - 1) * (LOOT_ROW_H + 12)) / 2;
     items.forEach((it, i) => {
       const iy = y0 + i * (LOOT_ROW_H + 12);
       const inBag = () => camp.s.bag.some((b) => b.id === it.id);
@@ -1224,7 +1321,7 @@ export class LootScreen extends Panel {
       card.setScale(0.6).setAlpha(0);
       s.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 260, delay: 180 + i * 90, ease: 'Back.easeOut' });
     });
-    this.focus.push({ btn: go, x: lx, y: top + LOOT_H - 82 });
+    this.focus.push({ btn: go, x: lx, y: top + BH - 82 });
     this.fi = this.focus.length - 1;
     this.showFocus();
   }
@@ -1274,19 +1371,21 @@ export class DraftScreen extends Panel {
   private reroll!: KitButton;
 
   constructor(scene: Phaser.Scene, private camp: Campaign, host: ScreenHost, private offer: string[], private rich: boolean, private onPick: (id: string) => void) {
-    super(scene, host, { board: [DRAFT_W, DRAFT_H], title: t('draftTitle'), sub: t('draftSub'), dim: 0.7, titleY: 78 });
+    super(scene, host, { board: PORT() ? PORT_SIZES.draft : [DRAFT_W, DRAFT_H], title: t('draftTitle'), sub: t('draftSub'), dim: 0.7, titleY: PORT() ? 306 : 78 });
     this.glow = scene.add.image(0, 0, CARD_GLOW).setVisible(false);
     this.root.add(this.glow);
     this.deal(false);
   }
 
   private deal(again: boolean): void {
-    const s = this.scene, x0 = s.scale.width / 2, y = DRAFT_Y;
+    const s = this.scene, x0 = s.scale.width / 2, y = draftY();
+    // (portrait: closer together, the three across the narrow screen)
+    const gap = PORT() ? 10 : 40;
     for (const f of this.faces) f.c.destroy();
     this.faces = [];
     this.focus = [];
     this.offer.forEach((id, i) => {
-      const x = x0 + (i - 1) * (CARD_W + 40);
+      const x = x0 + (i - 1) * (CARD_W + gap);
       const c = cardFace(s, x, y, id);
       const hit = new KitButton(s, 0, 0, { w: CARD_W, h: CARD_H, kind: 'plate', color: STONE, sfx: null }, () => this.take(i));
       hit.face.setAlpha(0.001);
@@ -1347,10 +1446,10 @@ export class DraftScreen extends Panel {
     const s = this.scene;
     this.faces.forEach((o, k) => { if (k !== i) s.tweens.add({ targets: o.c, y: o.c.y + 60, alpha: 0, duration: 260 }); });
     this.glow.setVisible(true).setPosition(f.c.x, f.c.y);
-    s.tweens.add({ targets: [f.c, this.glow], x: s.scale.width / 2, y: DRAFT_Y, scale: 1.12, duration: 320, ease: 'Back.easeOut' });
+    s.tweens.add({ targets: [f.c, this.glow], x: s.scale.width / 2, y: draftY(), scale: 1.12, duration: 320, ease: 'Back.easeOut' });
     s.time.delayedCall(330, () => {
       if (this.closed) return;
-      const em = s.add.particles(s.scale.width / 2, DRAFT_Y, SPARK, {
+      const em = s.add.particles(s.scale.width / 2, draftY(), SPARK, {
         speed: { min: 120, max: 380 }, angle: { min: 0, max: 360 }, scale: { start: 1.2, end: 0 }, alpha: { start: 1, end: 0 },
         blendMode: Phaser.BlendModes.ADD, lifespan: { min: 300, max: 800 }, tint: [CARD_COLOR[CARD[f.id].rarity].glow, 0xffffff, 0xffd23f], emitting: false,
       });
@@ -1366,6 +1465,7 @@ export class DraftScreen extends Panel {
  * left; the tracked quest (and what to do) and the controls on the right.
  */
 export function pauseCards(scene: Phaser.Scene, cards: string[], quest: QuestId | null, done: boolean, touch: boolean): void {
+  if (PORT()) { pauseStrip(scene, cards, quest, done); return; }
   const y = 316;
   const root = scene.add.container(0, 0).setDepth(5);
   const lx = 196, rx = 1084, top = y - PCARDS_H / 2;
@@ -1393,6 +1493,37 @@ export function pauseCards(scene: Phaser.Scene, cards: string[], quest: QuestId 
   yy += qp.textHeight + 30;
   root.add(labelAt(scene, rx, yy, t('pControls'), P_HEAD));
   root.add(new Para(scene, rx, yy + 22, t(touch ? 'ctlTouch' : 'ctlKeys'), P_BODY, PCARDS_W - 50, 0.5, 21));
+  root.setAlpha(0);
+  scene.tweens.add({ targets: root, alpha: 1, duration: 160 });
+}
+
+/**
+ * Portrait: one strip under the pause card: the cards of the journey (their pictures, two rows of
+ * four) on the left, the tracked quest on the right. Touch devices show their own buttons, so the
+ * controls stay out.
+ */
+function pauseStrip(scene: Phaser.Scene, cards: string[], quest: QuestId | null, done: boolean): void {
+  const { width, height } = scene.scale;
+  const [W, H] = PORT_SIZES.pause;
+  const y = height - 24 - H / 2, top = y - H / 2;
+  const root = scene.add.container(0, 0).setDepth(5);
+  root.add(themeCard(scene, width / 2, y, W, H));
+  const lx = width / 2 - W / 4 + 4, rx = width / 2 + W / 4 - 4;
+  root.add(labelAt(scene, lx, top + 34, t('yourCards'), P_HEAD));
+  if (!cards.length) root.add(new Para(scene, lx, top + 62, t('noCards'), P_BODY, W / 2 - 50, 0.5, 21));
+  cards.slice(0, HAND_MAX).forEach((id, i) => {
+    const x = lx + ((i % 4) - 1.5) * 64, yy = top + 104 + Math.floor(i / 4) * 66;
+    const def = CARD[id];
+    const g = scene.add.graphics();
+    g.fillStyle(CARD_COLOR[def.rarity].glow, 0.45).fillCircle(x, yy, 26).lineStyle(2, CARD_COLOR[def.rarity].gem, 1).strokeCircle(x, yy, 26);
+    root.add(g);
+    root.add(scene.add.image(x, yy, icon(def.icon)).setDisplaySize(38, 38));
+  });
+  let yy = top + 34;
+  root.add(labelAt(scene, rx, yy, t('pQuest'), P_HEAD));
+  yy += 30;
+  if (quest) { root.add(fitWidth(labelAt(scene, rx, yy, t('q_' + quest), P_NAME), W / 2 - 40)); yy += 20; }
+  root.add(new Para(scene, rx, yy, quest ? t('qd_' + quest) : done ? t('sumDone') : '', P_BODY, P_PAUSE_PARA, 0.5, 21));
   root.setAlpha(0);
   scene.tweens.add({ targets: root, alpha: 1, duration: 160 });
 }
