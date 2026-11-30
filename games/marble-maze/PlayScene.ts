@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, Button, txt, t, loc, burst, shake, flash, storage, isEasy, COLORS, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW2_Y, skinTexture, themeCard, SKIN_PAD, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, showKeyHelp, type KeyHelpHint } from '@core';
+import { ArcadeScene, Controls, Button, txt, t, loc, burst, shake, flash, storage, isEasy, COLORS, hudChip, HudChip, HUD_MARGIN, HUD_GAP, HUD_ROW_Y, HUD_ROW2_Y, isLandscape, skinTexture, themeCard, SKIN_PAD, labelAt, fitWidth, GlyphText, FmtLine, Para, KitButton, showKeyHelp, type KeyHelpHint } from '@core';
 import { World3D, THREE } from '@core/three';
 import { LEVELS, WORLDS, LEVELS_PER_WORLD } from './levels';
 import { THEMES, type Theme } from './look';
@@ -10,7 +10,7 @@ import { boardTilt, controlMode } from './tilt-board';
 import { RollLoop } from './rollsound';
 import { pop, LEVEL_NAME, GO, CENTRE } from './callouts';
 import { INK } from './theme';
-import { MS, NUMS, BTN, TILE, MAPLE, WALNUT, GREEN, PLUM, CLEAR_CARD, worldLine } from './screens';
+import { MS, NUMS, BTN, TILE, MAPLE, WALNUT, GREEN, PLUM, clearCard, worldLine } from './screens';
 
 /** Normal and Easy side by side (§7c). Easy: slower, softer marble, smaller holes, more marbles, longer star times. */
 interface RunTuning { sim: Tuning; marbles: number; parScale: number }
@@ -24,7 +24,8 @@ const VIS_TILT = 0.12;
 const FOV = 34;
 const PITCH = (72 * Math.PI) / 180;
 const KEY_PROGRESS = 'marble-maze:progress';
-const HUD_TOP = 150;   // world px kept clear for the HUD rows
+/** World px kept clear for the HUD: two rows in portrait, one in landscape. */
+const hudTop = (): number => (isLandscape() ? 92 : 150);
 
 type Phase = 'select' | 'intro' | 'play' | 'fall' | 'goal' | 'clear';
 
@@ -119,8 +120,10 @@ export class PlayScene extends ArcadeScene {
       lifespan: 420, speed: { min: 6, max: 30 }, scale: { start: 0.55, end: 0 }, alpha: { start: 0.8, end: 0 }, emitting: false,
     }).setDepth(-60);
 
-    // second HUD row: gems and keys on the left, the time and the time for the star on the right
-    const row = HUD_ROW2_Y, width = this.scale.width;
+    // portrait: a second HUD row, gems and keys on the left, the time and the time for the star on
+    // the right; landscape: the same chips in the top row, beside the score and the marbles
+    // (placed again in updateInfo, as the score and the marbles change width)
+    const row = isLandscape() ? HUD_ROW_Y : HUD_ROW2_Y, width = this.scale.width;
     this.infoGems = hudChip(this, HUD_MARGIN, row, { icon: 'mm-gem', iconSize: 26, text: '0/0', minWidth: 112 });
     this.infoKeys = hudChip(this, this.infoGems.right + HUD_GAP, row, { icon: 'mm-key', iconSize: 26, text: '0/0', color: '#ffd23f', minWidth: 112 });
     this.infoPar = hudChip(this, width - HUD_MARGIN, row, { align: 'right', icon: 'icon-star', iconSize: 26, text: '0:00', color: '#ffe9a8' });
@@ -203,17 +206,21 @@ export class PlayScene extends ArcadeScene {
     this.roll.set(0, 'air');
     this.preview(this.focus);
     const add = <O extends Phaser.GameObjects.GameObject>(o: O): O => { this.selectUi.push(o); return o; };
-    const { width } = this.scale;
-    add(this.add.rectangle(0, 0, width, this.scale.height, 0x080610, 0.5).setOrigin(0).setDepth(-40));
-    add(labelAt(this, width / 2, 140, t('chooseLevel'), MS.title).setDepth(10));
+    const { width, height } = this.scale;
+    // portrait: the title, then the four worlds down the page; landscape: the grid in the left
+    // half, the previewed board on the right (placeCamera), the finish button or hint under it
+    const land = isLandscape(), colX = land ? 340 : width / 2;
+    add(this.add.rectangle(0, 0, width, height, 0x080610, 0.5).setOrigin(0).setDepth(-40));
+    add(labelAt(this, colX, land ? 52 : 140, t('chooseLevel'), MS.title).setDepth(10));
     const prog = this.progress();
     const total = prog.stars.reduce((a, b) => a + (b || 0), 0);
-    add(this.add.image(width / 2 - 52, 196, 'icon-star').setScale(0.5).setTint(0xffd23f).setDepth(10));
-    add(new GlyphText(this, width / 2 - 24, 196, `${total} / ${LEVELS.length * 3}`, MS.count, 0, NUMS).setDepth(10));
+    const countY = land ? 100 : 196;
+    add(this.add.image(colX - 52, countY, 'icon-star').setScale(0.5).setTint(0xffd23f).setDepth(10));
+    add(new GlyphText(this, colX - 24, countY, `${total} / ${LEVELS.length * 3}`, MS.count, 0, NUMS).setDepth(10));
     WORLDS.forEach((w, wi) => {
       const th = THEMES[wi];
-      const y0 = 268 + wi * 214;
-      add(fitWidth(labelAt(this, 49, y0, worldLine(wi), MS.world(th.accent), 0), width - 98).setDepth(10));
+      const y0 = this.worldY(wi);
+      add(fitWidth(labelAt(this, 49, y0, worldLine(wi), MS.world(th.accent), 0), (land ? 640 : width) - 98).setDepth(10));
       void w;
       for (let k = 0; k < LEVELS_PER_WORLD; k++) {
         const i = wi * LEVELS_PER_WORLD + k;
@@ -257,22 +264,28 @@ export class PlayScene extends ArcadeScene {
     this.focusRing = add(this.add.graphics().setDepth(11));
     this.focusRing.lineStyle(5, 0xffd36b, 1).strokeRoundedRect(-53, -53, 106, 106, 26);
     this.placeFocus();
+    const footX = land ? 960 : width / 2, footY = land ? height - 74 : 1150;
     if (this.score > 0) {
-      const fin = new KitButton(this, width / 2, 1150, { w: BTN.finish.w, h: BTN.finish.h, color: GREEN }, () => this.finishRun());
+      const fin = new KitButton(this, footX, footY, { w: BTN.finish.w, h: BTN.finish.h, color: GREEN }, () => this.finishRun());
       const line = new FmtLine(this, 0, 0, MS.btn, 0.5, NUMS).set('finishRun', { score: this.score });
       fin.addContent(line);
       if (line.textWidth > BTN.finish.w - 30) line.setScale((BTN.finish.w - 30) / line.textWidth);
       add(fin.setDepth(10));
     } else {
-      const hint = new Para(this, width / 2, 1150, t('selectHint'), MS.hint, 600, 0.5, 34);
-      hint.y = 1150 - hint.textHeight / 2;
+      const hint = new Para(this, footX, footY, t('selectHint'), MS.hint, 600, 0.5, 34);
+      hint.y = footY - hint.textHeight / 2;
       add(hint.setDepth(10));
     }
   }
 
   private tilePos(i: number): { x: number; y: number } {
     const wi = Math.floor(i / LEVELS_PER_WORLD), k = i % LEVELS_PER_WORLD;
-    return { x: 95 + k * 106, y: 268 + wi * 214 + 88 };
+    return { x: 95 + k * 106, y: this.worldY(wi) + (isLandscape() ? 68 : 88) };
+  }
+
+  /** A world's heading line on the level select (landscape: tighter rows in the shorter frame). */
+  private worldY(wi: number): number {
+    return isLandscape() ? 146 + wi * 144 : 268 + wi * 214;
   }
 
   private placeFocus(): void {
@@ -308,9 +321,11 @@ export class PlayScene extends ArcadeScene {
     this.relight(th);
     this.board = new Board3D(this.world.scene, L, th, envMap(this.world.renderer), i * 7 + 3);
     this.board.setGoalLocked(L.keys.length > 0);
-    // fit the board's width (and a little margin) into the portrait view
-    const tanH = Math.tan((FOV * Math.PI) / 360) * (this.scale.width / this.scale.height);
-    this.camDist = (L.w + 0.6) / 0.95 / (2 * tanH);
+    // fit the board's width (and a little margin) into the portrait view; the landscape view
+    // keeps the vertical field and comes in closer (the board about as wide on screen, following
+    // the marble up and down)
+    const tanH = Math.tan((FOV * Math.PI) / 360) * (720 / 1280);
+    this.camDist = (L.w + 0.6) / 0.95 / (2 * tanH) * (isLandscape() ? 0.62 : 1);
     this.camT.set(L.w / 2, 0, L.h / 2);
     this.camT.z = this.camTargetZ(L.start.y);
     this.placeCamera(0, true);
@@ -338,7 +353,7 @@ export class PlayScene extends ArcadeScene {
   private camTargetZ(marbleY: number): number {
     const L = this.sim!.L;
     const D = this.camDist, half = (FOV * Math.PI) / 360;
-    const tanTop = Math.tan(half) * (1 - (2 * HUD_TOP) / this.scale.height);
+    const tanTop = Math.tan(half) * (1 - (2 * hudTop()) / this.scale.height);
     const aTop = Math.atan(tanTop);
     // distances along the board from the focus to where the top (below the HUD) and bottom edges look
     const top = (D * Math.sin(PITCH)) / Math.tan(PITCH - aTop) - D * Math.cos(PITCH);
@@ -355,22 +370,31 @@ export class PlayScene extends ArcadeScene {
     if (snap) this.camT.z = want;
     else this.camT.z += (want - this.camT.z) * Math.min(1, dt * 2.6);
     const cam = this.world.camera;
-    const pos = new THREE.Vector3(this.camT.x, Math.sin(PITCH) * this.camDist, this.camT.z + Math.cos(PITCH) * this.camDist);
+    // landscape level select: the preview a little further off, on the free right half beside the
+    // grid (the camera and its look point move along its right vector, the board's x)
+    const side = this.phase === 'select' && isLandscape();
+    const D = this.camDist * (side ? 1.6 : 1);
+    const pos = new THREE.Vector3(this.camT.x, Math.sin(PITCH) * D, this.camT.z + Math.cos(PITCH) * D);
+    const look = this.camT.clone();
     if (this.phase === 'select') {
       // a slow sway over the previewed board
       const a = this.phaseTime * 0.25;
       pos.x += Math.sin(a) * 3;
       pos.z += 2;
     }
+    if (side) {
+      const dx = (300 * 2 * D * Math.tan((FOV * Math.PI) / 360)) / this.scale.height;
+      pos.x -= dx;
+      look.x -= dx;
+    }
     if (this.camFrom) {
       const k = Phaser.Math.Easing.Cubic.InOut(Math.min(1, this.phaseTime / 1.4));
       cam.position.copy(this.camFrom.pos).lerp(pos, k);
-      const look = this.camFrom.look.clone().lerp(this.camT, k);
-      cam.lookAt(look);
+      cam.lookAt(this.camFrom.look.clone().lerp(look, k));
       if (k >= 1) this.camFrom = null;
     } else {
       cam.position.copy(pos);
-      cam.lookAt(this.camT);
+      cam.lookAt(look);
     }
     // the board tilts about the focus
     const b = this.board;
@@ -507,7 +531,13 @@ export class PlayScene extends ArcadeScene {
     this.infoKeys.setText(`${this.sim.keys}/${L.keys.length}`);
     const par = this.par(this.li);
     this.infoPar.setText(clock(par)).setTextColor(this.levelTime <= par ? '#ffe9a8' : '#8a849c');
-    this.infoTime.setText(clock(this.levelTime)).setAnchor(this.infoPar.left - HUD_GAP, HUD_ROW2_Y);
+    if (isLandscape()) {
+      const hud = this.hud, right = hud.livesChip.visible ? hud.livesChip.left : hud.rightChip.left;
+      this.infoGems.setAnchor(hud.scoreChip.right + HUD_GAP, HUD_ROW_Y, 'left');
+      this.infoKeys.setAnchor(this.infoGems.right + HUD_GAP, HUD_ROW_Y, 'left');
+      this.infoPar.setAnchor(right - HUD_GAP, HUD_ROW_Y, 'right');
+    }
+    this.infoTime.setText(clock(this.levelTime)).setAnchor(this.infoPar.left - HUD_GAP, isLandscape() ? HUD_ROW_Y : HUD_ROW2_Y);
   }
 
   /** Input from the keys, the stick or the phone's tilt (or the bot in tests). */
@@ -851,14 +881,18 @@ export class PlayScene extends ArcadeScene {
     const sim = this.sim!;
     const add = <O extends Phaser.GameObjects.GameObject>(o: O): O => { this.panelUi.push(o); return o; };
     add(this.add.rectangle(0, 0, width, height, 0x05040a, 0.45).setOrigin(0).setDepth(55));
-    const cy = height * 0.45;
-    const top = cy - 340, h = CLEAR_CARD.h;
-    add(themeCard(this, width / 2, top + h / 2, CLEAR_CARD.w, h).setDepth(56));
-    add(labelAt(this, width / 2, cy - 280, t('levelDone'), MS.done).setDepth(57));
-    add(fitWidth(labelAt(this, width / 2, cy - 224, loc(LEVELS[this.li].name), MS.name), CLEAR_CARD.w - 80).setDepth(57));
+    // portrait: a tall card, the stars over the lines; landscape: a wide one, the stars at the
+    // left and the lines at the right, the buttons in one row along the foot
+    const land = isLandscape(), card = clearCard(), cx = width / 2;
+    const cy = land ? height / 2 + 14 : height * 0.45;
+    const top = land ? cy - card.h / 2 : cy - 340, h = card.h;
+    add(themeCard(this, cx, top + h / 2, card.w, h).setDepth(56));
+    add(labelAt(this, cx, top + 60, t('levelDone'), MS.done).setDepth(57));
+    add(fitWidth(labelAt(this, cx, top + 116, loc(LEVELS[this.li].name), MS.name), card.w - 80).setDepth(57));
+    const starX = land ? cx - 230 : cx, starY = land ? top + 236 : cy - 120, starGap = land ? 112 : 130;
     for (let s = 0; s < 3; s++) {
       const on = s < stars;
-      const st = add(this.add.image(width / 2 + (s - 1) * 130, cy - 120 - (s === 1 ? 18 : 0), 'icon-star').setDepth(57).setScale(0).setTint(on ? 0xffd23f : 0x9a8468));
+      const st = add(this.add.image(starX + (s - 1) * starGap, starY - (s === 1 ? 18 : 0), 'icon-star').setDepth(57).setScale(0).setTint(on ? 0xffd23f : 0x9a8468));
       this.tweens.add({ targets: st, scale: s === 1 ? 2 : 1.7, duration: 320, delay: 300 + s * 260, ease: 'Back.easeOut' });
       if (on) this.time.delayedCall(300 + s * 260, () => {
         if (this.phase !== 'clear') return;
@@ -866,19 +900,22 @@ export class PlayScene extends ArcadeScene {
         burst(this, st.x, st.y, [0xffd23f, 0xffffff], 12, 220);
       });
     }
+    const lx = land ? cx - 20 : cx - 200, ly = land ? top + 176 : cy - 14;
     const line = (k: number, ok: boolean, key: string, vars?: Record<string, string | number>) => {
-      const y = cy - 14 + k * 42;
-      add(this.add.image(width / 2 - 200, y, 'icon-star').setScale(0.4).setTint(ok ? 0xffd23f : 0x9a8468).setDepth(57));
+      const y = ly + k * 42;
+      add(this.add.image(lx, y, 'icon-star').setScale(0.4).setTint(ok ? 0xffd23f : 0x9a8468).setDepth(57));
       const o = ok ? MS.line : MS.lineOff;
-      add((vars ? new FmtLine(this, width / 2 - 172, y, o, 0, NUMS).set(key, vars) : labelAt(this, width / 2 - 172, y, t(key), o, 0)).setDepth(57));
+      add((vars ? new FmtLine(this, lx + 28, y, o, 0, NUMS).set(key, vars) : labelAt(this, lx + 28, y, t(key), o, 0)).setDepth(57));
     };
     line(0, true, 'finishedLine');
     line(1, allGems, 'gemsLine', { n: sim.gems, max: sim.L.gems.length });
     line(2, fast, 'timeLine', { t: clock(this.levelTime), par: clock(par) });
-    add(new FmtLine(this, width / 2, cy + 104, MS.extra, 0.5, NUMS).set('levelScore', { n: pts }).setDepth(57));
-    if (record) add(labelAt(this, width / 2, cy + 136, t('newRecord'), MS.extra).setDepth(57));
+    // the score, a record and the extra marble: under the lines (landscape: under the stars too)
+    const ex = cx, ey = land ? top + 330 : cy + 104;
+    add(new FmtLine(this, ex, ey, MS.extra, 0.5, NUMS).set('levelScore', { n: pts }).setDepth(57));
+    if (record) add(labelAt(this, ex, ey + 32, t('newRecord'), MS.extra).setDepth(57));
     if (bonusMarble) {
-      const b = add(labelAt(this, width / 2, cy + 168, t('extraMarble'), MS.bonus).setDepth(57));
+      const b = add(labelAt(this, ex, ey + 64, t('extraMarble'), MS.bonus).setDepth(57));
       this.tweens.add({ targets: b, scale: 1.15, duration: 400, yoyo: true, repeat: -1 });
       this.time.delayedCall(1100, () => this.sfx('life', { volume: 0.5 }));
     }
@@ -901,6 +938,14 @@ export class PlayScene extends ArcadeScene {
       this.showSelect();
     };
     this.panelKeys = { next, retry, levels };
+    if (land) {
+      // one row: AGAIN, NEXT, LEVELS on the card's foot
+      const by = top + h - 74;
+      add(new KitButton(this, cx - 290, by, { ...BTN.again, color: PLUM, label: t('again'), style: MS.small }, retry).setDepth(58));
+      add(new KitButton(this, cx - 10, by, { ...BTN.next, color: GREEN, label: last ? t('allClear') : t('next'), style: MS.btn }, next).setDepth(58));
+      add(new KitButton(this, cx + 300, by, { ...BTN.levels, w: 240, color: WALNUT, label: t('levels'), style: MS.smaller }, levels).setDepth(58));
+      return;
+    }
     const by = cy + 250;
     add(new KitButton(this, width / 2 + 95, by, { ...BTN.next, color: GREEN, label: last ? t('allClear') : t('next'), style: MS.btn }, next).setDepth(58));
     add(new KitButton(this, width / 2 - 175, by, { ...BTN.again, color: PLUM, label: t('again'), style: MS.small }, retry).setDepth(58));

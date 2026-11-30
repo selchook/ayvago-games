@@ -4,7 +4,7 @@
 // intro (`prebakeMaze`, the theme's `prebake`), and the changing numbers (stars, gems, times,
 // scores) are set from painted glyphs, so opening a screen only places images.
 import Phaser from 'phaser';
-import { t, loc, labelTexture, type LabelStyle, type SkinKind, type SkinState, bakeButton, bakeFmt, bakePara, glyphAtlas } from '@core';
+import { t, loc, isLandscape, labelTexture, type LabelStyle, type SkinKind, type SkinState, bakeButton, bakeFmt, bakePara, glyphAtlas } from '@core';
 import { LEVELS, WORLDS } from './levels';
 import { THEMES } from './look';
 import { prebakePlay } from './callouts';
@@ -13,8 +13,11 @@ import { prebakePlay } from './callouts';
 export const MAPLE = 0xa8743e, WALNUT = 0x4a2d18, CHERRY = 0xc4452a, GREEN = 0x3c9a4a, PLUM = 0x7a4fb0;
 const INK = '#2a160a';
 
-/** The level-clear card (`menuTheme.cards`) and the level select's tiles (`pieces`). */
-export const CLEAR_CARD = { w: 600, h: 750 };
+/**
+ * The level-clear card (`menuTheme.cards`, read through a getter: tall in portrait, wide in
+ * landscape) and the level select's tiles (`pieces`).
+ */
+export const clearCard = (): { w: number; h: number } => (isLandscape() ? { w: 880, h: 560 } : { w: 600, h: 750 });
 export const TILE = 92;
 export const TILE_PIECES: Array<{ kind: SkinKind; w: number; h: number; color: number; states: SkinState[] }> = [
   { kind: 'plate', w: TILE, h: TILE, color: MAPLE, states: ['up', 'over', 'down'] },
@@ -56,6 +59,8 @@ export function prebakeMaze(scene: Phaser.Scene): void {
   bakeButton(scene, 'button', BTN.next.w, BTN.next.h, GREEN);
   bakeButton(scene, 'button', BTN.again.w, BTN.again.h, PLUM);
   bakeButton(scene, 'button', BTN.levels.w, BTN.levels.h, WALNUT);
+  // the landscape clear card's narrower LEVELS button
+  if (isLandscape()) bakeButton(scene, 'button', 240, BTN.levels.h, WALNUT);
   labelTexture(scene, t('chooseLevel'), MS.title);
   glyphAtlas(scene, MS.count, NUMS);
   WORLDS.forEach((_, wi) => labelTexture(scene, worldLine(wi), MS.world(THEMES[wi].accent)));

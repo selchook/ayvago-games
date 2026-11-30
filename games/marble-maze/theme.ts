@@ -8,7 +8,7 @@
 import { shadeColor, type MenuTheme, type SkinPainter, type BorderStyle } from '@core';
 import { GRANDSTANDER } from '@core/fonts/grandstander';
 import { CTRL_PIECES } from './tilt-board';
-import { prebakeMaze, CLEAR_CARD, TILE_PIECES } from './screens';
+import { prebakeMaze, clearCard, TILE_PIECES } from './screens';
 
 export const CHERRY = 0xc4452a, MAPLE = 0xa8743e, WALNUT = 0x4a2d18, BRASS = 0xffd36b, GREEN = 0x3c9a4a, PLUM = 0x7a4fb0;
 export const INK = '#2a160a';
@@ -267,6 +267,7 @@ export const MAZE_THEME: MenuTheme = {
   frame: { border: FRAME_BORDER, notes: maplePanel, vignette: 0.5, dim: 0.42 },
   overlays: { lose: '#8a3412', titles: ['noMarbles', 'allClear', 'runDone'] },
   // the level select and the level-clear card (screens.ts)
-  cards: [CLEAR_CARD],
+  // a getter: the card's shape follows the orientation, decided at launch
+  get cards() { return [clearCard()]; },
   prebake: (scene) => prebakeMaze(scene),
 };
