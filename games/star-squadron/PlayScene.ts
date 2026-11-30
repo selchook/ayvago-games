@@ -10,7 +10,7 @@ import {
 import { prebakePlay, scorePopup, critLine, floatStyle, S_HINT } from './labels';
 import { THREE, type World3D } from '@core/three';
 import { Sim, NO_INPUT, type Input, type SimEvent, type CardId, type Offer } from './sim';
-import { TUNING, FIELD, clampPlayerX, setFieldShape, type Mode, type PowerId, POWER_IDS } from './defs';
+import { TUNING, FIELD, clampPlayer, setFieldShape, type Mode, type PowerId, POWER_IDS } from './defs';
 import { CARD, RARITY_COLOR } from './cards';
 import { View } from './view';
 import { Bot, SKILL } from './bot';
@@ -230,17 +230,19 @@ export class PlayScene extends ArcadeScene {
 
   /**
    * Landscape: the hull (bottom left) and the card and power buttons (bottom right) sit over the
-   * wide field, so the ship stays between them when it flies that low (FIELD.corner*).
+   * wide field's lowest rows, so the ship keeps out of those two blocks (FIELD.corner*).
    */
   private keepCornersClear(left: number, right: number, top: number): void {
-    const SHIP = 1.3;
+    // the ship's half size on the play plane: across (its wings) and along (nose to tail)
+    const WINGS = 1.3, BODY = 0.8;
     const mid = this.ground(this.scale.width / 2, top);
     const l = this.ground(left, top), r = this.ground(right, top);
     if (!mid || !l || !r) return;
-    FIELD.cornerZ = mid.z - SHIP;
-    FIELD.cornerL = l.x + SHIP;
-    FIELD.cornerR = r.x - SHIP;
+    FIELD.cornerZ = mid.z - BODY;
+    FIELD.cornerL = l.x + WINGS;
+    FIELD.cornerR = r.x - WINGS;
   }
+
 
   /** Where a screen point meets the play plane. */
   private ground(px: number, py: number): { x: number; z: number } | null {
@@ -268,10 +270,9 @@ export class PlayScene extends ArcadeScene {
         // the ship moves as the finger moves (never under it); past the edges the anchor slides,
         // so the ship answers at once when the finger comes back
         let tx = this.drag.px + (g.x - this.drag.sx), tz = this.drag.pz + (g.z - this.drag.sz);
-        const cz = Phaser.Math.Clamp(tz, FIELD.pTop, FIELD.pBottom);
-        this.drag.sz += tz - cz; tz = cz;
-        const cx = clampPlayerX(tx, tz);
+        const [cx, cz] = clampPlayer(tx, tz);
         this.drag.sx += tx - cx; tx = cx;
+        this.drag.sz += tz - cz; tz = cz;
         inp.tx = tx; inp.tz = tz;
       }
     } else if (!keys && this.mouseHold) {
