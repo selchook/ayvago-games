@@ -9,7 +9,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, txt, t, isEasy, hudChip, HudChip, flash, burst, getLang, themeCard, themeLabel, overlayHeadingStyle, Para,
-  showKeyHelp, type KeyHelpHint, HUD_MARGIN, HUD_ROW2_Y, HUD_GAP, HUD_CHIP_H,
+  showKeyHelp, type KeyHelpHint, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, HUD_CHIP_H,
 } from '@core';
 import type { World3D } from '@core/three';
 import { Sim, NO_INPUT, type Input, type SimEvent } from './sim';
@@ -19,6 +19,7 @@ import { THEMES, PRAISE_TIERS, POWERS, POWER_COLOR, clamp, smooth, isPower, type
 import { loadMeta, saveMeta, bankRun, missionAt, missionProgress, lookOf, districtName, type Meta, type Mission } from './meta';
 import { TouchPad, FlowMeter, toast, TutorialCard, PowerBar, HintCard, UI_DEPTH, type PowerShown } from './ui';
 import { Callouts } from './callouts';
+import { lay, type Lay } from './layout';
 import { prebakePlay, S_TIP } from './labels';
 import { SUMMARY_W, SUMMARY_H } from './menu';
 import { makeSounds, Loop } from './audio';
@@ -72,6 +73,10 @@ export class PlayScene extends ArcadeScene {
   private hint: HintCard | null = null;
   private hintQueue: Power[] = [];
   private flow!: FlowMeter;
+  /** Where the floating pieces go in this orientation (layout.ts). */
+  private L!: Lay;
+  /** Landscape: the HUD chips' anchors last placed (the parcel after the score, the flow before the hearts). */
+  private hudAt = { parcel: -1, flow: -1 };
   /** Every floating word and banner goes through the text lanes. */
   co!: Callouts;
   private lines!: Phaser.GameObjects.Graphics;
@@ -140,14 +145,21 @@ export class PlayScene extends ArcadeScene {
     this.controls = new Controls(this, {});
     this.pad = this.sys.game.device.input.touch ? new TouchPad(this, { jump: t('btnJump'), slide: t('btnSlide') }) : null;
 
-    // HUD: score (core), stamps and hearts (right), parcel and flow (row 2), mission and spring (row 3)
-    const row3 = HUD_ROW2_Y + HUD_CHIP_H + 20;
+    // HUD. Portrait: score (core), stamps and hearts (right), parcel and flow (row 2), mission and
+    // spring (row 3). Landscape has the width for two rows: score, parcel … flow, hearts, stamps
+    // on top; the mission and the power-ups under them.
+    this.L = lay(this);
+    this.hudAt = { parcel: -1, flow: -1 };
+    const land = this.L.land;
+    const row2 = land ? HUD_ROW_Y : HUD_ROW2_Y;
+    const row3 = land ? HUD_ROW2_Y : HUD_ROW2_Y + HUD_CHIP_H + 20;
     this.hud.setRight('0', STAMP_ICON);
     if (this.sim.maxHearts) this.hud.setLives(this.sim.hearts, this.sim.maxHearts);
-    this.parcelChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: PARCEL_ICON, iconSize: 30, text: '--', minWidth: 190 });
-    this.flow = new FlowMeter(this, this.scale.width - HUD_MARGIN, HUD_ROW2_Y, t('flow'));
+    this.parcelChip = hudChip(this, HUD_MARGIN, row2, { icon: PARCEL_ICON, iconSize: 30, text: '--', minWidth: 190 });
+    this.flow = new FlowMeter(this, this.scale.width - HUD_MARGIN, row2, t('flow'));
     this.missionChip = hudChip(this, HUD_MARGIN, row3, { icon: FLAG_ICON, iconSize: 28, text: '', size: 20, color: '#c8ffd8' });
     this.powerBar = new PowerBar(this, this.scale.width - HUD_MARGIN, row3);
+    this.placeHud();
     this.lines = this.add.graphics().setDepth(40).setScrollFactor(0);
     const { width: W, height: H } = this.scale;
     this.dim = this.add.rectangle(0, 0, W, H, 0x05030c, 1).setOrigin(0).setScrollFactor(0).setDepth(36).setAlpha(0);
@@ -156,7 +168,7 @@ export class PlayScene extends ArcadeScene {
     this.view.onPoof = () => this.sfx('poof', { volume: 0.55 });
     this.co = new Callouts(this);
     if (this.pad) {
-      const J = TouchPad.JUMP, S = TouchPad.SLIDE;
+      const J = this.pad.JUMP, S = this.pad.SLIDE;
       this.co.block({ x0: J.x - J.r - 14, y0: J.y - J.r - 14, x1: J.x + J.r + 14, y1: J.y + J.r + 14 });
       this.co.block({ x0: S.x - S.r - 14, y0: S.y - S.r - 14, x1: S.x + S.r + 14, y1: S.y + S.r + 14 });
     }
@@ -243,7 +255,7 @@ export class PlayScene extends ArcadeScene {
   private at(dy = 1.9): { x: number; y: number } {
     const s = this.sim;
     const p = this.view.toScreen(s.x, s.y + dy, -s.s);
-    return { x: clamp(p.x, 150, this.scale.width - 150), y: clamp(p.y, 330, 980) };
+    return { x: clamp(p.x, 150, this.scale.width - 150), y: clamp(p.y, this.L.atTop, this.L.atBottom) };
   }
 
   private onEvent(ev: SimEvent): void {
@@ -339,7 +351,7 @@ export class PlayScene extends ArcadeScene {
       case 'gold':
         this.sfx('gold', { volume: 0.7, exact: true });
         this.co.banner(t('gold'), { color: '#ffd23f', size: 50, hold: 1, sub: t('goldSub') }, 2);
-        burst(this, W / 2, 400, [0xffd23f, 0xfff1a0, 0xffffff], 40, 380);
+        burst(this, W / 2, this.L.burstY, [0xffd23f, 0xfff1a0, 0xffffff], 40, 380);
         break;
       case 'pigeons': this.sfx('flutter', { volume: 0.5 }); break;
       case 'parcel':
@@ -351,10 +363,10 @@ export class PlayScene extends ArcadeScene {
         this.sfx('paper', { volume: 0.4, rate: 1.4 });
         const sub = (ev.perfect ? t('perfect') + ' ' : '') + '+' + fmt(ev.pts);
         this.co.stamp(t('delivered'), sub);
-        if (ev.streak >= 2) this.time.delayedCall(500, () => this.co.pop( W / 2, 610, t('streak', { n: ev.streak }), '#ffd23f', 26));
+        if (ev.streak >= 2) this.time.delayedCall(500, () => this.co.pop( W / 2, this.L.streakY, t('streak', { n: ev.streak }), '#ffd23f', 26));
         this.tweens.add({ targets: this.parcelChip, scale: 1.2, duration: 120, yoyo: true });
         this.tweens.add({ targets: this.hud.scoreChip, scale: 1.15, duration: 120, yoyo: true });
-        if (ev.bank > 0.5) this.time.delayedCall(700, () => this.co.pop( this.parcelChip.right + 70, HUD_ROW2_Y + 10, t('timeBonus', { n: ev.bank.toFixed(1).replace('.', getLang() === 'tr' ? ',' : '.') }), '#7dffa0', 22));
+        if (ev.bank > 0.5) this.time.delayedCall(700, () => this.co.pop( this.parcelChip.right + 70, this.parcelChip.y + 10, t('timeBonus', { n: ev.bank.toFixed(1).replace('.', getLang() === 'tr' ? ',' : '.') }), '#7dffa0', 22));
         break;
       }
       case 'missed': this.sfx('missed', { volume: 0.6 }); this.co.banner(t('missed'), { color: '#ff9a6a', size: 36, hold: 1 }, 2); break;
@@ -365,7 +377,7 @@ export class PlayScene extends ArcadeScene {
         break;
       case 'flowLost':
         this.sfx('flowLost', { volume: 0.3 });
-        this.co.pop( W - 170, HUD_ROW2_Y + 56, t('flowLost'), '#9aa6c8', 22);
+        this.co.pop( this.flow.chip.x - 150, this.flow.chip.y + 56, t('flowLost'), '#9aa6c8', 22);
         this.praiseTier = -1;
         break;
       case 'rush':
@@ -374,7 +386,7 @@ export class PlayScene extends ArcadeScene {
         flash(this, 0xbff0ff, 160, 0.3);
         break;
       case 'rushEnd': break;
-      case 'districtSoon': this.time.delayedCall(1400, () => this.co.pop( W / 2, 640, t('districtSoon', { name: t('d_' + ev.theme) }), '#ffe08a', 26)); break;
+      case 'districtSoon': this.time.delayedCall(1400, () => this.co.pop( W / 2, this.L.soonY, t('districtSoon', { name: t('d_' + ev.theme) }), '#ffe08a', 26)); break;
       case 'district': this.districtBanner(ev.n); this.sfx('district', { volume: 0.6, exact: true }); break;
       case 'over': break;
     }
@@ -402,10 +414,24 @@ export class PlayScene extends ArcadeScene {
 
   // ------------------------------------------------------------------ HUD
 
+  /**
+   * Landscape: the parcel chip follows the score chip on the top row and the flow meter sits left
+   * of the hearts and stamps (both move only when a chip's width changes).
+   */
+  private placeHud(): void {
+    if (!this.L.land) return;
+    const px = this.hud.scoreChip.right + HUD_GAP;
+    if (px !== this.hudAt.parcel) { this.hudAt.parcel = px; this.parcelChip.setAnchor(px, HUD_ROW_Y, 'left'); }
+    const h = this.hud;
+    const fx = Math.min(h.rightChip.visible ? h.rightChip.left : Infinity, h.livesChip.visible ? h.livesChip.left : Infinity, this.scale.width - 100) - HUD_GAP;
+    if (fx !== this.hudAt.flow) { this.hudAt.flow = fx; this.flow.chip.setAnchor(fx, HUD_ROW_Y, 'right'); }
+  }
+
   private updateHud(dt: number): void {
     const sim = this.sim;
     const sc = Math.round(sim.score);
     if (sc !== this.score) this.setScore(sc);
+    this.placeHud();
     if (sim.stamps !== this.lastStamps) {
       if (this.lastStamps >= 0) this.tweens.add({ targets: this.hud.rightChip, scale: 1.15, duration: 90, yoyo: true });
       this.lastStamps = sim.stamps;
@@ -437,6 +463,11 @@ export class PlayScene extends ArcadeScene {
       const hh = Math.max(60, feet.y - head.y), hw = Math.max(70, hh * 0.45);
       this.co.setCourier({ x0: head.x - hw, y0: head.y - 30, x1: head.x + hw, y1: feet.y + 20 });
     } else this.co.setCourier(null);
+    // landscape: a lesson or power-up card shares the banner band; banners go under it
+    if (this.L.land) {
+      const card = this.hint?.c.active ? this.hint.c : this.tut?.c.active ? this.tut.c : null;
+      this.co.setCard(card ? card.getBounds().bottom : null);
+    }
     this.co.update();
     // the active power-ups (and the spring's jumps) as small chips with their rings
     const shown: PowerShown[] = [];
@@ -480,7 +511,7 @@ export class PlayScene extends ArcadeScene {
     if (this.finished || !this.hintQueue.length || this.tut || (this.hint && this.hint.c.active)) return;
     const k = this.hintQueue.shift()!;
     if (!seen.includes(k)) { seen.push(k); saveMeta(this.meta); }
-    this.hint = new HintCard(this, 278, POWER_ICON(k), t('hintHead', { name: t('pw_' + k) }), t('hint_' + k));
+    this.hint = new HintCard(this, this.L.hintY, POWER_ICON(k), t('hintHead', { name: t('pw_' + k) }), t('hint_' + k));
     this.sfx('hint', { volume: 0.5 });
   }
 
@@ -500,7 +531,7 @@ export class PlayScene extends ArcadeScene {
       if (this.missionShown[i]) return;
       if (missionProgress(ms, this.sim.stats, this.sim.district) >= ms.n) {
         this.missionShown[i] = true;
-        toast(this, 250, t('missionDone'), missionText(ms) + '  ' + t('missionReward', { n: ms.reward }), FLAG_ICON);
+        toast(this, this.L.toastY, t('missionDone'), missionText(ms) + '  ' + t('missionReward', { n: ms.reward }), FLAG_ICON);
         this.sfx('mission', { volume: 0.6, exact: true });
         this.updateMissionChip(true);
       }
@@ -529,7 +560,9 @@ export class PlayScene extends ArcadeScene {
         const ph = (this.elapsed * 3.2 + i * 0.37) % 1;
         const r0 = 380 + ph * 220, r1 = r0 + 110 + k * 160;
         g.lineStyle(3 + k * 3, sim.rush ? 0xbff0ff : 0xffffff, 0.3 * k * (1 - ph));
-        g.lineBetween(W / 2 + Math.cos(a) * r0, H * 0.48 + Math.sin(a) * r0 * 1.55, W / 2 + Math.cos(a) * r1, H * 0.48 + Math.sin(a) * r1 * 1.55);
+        // stretched along the screen's long side, so they run in from its edges
+        const ex = this.L.land ? 1.55 : 1, ey = this.L.land ? 1 : 1.55;
+        g.lineBetween(W / 2 + Math.cos(a) * r0 * ex, H * 0.48 + Math.sin(a) * r0 * ey, W / 2 + Math.cos(a) * r1 * ex, H * 0.48 + Math.sin(a) * r1 * ey);
       }
     }
     if (this.flashT > 0) for (let i = 0; i < 5; i++) g.lineStyle(18, 0xff2a2a, this.flashT * 0.6 * (1 - i / 5)).strokeRect(i * 16, i * 16, W - i * 32, H - i * 32);
@@ -537,7 +570,7 @@ export class PlayScene extends ArcadeScene {
   }
 
   private tip(s: string): void {
-    const h = new Para(this, this.scale.width / 2, 960, s, S_TIP, 620, 0.5).setScrollFactor(0).setDepth(UI_DEPTH + 40).setAlpha(0);
+    const h = new Para(this, this.scale.width / 2, this.L.tipY, s, S_TIP, 620, 0.5).setScrollFactor(0).setDepth(UI_DEPTH + 40).setAlpha(0);
     h.y -= h.textHeight / 2;
     this.tweens.add({ targets: h, alpha: 1, duration: 220 });
     this.tweens.add({ targets: h, alpha: 0, delay: 2600, duration: 400, onComplete: () => h.destroy() });
@@ -548,7 +581,7 @@ export class PlayScene extends ArcadeScene {
   private startTutorial(): void {
     // (never over the run's summary: the delayed start can land after a quick end on a slow device)
     if (this.isOver || this.finished || this.tut || this.bot || this.meta.tutorial) return;
-    this.tut = new TutorialCard(this, 265, t('tut_skip'), () => this.endTutorial(true));
+    this.tut = new TutorialCard(this, this.L.tutY, t('tut_skip'), () => this.endTutorial(true));
     this.tutStep = 0;
     this.showLesson();
   }
@@ -569,7 +602,7 @@ export class PlayScene extends ArcadeScene {
     if (!this.tut) return;
     this.tut.done();
     this.sfx('perfect', { volume: 0.5 });
-    this.co.pop( this.scale.width / 2, 520, t('tut_nice'), '#7dffa0', 40);
+    this.co.pop( this.scale.width / 2, this.L.niceY, t('tut_nice'), '#7dffa0', 40);
     this.tutStep++;
     this.tutWait = 0.9;
   }
@@ -637,7 +670,7 @@ export class PlayScene extends ArcadeScene {
     this.keyHint?.close(); this.keyHint = null;
     const sim = this.sim;
     const { width } = this.scale;
-    const c = this.add.container(width / 2, 620).setScrollFactor(0).setDepth(UI_DEPTH + 150);
+    const c = this.add.container(width / 2, this.L.summaryY).setScrollFactor(0).setDepth(UI_DEPTH + 150);
     const rows: [string, string][] = [
       [t('sumDeliveries'), fmt(sim.stats.deliveries)],
       [t('sumDistance'), fmt(sim.stats.distance) + ' m'],
@@ -669,7 +702,7 @@ export class PlayScene extends ArcadeScene {
     c.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
     this.tweens.add({ targets: c, alpha: 0, delay: 2900, duration: 300 });
-    if (done.length) { this.sfx('mission', { volume: 0.6, exact: true }); burst(this, width / 2, 620, [0x7dffa0, 0xffd23f, 0xffffff], 40, 380); }
+    if (done.length) { this.sfx('mission', { volume: 0.6, exact: true }); burst(this, width / 2, this.L.summaryY, [0x7dffa0, 0xffd23f, 0xffffff], 40, 380); }
     if (sim.overReason === 'fell') this.co.banner(t('fell'), { color: '#ff5a4f', size: 58, hold: 1.4 }, 3);
   }
 

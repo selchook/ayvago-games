@@ -10,21 +10,18 @@ import Phaser from 'phaser';
 import { getLang } from '@core';
 import { ThemeLine, popStyle } from './labels';
 import { banner, rubberStamp, UI_DEPTH } from './ui';
+import { lay, type Lay } from './layout';
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 type BannerOpts = Parameters<typeof banner>[4];
 interface Queued { text: string; o: BannerOpts; prio: number; at: number }
 
-/** The banner band (centre y) and the stamp's place. */
-export const BANNER_Y = 360;
-export const STAMP_Y = 505;
-/** Where small lines may float (under the HUD chips and toasts, over the bottom of the screen). */
-const TOP = 320;
-const BOTTOM = 1060;
+// The banner band (centre y), the stamp's place and where small lines may float (under the HUD
+// chips and toasts, over the bottom of the screen) come from the orientation's layout (layout.ts).
 
 export class Callouts {
   private queue: Queued[] = [];
-  private current: { c: Phaser.GameObjects.Container; until: number; prio: number } | null = null;
+  private current: { c: Phaser.GameObjects.Container; until: number; prio: number; y: number } | null = null;
   private stampUntil = 0;
   private pops: { o: ThemeLine; until: number; rise: number; gone?: boolean }[] = [];
   private move: { o: ThemeLine; names: string[]; pts: number; until: number; color: string } | null = null;
@@ -32,7 +29,23 @@ export class Callouts {
   private courier: Rect | null = null;
   private blocked: Rect[] = [];
 
-  constructor(private scene: Phaser.Scene) {}
+  private L: Lay;
+  /**
+   * Landscape: the bottom edge of a tutorial or power-up card up in the banner band (null when
+   * none shows); a banner then starts under it instead of over it.
+   */
+  private cardBottom: number | null = null;
+
+  /** Landscape: a card's bottom edge (or null); a banner already up under it makes way. */
+  setCard(bottom: number | null): void {
+    if (bottom !== null && this.cardBottom === null && this.current && this.current.y < bottom + 40) {
+      this.fadeOut(this.current.c);
+      this.current = null;
+    }
+    this.cardBottom = bottom;
+  }
+
+  constructor(private scene: Phaser.Scene) { this.L = lay(scene); }
 
   private get now(): number { return this.scene.time.now; }
 
@@ -58,6 +71,11 @@ export class Callouts {
     this.pump();
   }
 
+  /** The banner's line now: the band, or under a card that sits in it. */
+  private get bandY(): number {
+    return this.cardBottom === null ? this.L.bannerY : Math.max(this.L.bannerY, this.cardBottom + 70);
+  }
+
   private busyBand(): boolean { return !!this.current || this.now < this.stampUntil; }
 
   private pump(): void {
@@ -70,9 +88,10 @@ export class Callouts {
     // stale news is skipped (it waited too long to still mean anything)
     if (this.now - next.at > 4000 && next.prio < 3) { this.pump(); return; }
     const W = this.scene.scale.width;
-    const c = banner(this.scene, W / 2, BANNER_Y, next.text, next.o);
+    const y = this.bandY;
+    const c = banner(this.scene, W / 2, y, next.text, next.o);
     const hold = (next.o?.hold ?? 0.8) * 1000;
-    this.current = { c, until: this.now + 220 + hold + 300, prio: next.prio };
+    this.current = { c, until: this.now + 220 + hold + 300, prio: next.prio, y };
   }
 
   private fadeOut(c: Phaser.GameObjects.Container): void {
@@ -88,13 +107,14 @@ export class Callouts {
     if (this.current) { this.fadeOut(this.current.c); this.current = null; }
     // the small lines behind it make room
     for (const p of this.pops) if (p.o.active && this.hits(this.rectOf(p.o, p.rise), this.stampRect())) { p.gone = true; this.scene.tweens.killTweensOf(p.o); this.scene.tweens.add({ targets: p.o, alpha: 0, duration: 120, onComplete: () => p.o.destroy() }); }
-    rubberStamp(this.scene, this.scene.scale.width / 2, STAMP_Y, word, sub);
+    rubberStamp(this.scene, this.scene.scale.width / 2, this.L.stampY, word, sub);
     this.stampUntil = this.now + 1500;
   }
 
   private stampRect(): Rect {
     const W = this.scene.scale.width;
-    return { x0: W / 2 - 300, y0: STAMP_Y - 110, x1: W / 2 + 300, y1: STAMP_Y + 110 };
+    const y = this.L.stampY;
+    return { x0: W / 2 - 300, y0: y - 110, x1: W / 2 + 300, y1: y + 110 };
   }
 
   // ------------------------------------------------------------------ small lines
@@ -150,7 +170,7 @@ export class Callouts {
     let best = { x, y }, bestS = Infinity;
     const xs = [x, W / 2, w / 2 + 20, W - w / 2 - 20, W * 0.3, W * 0.7].map((v) => Math.min(W - w / 2 - 12, Math.max(w / 2 + 12, v)));
     for (const cx of xs) {
-      for (let cy = TOP + rise + h / 2; cy <= BOTTOM - h / 2; cy += 14) {
+      for (let cy = this.L.popTop + rise + h / 2; cy <= this.L.popBottom - h / 2; cy += 14) {
         const sc2 = score(cx, cy) * 1000 + Math.abs(cy - y) + Math.abs(cx - x) * 0.6;
         if (sc2 < bestS) { bestS = sc2; best = { x: cx, y: cy }; }
       }
@@ -171,7 +191,7 @@ export class Callouts {
     if (this.now < this.stampUntil) out.push(this.stampRect());
     if (this.current?.c.active) {
       const b = this.current.c.getBounds(), k = Math.max(0.05, this.current.c.scale);
-      out.push({ x0: b.centerX - b.width / k / 2, y0: BANNER_Y - b.height / k / 2 - 50, x1: b.centerX + b.width / k / 2, y1: BANNER_Y + b.height / k / 2 + 10 });
+      out.push({ x0: b.centerX - b.width / k / 2, y0: this.current.y - b.height / k / 2 - 50, x1: b.centerX + b.width / k / 2, y1: this.current.y + b.height / k / 2 + 10 });
     }
     return out;
   }

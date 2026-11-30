@@ -3,7 +3,7 @@
 // day's result card with stars, then the upgrade shop, until too many customers leave angry.
 import Phaser from 'phaser';
 import {
-  ArcadeScene, txt, t, loc, upper, currentGame, isEasy, hudChip, HudChip, HUD_MARGIN, HUD_ROW2_Y, shake, storage, burst,
+  ArcadeScene, txt, t, loc, upper, currentGame, isEasy, hudChip, HudChip, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, shake, storage, burst,
   themeCard, themeLabel, skinImage, SkinButton, KitButton, FmtLine, GlyphText, labelAt, fitWidth, showKeyHelp, type KeyHelpHint,
 } from '@core';
 import { World3D, THREE } from '@core/three';
@@ -20,7 +20,7 @@ import { foodMat, furnMat } from './kit';
 import { Chef } from './chef';
 import { makeThumbs, itemThumb, upgradeThumb } from './thumbs';
 import * as SCR from './screens';
-import { INTRO_CARD, TICKET, SHOP_W, shopH, ticketTexture, CHALK, CHALK_INK, RED, TEAL, LABEL_STROKE } from './theme';
+import { INTRO_CARD, TICKET, TICKET_L, SHOP_W, shopH, SHOP_L, SHOP_LW, shopHL, ticketTexture, CHALK, CHALK_INK, RED, TEAL, LABEL_STROKE } from './theme';
 import { Bubble, drawStar, chipLabel, UI_DEPTH } from './ui';
 import { pop, bannerStyle } from './callouts';
 import { Bot, SKILL } from './bot';
@@ -32,6 +32,16 @@ const HINTS_KEY = 'snack-shack:hints';
 const CAM_POS = new THREE.Vector3(0, 10.4, 7.5);
 const CAM_LOOK = new THREE.Vector3(0, 0, -1.95);
 export const CAMERA = { pos: CAM_POS, look: CAM_LOOK, fov: 46 };
+/**
+ * The game is adaptive. The vertical field stays the same, so landscape sees far more sideways:
+ * its camera comes in closer at the same tilt, the bar and the kitchen filling the height between
+ * the HUD and the hint line.
+ */
+const CAM_LOOK_L = new THREE.Vector3(0, 0, -1.6);
+const CAM_POS_L = CAM_LOOK_L.clone().add(CAM_POS.clone().sub(CAM_LOOK).multiplyScalar(0.9));
+export function cameraFor(land: boolean): { pos: THREE.Vector3; look: THREE.Vector3 } {
+  return land ? { pos: CAM_POS_L, look: CAM_LOOK_L } : { pos: CAM_POS, look: CAM_LOOK };
+}
 
 /** Where each station's tap zone sits in the world (a box over its counter top). */
 function stationBox(st: StationId): THREE.Box3 {
@@ -82,6 +92,12 @@ export class PlayScene extends ArcadeScene {
   private camIntro = 0;
   private seen = new Set<string>();
   private steamT = 0;
+  /** Landscape (1280×720) or portrait (720×1280): picks the camera, the HUD rows and the cards. */
+  private land = false;
+  /** Landscape: play seconds left of the first-time keys along the bottom (the hints go up top meanwhile). */
+  private keyHintT = 0;
+  /** Landscape: where the tips, clock and combo chips last went (moved only when a neighbour changes width). */
+  private hudAt = { tip: -1, clock: -1, combo: -1 };
   /** Test hook: an autopilot plays the day (screenshots, balance in the browser). */
   autopilot: Bot | null = null;
 
@@ -111,6 +127,9 @@ export class PlayScene extends ArcadeScene {
     this.roomKey = '';
     this.autopilot = null;
     this.seen = new Set(storage.get<string[]>(HINTS_KEY, []));
+    this.land = this.scale.width > this.scale.height;
+    this.hudAt = { tip: -1, clock: -1, combo: -1 };
+    this.keyHintT = 0;
 
     // the run's seed: Math.random (the memory check seeds it, so restarts build the same world)
     this.sim = new Sim(this.tune, Math.floor(Math.random() * 1e9));
@@ -126,14 +145,17 @@ export class PlayScene extends ArcadeScene {
     makeThumbs(this, this.world.renderer);
     this.placeCamera(0);
 
-    // HUD: score, hearts and the day badge from the core; tips, the clock and the combo in chips
-    const { width } = this.scale;
-    this.tipChip = hudChip(this, HUD_MARGIN, HUD_ROW2_Y, { icon: 'ss-coin', iconSize: 30, text: '0', color: '#ffd23f', minWidth: 104 });
-    this.clockChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', text: '09:00', minWidth: 120 });
-    this.comboChip = hudChip(this, width - HUD_MARGIN, HUD_ROW2_Y, { align: 'right', text: '', color: '#ff9a3c', minWidth: 120 }).setVisible(false);
+    // HUD: score, hearts and the day badge from the core; tips, the clock and the combo in chips.
+    // Portrait puts the game's three on a second row; landscape has the room for one row: the tips
+    // after the score, the clock beside the day badge, the combo left of the hearts (placeHud).
+    const { width, height } = this.scale;
+    const row = this.land ? HUD_ROW_Y : HUD_ROW2_Y;
+    this.tipChip = hudChip(this, HUD_MARGIN, row, { icon: 'ss-coin', iconSize: 30, text: '0', color: '#ffd23f', minWidth: 104 });
+    this.clockChip = hudChip(this, width / 2, row, { align: 'center', text: '09:00', minWidth: 120 });
+    this.comboChip = hudChip(this, width - HUD_MARGIN, row, { align: 'right', text: '', color: '#ff9a3c', minWidth: 120 }).setVisible(false);
     this.hl = this.add.graphics().setDepth(UI_DEPTH - 60);
     this.rings = this.add.graphics().setDepth(UI_DEPTH - 55);
-    this.hint = txt(this, width / 2, 1196, '', { size: 26, color: '#fff8ec', stroke: LABEL_STROKE, strokeThickness: 7, wrap: 660 }).setDepth(UI_DEPTH + 10).setAlpha(0);
+    this.hint = txt(this, width / 2, height - 84, '', { size: 26, color: '#fff8ec', stroke: LABEL_STROKE, strokeThickness: 7, wrap: this.land ? 900 : 660 }).setDepth(UI_DEPTH + 10).setAlpha(0);
 
     this.setupInput();
     this.startDay();
@@ -145,8 +167,9 @@ export class PlayScene extends ArcadeScene {
     const cam = this.world.camera;
     this.camKick.multiplyScalar(Math.max(0, 1 - dt * 7));
     const intro = this.camIntro;
-    cam.position.copy(CAM_POS).add(new THREE.Vector3(0, intro * 1.6, intro * 1.8)).add(this.camKick);
-    const look = CAM_LOOK.clone().add(new THREE.Vector3(this.camKick.x * 0.5, 0, 0));
+    const c = cameraFor(this.land);
+    cam.position.copy(c.pos).add(new THREE.Vector3(0, intro * 1.6, intro * 1.8)).add(this.camKick);
+    const look = c.look.clone().add(new THREE.Vector3(this.camKick.x * 0.5, 0, 0));
     cam.lookAt(look);
   }
 
@@ -259,12 +282,14 @@ export class PlayScene extends ArcadeScene {
     const dim = this.add.rectangle(0, 0, width, height, 0x0b1020, 0.35).setOrigin(0).setDepth(UI_DEPTH);
     // the menu theme's chalkboard and chalk lines (theme.ts, screens.ts), painted under the Ayvago intro
     const ch = INTRO_CARD.h[newItems.length ? 0 : 1];
-    const g = themeCard(this, width / 2, 430 + ch / 2, INTRO_CARD.w, ch).setDepth(UI_DEPTH + 1);
-    const title = new FmtLine(this, width / 2, 500, SCR.DAY_TITLE).set('dayN', { n: day }).setDepth(UI_DEPTH + 2);
+    // portrait: over the bar; landscape: in the middle of the screen, under the HUD
+    const oy = this.land ? Math.round(height / 2 + 24 - (430 + ch / 2)) : 0;
+    const g = themeCard(this, width / 2, 430 + ch / 2 + oy, INTRO_CARD.w, ch).setDepth(UI_DEPTH + 1);
+    const title = new FmtLine(this, width / 2, 500 + oy, SCR.DAY_TITLE).set('dayN', { n: day }).setDepth(UI_DEPTH + 2);
     title.setScale(0.3);
     this.tweens.add({ targets: title, scale: 1, duration: 420, ease: 'Back.easeOut' });
     const objs: Phaser.GameObjects.GameObject[] = [dim, g, title];
-    let y = 580;
+    let y = 580 + oy;
     if (newItems.length) {
       newItems.forEach((it, i) => {
         const img = this.add.image(width / 2 + (i - (newItems.length - 1) / 2) * 140, y + 60, itemThumb(it)).setDisplaySize(130, 130).setDepth(UI_DEPTH + 2);
@@ -285,8 +310,11 @@ export class PlayScene extends ArcadeScene {
       this.clearCard();
       this.phase = 'play';
       // desktop, once: the keys and what they do along the bottom when the first day's service
-      // starts, lifted over the hint line (y 1196) and just under the kitchen counter
-      if (day === 1) this.keyHint = showKeyHelp(this, { bottom: 118 });
+      // starts, lifted over the hint line (84 px over the bottom) and just under the kitchen counter
+      // (landscape has no room under the counter: the keys go to the bottom edge and the day's
+      // hints to the band under the HUD while they show)
+      if (day === 1) this.keyHint = showKeyHelp(this, { bottom: this.land ? 26 : 118 });
+      if (this.keyHint && this.land) this.keyHintT = 10.5;
       if (day === 1) this.showHint('h_grill');
       if (newItems.includes('fries')) this.showHint('h_fries');
       if (newItems.includes('deluxe')) this.showHint('h_veggie');
@@ -328,24 +356,32 @@ export class PlayScene extends ArcadeScene {
     const { width, height } = this.scale;
     const D = UI_DEPTH;
     const dim = this.add.rectangle(0, 0, width, height, 0x0b1020, 0.5).setOrigin(0).setDepth(D).setInteractive();
-    // the order ticket (theme.ts, screens.ts), painted under the Ayvago intro
-    const g = this.add.image(width / 2, 300 + TICKET.h / 2, ticketTexture(this)).setDepth(D + 1);
+    // the order ticket (theme.ts, screens.ts), painted under the Ayvago intro. Portrait: a tall
+    // ticket, the stars over the rows. Landscape: a wide one, the stars (and a heart back) on the
+    // left, the rows on the right, the button across the bottom.
+    const land = this.land, cx = width / 2;
+    const tk = land ? TICKET_L : TICKET;
+    const top = land ? Math.round(height / 2 + 20 - tk.h / 2) : 300;
+    const L = land
+      ? { head: top + 66, starX: cx - 235, starY: top + 220, heartY: top + 318, rowX0: cx + 20, rowX1: cx + 410, rowY: top + 146, btnY: top + tk.h - 74 }
+      : { head: 370, starX: cx, starY: 480, heartY: 900, rowX0: 110, rowX1: width - 110, rowY: 580, btnY: 965 };
+    const g = this.add.image(cx, top + tk.h / 2, ticketTexture(this, land)).setDepth(D + 1);
     const objs: Phaser.GameObjects.GameObject[] = [dim, g];
-    const head = new FmtLine(this, width / 2, 370, SCR.TICKET_TITLE).set('dayDone', { n: sim.day }).setDepth(D + 2);
-    if (head.textWidth > TICKET.w - 60) head.setScale((TICKET.w - 60) / head.textWidth);
+    const head = new FmtLine(this, cx, L.head, SCR.TICKET_TITLE).set('dayDone', { n: sim.day }).setDepth(D + 2);
+    if (head.textWidth > tk.w - 60) head.setScale((tk.w - 60) / head.textWidth);
     objs.push(head);
     const stars = this.add.graphics().setDepth(D + 2);
     objs.push(stars);
-    for (let k = 0; k < 3; k++) drawStar(stars, width / 2 + (k - 1) * 110, 480, 44, false);
+    for (let k = 0; k < 3; k++) drawStar(stars, L.starX + (k - 1) * 110, L.starY, 44, false);
     for (let k = 0; k < close.stars; k++) {
       this.time.delayedCall(350 + k * 300, () => {
         if (!stars.active) return;
         const s = this.add.graphics().setDepth(D + 3);
         drawStar(s, 0, 0, 44, true);
-        s.setPosition(width / 2 + (k - 1) * 110, 480).setScale(2.2).setAlpha(0);
+        s.setPosition(L.starX + (k - 1) * 110, L.starY).setScale(2.2).setAlpha(0);
         this.tweens.add({ targets: s, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
         this.card.push(s);
-        burst(this, width / 2 + (k - 1) * 110, 480, [0xffd23f, 0xffffff], 14, 260);
+        burst(this, L.starX + (k - 1) * 110, L.starY, [0xffd23f, 0xffffff], 14, 260);
         this.sfx('star', { rate: 1 + k * 0.12 });
       });
     }
@@ -359,14 +395,18 @@ export class PlayScene extends ArcadeScene {
       ['bestCombo', '×' + Math.max(1, sim.bestCombo), V.plain],
     ];
     rows.forEach(([k, b, col], i) => {
-      const y = 580 + i * 52;
-      const l = themeLabel(this, 110, y, t(k), SCR.TICKET_ROW).setDepth(D + 2);
+      const y = L.rowY + i * 52;
+      const l = themeLabel(this, L.rowX0, y, t(k), SCR.TICKET_ROW).setDepth(D + 2);
       l.setOrigin(0, l.originY);
       objs.push(l);
-      objs.push(new GlyphText(this, width - 110, y, b, SCR.tickValue(col), 1).setDepth(D + 2));
+      objs.push(new GlyphText(this, L.rowX1, y, b, SCR.tickValue(col), 1).setDepth(D + 2));
     });
-    if (close.heart) objs.push(themeLabel(this, width / 2, 900, t('heartBack'), SCR.HEART_BACK).setDepth(D + 2));
-    const btn = new SkinButton(this, width / 2, 965, t('toShop'), () => this.showShop(),
+    if (close.heart) {
+      const hb = themeLabel(this, L.starX, L.heartY, t('heartBack'), SCR.HEART_BACK).setDepth(D + 2);
+      if (land && hb.width > 400) hb.setScale(400 / hb.width);
+      objs.push(hb);
+    }
+    const btn = new SkinButton(this, cx, L.btnY, t('toShop'), () => this.showShop(),
       { width: SCR.RESULT_BTN.w, height: SCR.RESULT_BTN.h, size: SCR.BTN.shop, color: TEAL, baked: true }).setDepth(D + 3);
     objs.push(btn);
     this.card = objs;
@@ -392,76 +432,101 @@ export class PlayScene extends ArcadeScene {
     const D = UI_DEPTH;
     const dim = this.add.rectangle(0, 0, width, height, 0x0b1020, 0.55).setOrigin(0).setDepth(D).setInteractive();
     const list = sim.shopList();
-    const cw = width - 100, ch = 92, gy = 10;
-    const top = 290;
-    const panelH = 130 + list.length * (ch + gy) + 130;
+    const ch = 92, gy = 10;
+    // Portrait: one column of rows on a tall chalkboard. Landscape: two columns on a wide one, in a
+    // container scaled to the height and kept left of the pause button; everything below is laid
+    // out round (cx, top) in the container's own space.
+    const land = this.land;
+    const rows = land ? Math.ceil(list.length / 2) : list.length;
+    const panelH = land ? shopHL(list.length) : 130 + list.length * (ch + gy) + 130;
+    // (between the HUD row and the hint line at the bottom)
+    const root = land ? this.add.container(width / 2 - 30, (84 + height - 66) / 2).setDepth(D + 1) : null;
+    if (root) root.setScale(Math.min(0.92, (height - 66 - 84) / panelH));
+    this.shopRoot = root;
+    const cx = land ? 0 : width / 2;
+    const cw = land ? SHOP_L.row : width - 100;
+    const row = land ? SCR.ROW_L : SCR.ROW;
+    const top = land ? -panelH / 2 + 120 : 290;
+    const rowAt = (i: number) => land
+      ? { x: -SHOP_LW / 2 + SHOP_L.pad + (i % 2) * (cw + SHOP_L.gap), y: top + 10 + Math.floor(i / 2) * (ch + gy) }
+      : { x: 50, y: top + 10 + i * (ch + gy) };
+    const objs: Phaser.GameObjects.GameObject[] = [dim];
+    const put = <T extends Phaser.GameObjects.GameObject>(o: T): T => { if (root) root.add(o); else objs.push(o); return o; };
+    if (root) objs.push(root);
     // the chalkboard menu with awning rows (theme.ts, screens.ts), painted under the Ayvago intro
-    const g = skinImage(this, width / 2, top - 120 + panelH / 2, 'board', SHOP_W, shopH(list.length), 'up', CHALK).setDepth(D + 1);
-    const objs: Phaser.GameObjects.GameObject[] = [dim, g];
-    objs.push(themeLabel(this, width / 2, top - 74, t('shopTitle'), SCR.SHOP_TITLE).setDepth(D + 2));
+    put(land
+      ? skinImage(this, cx, top - 120 + panelH / 2, 'board', SHOP_LW, panelH, 'up', CHALK).setDepth(D + 1)
+      : skinImage(this, cx, top - 120 + panelH / 2, 'board', SHOP_W, shopH(list.length), 'up', CHALK).setDepth(D + 1));
+    put(themeLabel(this, cx, top - 74, t('shopTitle'), SCR.SHOP_TITLE).setDepth(D + 2));
     const walletL = themeLabel(this, 0, top - 22, t('yourTips') + ':', SCR.WALLET).setDepth(D + 2);
     const walletN = new GlyphText(this, 0, top - 22, String(sim.wallet), SCR.WALLET, 0).setDepth(D + 2);
     const ww = 30 + 10 + walletL.width + 8 + walletN.textWidth;
-    const wx = width / 2 - ww / 2;
-    objs.push(this.add.image(wx + 15, top - 22, 'ss-coin').setDisplaySize(30, 30).setDepth(D + 2));
+    const wx = cx - ww / 2;
+    put(this.add.image(wx + 15, top - 22, 'ss-coin').setDisplaySize(30, 30).setDepth(D + 2));
     walletL.setOrigin(0, walletL.originY).setX(wx + 40);
     walletN.setX(wx + 40 + walletL.width + 8);
-    objs.push(walletL, walletN);
+    put(walletL); put(walletN);
     const actions: (() => void)[] = [];
     const showKeys = !this.sys.game.device.input.touch || this.keyboardUsed;
     list.forEach((id, i) => {
-      const x = 50, y = top + 10 + i * (ch + gy);
+      const { x, y } = rowAt(i);
       const cost = sim.upgradeCost(id);
       const lv = sim.levels[id];
       const max = UPGRADES.find((u) => u.id === id)!.cost.length;
       const can = cost !== null && cost <= sim.wallet;
       const focused = this.focus === i;
-      objs.push(skinImage(this, x + cw / 2, y + ch / 2, 'plate', SCR.ROW.w, SCR.ROW.h, focused ? 'on' : 'up', SCR.ROW_COLOR).setDepth(D + 2));
-      objs.push(this.add.image(x + 52, y + ch / 2, upgradeThumb(id)).setDisplaySize(84, 84).setDepth(D + 3));
+      put(skinImage(this, x + cw / 2, y + ch / 2, 'plate', row.w, row.h, focused ? 'on' : 'up', SCR.ROW_COLOR).setDepth(D + 2));
+      put(this.add.image(x + 52, y + ch / 2, upgradeThumb(id)).setDisplaySize(84, 84).setDepth(D + 3));
       const name = themeLabel(this, x + 104, y + 26, t('u_' + id), SCR.ROW_NAME).setDepth(D + 3);
       name.setOrigin(0, name.originY);
       if (name.width > cw - 260) name.setScale((cw - 260) / name.width);
       const desc = themeLabel(this, x + 104, y + 55, t('d_' + id), SCR.ROW_DESC).setDepth(D + 3);
       desc.setOrigin(0, desc.originY);
       if (desc.width > cw - 250) desc.setScale((cw - 250) / desc.width);
-      objs.push(name, desc);
+      put(name); put(desc);
       const pips = this.add.graphics().setDepth(D + 3);
       for (let k = 0; k < max; k++) pips.fillStyle(k < lv ? 0x7dffa0 : 0xfff7ee, k < lv ? 1 : 0.45).fillRoundedRect(x + 104 + k * 26, y + 72, 20, 8, 4).lineStyle(1.5, 0x10201a, 0.9).strokeRoundedRect(x + 104 + k * 26, y + 72, 20, 8, 4);
-      objs.push(pips);
+      put(pips);
       const pw = SCR.PRICE.w, px = x + cw - pw - 14, py = y + ch / 2 - 22;
       const pc = cost === null ? SCR.PRICE_COLOR.max : can ? SCR.PRICE_COLOR.can : SCR.PRICE_COLOR.poor;
-      objs.push(skinImage(this, px + pw / 2, py + 22, 'plate', pw, SCR.PRICE.h, 'up', pc).setDepth(D + 3));
+      put(skinImage(this, px + pw / 2, py + 22, 'plate', pw, SCR.PRICE.h, 'up', pc).setDepth(D + 3));
       if (cost !== null) {
-        objs.push(this.add.image(px + 26, py + 22, 'ss-coin').setDisplaySize(26, 26).setDepth(D + 4));
-        objs.push(new GlyphText(this, px + pw / 2 + 12, py + 22, String(cost), SCR.PRICE_STYLE).setDepth(D + 4));
-      } else objs.push(themeLabel(this, px + pw / 2, py + 22, t('maxed'), SCR.PRICE_STYLE).setDepth(D + 4));
-      if (showKeys) objs.push(new GlyphText(this, x + 22, y + 18, String(i + 1), SCR.KEY_TAG).setDepth(D + 4));
+        put(this.add.image(px + 26, py + 22, 'ss-coin').setDisplaySize(26, 26).setDepth(D + 4));
+        put(new GlyphText(this, px + pw / 2 + 12, py + 22, String(cost), SCR.PRICE_STYLE).setDepth(D + 4));
+      } else put(themeLabel(this, px + pw / 2, py + 22, t('maxed'), SCR.PRICE_STYLE).setDepth(D + 4));
+      if (showKeys) put(new GlyphText(this, x + 22, y + 18, String(i + 1), SCR.KEY_TAG).setDepth(D + 4));
       const buy = () => this.buy(id, x + cw / 2, y + ch / 2);
       const zone = this.add.zone(x + cw / 2, y + ch / 2, cw, ch).setDepth(D + 5).setInteractive({ useHandCursor: true });
       zone.on('pointerup', buy);
       zone.on('pointerover', (p: Phaser.Input.Pointer) => { if (!p.wasTouch && this.focus !== i) { this.focus = i; this.renderShop(); } });
-      objs.push(zone);
+      put(zone);
       actions.push(buy);
     });
-    const by = top + 10 + list.length * (ch + gy) + 62;
+    const by = top + 10 + rows * (ch + gy) + 62;
     const next = () => this.nextDay();
     if (this.focus === list.length) {
       const ring = this.add.graphics().setDepth(D + 3);
-      ring.lineStyle(4, 0xffd23f, 1).strokeRoundedRect(width / 2 - 244, by - 56, 488, 112, 36);
-      objs.push(ring);
+      ring.lineStyle(4, 0xffd23f, 1).strokeRoundedRect(cx - 244, by - 56, 488, 112, 36);
+      put(ring);
     }
-    const open = new KitButton(this, width / 2, by, { w: SCR.OPEN_BTN.w, h: SCR.OPEN_BTN.h, color: RED }, next);
+    const open = new KitButton(this, cx, by, { w: SCR.OPEN_BTN.w, h: SCR.OPEN_BTN.h, color: RED }, next);
     open.addContent(new FmtLine(this, 0, 0, SCR.OPEN_LABEL).set('openDay', { n: sim.day + 1 }));
-    objs.push(open.setDepth(D + 4));
+    put(open.setDepth(D + 4));
     actions.push(next);
     this.card = objs;
     this.cardKeys = actions;
   }
 
+  /** Landscape: the shop's scaled container (a row's point → the screen), else null. */
+  private shopRoot: Phaser.GameObjects.Container | null = null;
+
   private buy(id: UpgradeId, x: number, y: number): void {
     if (this.phase !== 'shop') return;
     const cost = this.sim.upgradeCost(id);
     if (cost === null) return;
+    // landscape: the rows sit in the shop's scaled container
+    const r = this.shopRoot;
+    if (r?.active) { x = r.x + x * r.scaleX; y = r.y + y * r.scaleY; }
     if (!this.sim.buy(id)) {
       this.sfx('error', { volume: 0.5 });
       pop(this, x, y, t('poor'), '#ff8a7a', 26, false, UI_DEPTH + 20);
@@ -503,8 +568,12 @@ export class PlayScene extends ArcadeScene {
       } else if (this.phase === 'shop') {
         const n2 = this.cardKeys.length;
         if (n >= 1 && n <= n2 - 1) { this.focus = n - 1; this.cardKeys[n - 1](); return; }
-        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') this.focus = Math.max(0, this.focus - 1);
-        else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') this.focus = Math.min(n2 - 1, this.focus + 1);
+        // landscape: two columns, so up and down go a row (two items)
+        const step = this.land ? 2 : 1;
+        if (e.key === 'ArrowLeft') this.focus = Math.max(0, this.focus - 1);
+        else if (e.key === 'ArrowRight') this.focus = Math.min(n2 - 1, this.focus + 1);
+        else if (e.key === 'ArrowUp') this.focus = this.focus === n2 - 1 && step > 1 ? n2 - 2 : Math.max(0, this.focus - step);
+        else if (e.key === 'ArrowDown') this.focus = Math.min(n2 - 1, this.focus + step);
         else if (e.key === 'Enter' || e.key === ' ') { this.cardKeys[this.focus]?.(); return; }
         else return;
         this.renderShop();
@@ -591,6 +660,9 @@ export class PlayScene extends ArcadeScene {
   private displayHint(key: string): void {
     this.seen.add(key);
     storage.set(HINTS_KEY, [...this.seen]);
+    // landscape: under the shop's board while it is open (it fills the screen down to there)
+    const H = this.scale.height;
+    this.hint.setY(!this.land ? H - 84 : this.phase === 'shop' ? H - 36 : this.keyHintT > 0 ? 134 : H - 84);
     this.hint.setText(t(key)).setAlpha(0).setScale(0.9);
     this.tweens.killTweensOf(this.hint);
     this.tweens.add({ targets: this.hint, alpha: 1, scale: 1, duration: 260, ease: 'Back.easeOut' });
@@ -613,6 +685,7 @@ export class PlayScene extends ArcadeScene {
     const dt = delta / 1000;
     this.time3 += dt;
     if (this.phase === 'play') {
+      if (this.keyHintT > 0) this.keyHintT -= dt;
       this.autopilot?.update(dt);
       this.sim.update(dt);
       this.handleEvents(this.sim.events);
@@ -717,6 +790,17 @@ export class PlayScene extends ArcadeScene {
 
   private updateHud(): void {
     const sim = this.sim;
+    if (this.land) {
+      // one row: the tips after the score, the clock right of the day badge, the combo left of the hearts
+      const h = this.hud;
+      const a = this.hudAt;
+      const tx = h.scoreChip.right + HUD_GAP;
+      if (tx !== a.tip) { a.tip = tx; this.tipChip.setAnchor(tx, HUD_ROW_Y, 'left'); }
+      const cx = (h.levelChip.visible ? h.levelChip : h.centerChip).right + HUD_GAP;
+      if (cx !== a.clock) { a.clock = cx; this.clockChip.setAnchor(cx, HUD_ROW_Y, 'left'); }
+      const rx = (h.livesChip.visible ? h.livesChip.left : this.scale.width - 100) - HUD_GAP;
+      if (rx !== a.combo) { a.combo = rx; this.comboChip.setAnchor(rx, HUD_ROW_Y, 'right'); }
+    }
     const minutes = Math.min(1, sim.clock / sim.dayLen) * 8 * 60;
     const hh = 9 + Math.floor(minutes / 60), mm = Math.floor(minutes % 60 / 10) * 10;
     this.clockChip.setText(sim.state === 'open' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : t('closed'));
@@ -868,7 +952,7 @@ export class PlayScene extends ArcadeScene {
       this.sfx(tip >= 8 ? 'coins' : 'coin', { volume: 0.6 });
       this.nudge(0, -0.06, -0.08);
       if (combo >= 2) {
-        pop(this, this.scale.width / 2, 300, t('comboPop', { n: combo }), '#ff9a3c', 40);
+        pop(this, this.scale.width / 2, this.land ? 230 : 300, t('comboPop', { n: combo }), '#ff9a3c', 40);
         this.sfx('combo', { rate: Math.min(1.6, 1 + (combo - 2) * 0.1) });
         this.showHint('h_combo');
       }
@@ -911,11 +995,13 @@ export class PlayScene extends ArcadeScene {
   private banner(s: string, color: string): void {
     const { width } = this.scale;
     // the theme's face and colours (callouts.ts)
-    const b = fitWidth(labelAt(this, width / 2, 260, s, bannerStyle(color)), width - 60).setDepth(UI_DEPTH + 10);
+    // under the HUD (one row in landscape, two in portrait), over the bar
+    const by = this.land ? 190 : 260;
+    const b = fitWidth(labelAt(this, width / 2, by, s, bannerStyle(color)), Math.min(width - 60, 900)).setDepth(UI_DEPTH + 10);
     const sc = b.scale;
     b.setScale(sc * 0.4);
     this.tweens.add({ targets: b, scale: sc, duration: 300, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: b, alpha: 0, y: 230, delay: 1800, duration: 400, onComplete: () => b.destroy() });
+    this.tweens.add({ targets: b, alpha: 0, y: by - 30, delay: 1800, duration: 400, onComplete: () => b.destroy() });
   }
 
   // ------------------------------------------------------------------ the end

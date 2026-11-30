@@ -104,7 +104,9 @@ launch({
     const sim = new Sim('easy', seed);
     const bot = new Bot(sim, SKILL.good, seed);
     const view = new View(scene, sim, lookOf(loadMeta()));
-    view.menuShift = 0.3;
+    // portrait: the courier shows above PLAY; landscape: right of the buttons, under the logo's side
+    if (scene.scale.width > scene.scale.height) { view.menuShift = 0.2; view.menuShiftX = 0.37; }
+    else view.menuShift = 0.3;
     // the backdrop's darkening is the menu theme's (frame.dim in menu.ts): one full-screen layer
     let acc = 0;
     let warm = false;
@@ -133,7 +135,9 @@ launch({
         scene.scene.pause();
         scene.scene.launch('Shop', { from: scene.scene.key });
       };
-      const { refresh } = shopButton(scene, x, y + 6, open, () => loadMeta().stamps);
+      // landscape: the switches stand right of PLAY; the shop goes up a little, clear of the how-to card
+      const land = scene.scale.width > scene.scale.height;
+      const { refresh } = shopButton(scene, x, y + (land ? -38 : 6), open, () => loadMeta().stamps);
       scene.events.on('shop-closed', refresh);
       scene.input.keyboard?.on('keydown-M', open);
       scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off('shop-closed', refresh));

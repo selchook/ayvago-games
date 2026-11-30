@@ -303,11 +303,16 @@ export function stallEmblem(c: CanvasRenderingContext2D, size: number): void {
 
 /** The cards behind the day's intro (with new items or without). */
 export const INTRO_CARD = { w: 580, h: [400, 260] as const };
-/** The day's result ticket. */
+/** The day's result ticket; landscape: a wide one (the stars left, the numbers right). */
 export const TICKET = { w: 600, h: 720 };
+export const TICKET_L = { w: 940, h: 560 };
 /** The upgrade shop's chalkboard (six or seven rows). */
 export const SHOP_W = 652;
 export const shopH = (rows: number): number => 130 + rows * 102 + 130;
+/** Landscape: the rows in two columns on a wide chalkboard. */
+export const SHOP_L = { row: 540, gap: 24, pad: 40 };
+export const SHOP_LW = SHOP_L.pad * 2 + SHOP_L.row * 2 + SHOP_L.gap;
+export const shopHL = (rows: number): number => 130 + Math.ceil(rows / 2) * 102 + 130;
 
 export const SNACK_THEME: MenuTheme = {
   font: SPICY_RICE,
@@ -336,7 +341,8 @@ export const SNACK_THEME: MenuTheme = {
 };
 
 /** The order ticket's texture (painted ahead, `prebakeSnack`). */
-export function ticketTexture(scene: Phaser.Scene): string {
-  return bake(scene, `ss-ticket-${TICKET.w}x${TICKET.h}`, TICKET.w + 30, TICKET.h + 40, (c) => { c.translate(15, 12); orderTicket(c, TICKET.w, TICKET.h); });
+export function ticketTexture(scene: Phaser.Scene, land = false): string {
+  const { w, h } = land ? TICKET_L : TICKET;
+  return bake(scene, `ss-ticket-${w}x${h}`, w + 30, h + 40, (c) => { c.translate(15, 12); orderTicket(c, w, h); });
 }
 

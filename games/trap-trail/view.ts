@@ -30,6 +30,9 @@ const HERO_SCALE = HERO_H / 3.76;
 
 const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), tv = new THREE.Vector3(), ts = new THREE.Vector3(), te = new THREE.Euler(), tc = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
+/** Portrait: the follow camera's distance (× the landscape one) and the map preview's shift (px). */
+const PORT_BACK = 1.22;
+const PREVIEW_SHIFT = { x: 200, y: 330 };
 
 /** An instanced mesh of one model, with its own count. */
 class Inst {
@@ -111,10 +114,20 @@ export class View {
   /** Store art and tests: a fixed camera [position, look]. */
   shotCam: [number[], number[]] | null = null;
   private time = 0;
+  /**
+   * The game is adaptive. Portrait (phones) is narrow: the follow camera stays further back so the
+   * traps either side of the trail stay in view, and the map's preview moves to the top of the
+   * screen, centred, over the map board.
+   */
+  private port = false;
+  private previewShift = false;
+  private size = { W: 1280, H: 720 };
 
   constructor(host: Phaser.Scene, o: { quality?: number } = {}) {
     this.world = new World3D(host, { fov: 50, background: null, fog: { color: 0xcdeeff, near: 30, far: 95 }, quality: o.quality ?? 1, far: 420 });
     const w = this.world;
+    this.port = host.scale.height > host.scale.width;
+    this.size = { W: host.scale.width, H: host.scale.height };
     w.addLights({ extent: 16, dir: [-0.45, 1, 0.55] });
     w.sun!.shadow.mapSize.set(1024, 1024);
     this.makeSky();
@@ -673,6 +686,13 @@ export class View {
   private syncCamera(sim: Sim, dt: number, mode: 'follow' | 'preview' | 'intro', introT: number): void {
     const cam = this.world.camera, h = sim.hero, c = sim.c;
     this.cam.shake = Math.max(0, this.cam.shake - dt * 2.5);
+    // portrait: the map's preview sits up and to the middle (the map board covers the bottom)
+    const shift = this.port && mode === 'preview' && !this.shotCam;
+    if (shift !== this.previewShift) {
+      this.previewShift = shift;
+      const { W, H } = this.size;
+      if (shift) cam.setViewOffset(W, H, PREVIEW_SHIFT.x, PREVIEW_SHIFT.y, W, H); else cam.clearViewOffset();
+    }
     if (this.shotCam) {
       cam.position.set(this.shotCam[0][0], this.shotCam[0][1], this.shotCam[0][2]);
       cam.lookAt(this.shotCam[1][0], this.shotCam[1][1], this.shotCam[1][2]);
@@ -699,7 +719,8 @@ export class View {
     this.cam.x += (h.x - this.cam.x) * kx;
     this.cam.y += (this.cam.gy - this.cam.y) * ky;
     this.cam.z += (h.z - this.cam.z) * kz;
-    let px = this.cam.x * 0.9, py = this.cam.y + 6.1, pz = this.cam.z + 9.4;
+    const back = this.port ? PORT_BACK : 1;
+    let px = this.cam.x * 0.9, py = this.cam.y + 6.1 * back, pz = this.cam.z + 9.4 * back;
     let lx = this.cam.x * 0.95, ly = this.cam.y + 0.7, lz = this.cam.z - 3.8;
     if (mode === 'intro') {
       // from high over the goal back down the course to the hero

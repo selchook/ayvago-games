@@ -18,21 +18,24 @@ import { View } from './view';
 import { Day, mulberry, plateDish, type RunState, type SimEvent, type Action } from './sim';
 import { Bot, SKILL } from './bot';
 import {
-  DT, STATION, STATION_IDS, MAX_SEATS, menuOn,
+  DT, STATION, STATION_IDS, MAX_SEATS, STOOL_Z, menuOn,
   type StationId, type FridgeItem, type CookId, type DishId, type Item,
 } from './defs';
 import { rollCards, type CardId } from './powers';
 import { loadMeta, saveMeta, type Meta } from './meta';
 import { iconImg, setIcon, BUBBLE, BUBBLE_VIP, BUBBLE_R, TIMER, SEAT_MARK, makeArt } from './art';
 import {
-  ChefScreen, DayScreen, DraftScreen, SummaryScreen, ShopScreen, pauseSides, dishIcon, STATION_ICON, type Panel, type ScreenHost,
+  ChefScreen, DayScreen, DraftScreen, SummaryScreen, ShopScreen, pauseSides, floorMenu, dishIcon, STATION_ICON, type Panel, type ScreenHost,
 } from './screens';
 import { renderIconSheet } from './icons';
 
 type Phase = 'chef' | 'intro' | 'draft' | 'play' | 'closing' | 'summary' | 'shop' | 'end';
 
-/** The tray along the bottom. */
-const TRAY_Y = 664, TRAY_H = 90, ST_W = 104, PLATE_W = 214;
+/**
+ * The tray along the bottom. Landscape: one row (the plate, the seven stations, BIN and BELL).
+ * Portrait: two rows (the plate and stations 1–4 over stations 5–7, BIN and BELL).
+ */
+const TRAY_H = 90, ST_W = 104, PLATE_W = 214;
 const TRAY_X0 = 16 + PLATE_W + 10;
 /** Banner and toast styles (painted ahead, see prebakePlay). */
 const S_BANNER: LabelStyle = { size: 64, fill: ['#fffdf6', '#ffe2a8', '#f7a63a'], stroke: '#3a1a0e', strokeWidth: 10 };
@@ -99,6 +102,12 @@ export class PlayScene extends ArcadeScene {
   private plateName!: Phaser.GameObjects.Image;
   private plateSig = '';
   private bubbles: (Bubble | null)[] = [];
+  /** The plate's row on the tray (centre y) and the tray's top edge (setupTray). */
+  private trayY = 664;
+  private trayTop = 664 - TRAY_H / 2;
+  /** Portrait: today's menu on the dining floor (rebuilt each day). */
+  private floor: Phaser.GameObjects.Container | null = null;
+  private floorDay = -1;
   private seatZones: Phaser.GameObjects.Zone[] = [];
   private stationZones = new Map<StationId, Phaser.GameObjects.Zone>();
   private timers: { pot: TimerUi[]; steamer: TimerUi[] } = { pot: [], steamer: [] };
@@ -133,6 +142,8 @@ export class PlayScene extends ArcadeScene {
     this.lastTick = -1;
     this.plateSig = '';
     this.bubbles = new Array(MAX_SEATS).fill(null);
+    this.floor = null;
+    this.floorDay = -1;
     this.seatZones = [];
     this.stationZones = new Map();
     this.trayBtns = new Map();
@@ -202,22 +213,37 @@ export class PlayScene extends ArcadeScene {
 
   private setupTray(): void {
     const s = this;
+    const { width: W, height: H } = this.scale;
+    const port = H > W;
+    // every button's centre: [x, y]
+    const rowB = port ? H - 16 - TRAY_H / 2 : 664, rowA = port ? rowB - TRAY_H - 8 : rowB;
+    const at: [number, number][] = [];
+    if (!port) {
+      for (let i = 0; i < 9; i++) at.push([i < 7 ? TRAY_X0 + ST_W / 2 + i * (ST_W + 6) : TRAY_X0 + 7 * (ST_W + 6) + 50 + (i - 7) * 106, rowA]);
+    } else {
+      for (let i = 0; i < 4; i++) at.push([TRAY_X0 + ST_W / 2 + i * (ST_W + 6), rowA]);
+      const x0 = (W - (3 * (ST_W + 6) + 106 + 100)) / 2;
+      for (let i = 0; i < 3; i++) at.push([x0 + ST_W / 2 + i * (ST_W + 6), rowB]);
+      at.push([x0 + 3 * (ST_W + 6) + 50, rowB], [x0 + 3 * (ST_W + 6) + 156, rowB]);
+    }
+    this.trayY = rowA;
+    this.trayTop = rowA - TRAY_H / 2;
+    const TRAY_Y = rowA;
     s.add.existing(skinImage(s, 16 + PLATE_W / 2, TRAY_Y, 'board', PLATE_W, TRAY_H).setDepth(8500));
     this.plateIcons = [];
     for (let i = 0; i < 4; i++) this.plateIcons.push(iconImg(s, 0, TRAY_Y - 8, 'plate', 50).setDepth(8501).setVisible(false));
     this.plateName = s.add.image(16 + PLATE_W / 2, TRAY_Y + 30, '__DEFAULT').setDepth(8501).setVisible(false);
     STATION_IDS.forEach((st, i) => {
-      const x = TRAY_X0 + ST_W / 2 + i * (ST_W + 6);
-      const b = new KitButton(s, x, TRAY_Y, { w: ST_W, h: TRAY_H, kind: 'plate', color: WOOD, tapWhenOff: true, sfx: null }, () => this.tapStation(st, b));
+      const [x, y] = at[i];
+      const b = new KitButton(s, x, y, { w: ST_W, h: TRAY_H, kind: 'plate', color: WOOD, tapWhenOff: true, sfx: null }, () => this.tapStation(st, b));
       b.addContent(iconImg(s, 0, -10, STATION_ICON[st], 54), labelAt(s, 0, 30, t('sb_' + st), S_TRAY), labelAt(s, -ST_W / 2 + 14, -TRAY_H / 2 + 14, String(STATION[st].key), S_KEY));
       b.setDepth(8500);
       this.trayBtns.set(st, b);
     });
-    const bx = TRAY_X0 + 7 * (ST_W + 6) + 50;
-    this.binBtn = new KitButton(s, bx, TRAY_Y, { w: 100, h: TRAY_H, kind: 'plate', color: WOOD, sfx: null }, () => this.doBin());
+    this.binBtn = new KitButton(s, at[7][0], at[7][1], { w: 100, h: TRAY_H, kind: 'plate', color: WOOD, sfx: null }, () => this.doBin());
     this.binBtn.addContent(iconImg(s, 0, -10, 'p-bin', 50), labelAt(s, 0, 30, t('bin'), S_TRAY), labelAt(s, -36, -TRAY_H / 2 + 14, '⌫', S_KEY));
     this.binBtn.setDepth(8500);
-    this.bellBtn = new KitButton(s, bx + 106, TRAY_Y, { w: 100, h: TRAY_H, kind: 'plate', color: WOOD, tapWhenOff: true, sfx: null }, () => this.ringBell());
+    this.bellBtn = new KitButton(s, at[8][0], at[8][1], { w: 100, h: TRAY_H, kind: 'plate', color: WOOD, tapWhenOff: true, sfx: null }, () => this.ringBell());
     this.bellBtn.addContent(iconImg(s, 0, -10, 'bell', 54), labelAt(s, 0, 30, t('bell'), S_TRAY), labelAt(s, -36, -TRAY_H / 2 + 14, 'B', S_KEY));
     this.bellBtn.setDepth(8500);
   }
@@ -236,7 +262,7 @@ export class PlayScene extends ArcadeScene {
     this.plateSig = sig;
     const d = plateDish(p);
     for (const img of this.plateIcons) img.setVisible(false);
-    const cx = 16 + PLATE_W / 2;
+    const cx = 16 + PLATE_W / 2, TRAY_Y = this.trayY;
     if (d) {
       const img = setIcon(this.plateIcons[0], dishIcon(d), 62).setPosition(cx, TRAY_Y - 10).setVisible(true).setTint(0xffffff);
       this.tweens.add({ targets: img, scale: img.scale * 1.25, duration: 140, yoyo: true });
@@ -368,7 +394,7 @@ export class PlayScene extends ArcadeScene {
     const s = this;
     const btn = this.trayBtns.get(st)!;
     const w = opts.length * 104 + 24, h = 150;
-    const x = Phaser.Math.Clamp(btn.x, w / 2 + 10, this.scale.width - w / 2 - 10), y = TRAY_Y - TRAY_H / 2 - h / 2 - 6;
+    const x = Phaser.Math.Clamp(btn.x, w / 2 + 10, this.scale.width - w / 2 - 10), y = this.trayTop - h / 2 - 6;
     const c = s.add.container(x, y).setDepth(8800);
     c.add(skinImage(s, 0, 0, 'board', 96 * 4 + 40, h).setDisplaySize(w + 28, h + 42));
     c.add(labelAt(s, 0, -h / 2 + 22, t(st === 'fridge' ? 'pickFish' : 'pickCook'), S_TOAST).setScale(0.75));
@@ -446,6 +472,7 @@ export class PlayScene extends ArcadeScene {
     this.view.build(this.run.ranks, this.day.seats, this.run.day);
     this.placeZones();
     this.refreshTray();
+    this.placeFloorMenu();
     this.refreshHud();
     this.hintsOn = isEasy() || this.run.day <= 2;
     const coach = this.run.day === 1 && !this.meta.coached;
@@ -472,6 +499,7 @@ export class PlayScene extends ArcadeScene {
     this.view.build(this.run.ranks, this.day.seats, this.run.day);
     this.placeZones();
     this.refreshTray();
+    this.placeFloorMenu();
     this.phase = 'play';
     this.hintsOn = isEasy() || this.run.day <= 2;
     this.bot?.setDay(this.day);
@@ -481,6 +509,18 @@ export class PlayScene extends ArcadeScene {
     this.sfx('start', { volume: 0.5 });
     // desktop, once: the keys and what they do, above the station tray, once the shop opens for the day
     if (!this.keyHint) this.keyHint = showKeyHelp(this, { bottom: 118 });
+  }
+
+  /**
+   * Portrait only: the room is wide and the phone tall, so the dining floor between the stools and
+   * the tray shows today's menu (each dish and its steps), as the pause shows it in landscape.
+   */
+  private placeFloorMenu(): void {
+    if (this.scale.width > this.scale.height || this.floorDay === this.run.day) return;
+    this.floor?.destroy();
+    const top = this.view.screen(0, 0, STOOL_Z + 1.6).y + 24;
+    this.floor = floorMenu(this, top, this.trayTop - 16, this.run.day).setDepth(30);
+    this.floorDay = this.run.day;
   }
 
   /** The day ended: a closing banner, then the summary and the shop; or the end of the run. */
@@ -629,7 +669,7 @@ export class PlayScene extends ArcadeScene {
       }
       case 'calm': this.toastAt(t('calm'), v.bubbleAt(ev.c.seat).x, v.bubbleAt(ev.c.seat).y - 70); this.sfx('zen', { volume: 0.5 }); break;
       case 'zen': this.banner(t('zen'), 0.7); this.sfx('zen', { volume: 0.5 }); break;
-      case 'bell': this.sfx('bell', { volume: 0.6 }); this.toastAt(t('bellRing'), this.bellBtn.x, TRAY_Y - 70); break;
+      case 'bell': this.sfx('bell', { volume: 0.6 }); this.toastAt(t('bellRing'), this.bellBtn.x, this.bellBtn.y - 70); break;
       case 'heart': this.hud.setLives(ev.left, this.day.maxHearts); break;
       case 'deny':
         this.sfx('deny', { volume: 0.4 });
@@ -772,7 +812,7 @@ export class PlayScene extends ArcadeScene {
 
   private toast(s: string): void {
     this.toastImg?.destroy();
-    const img = labelAt(this, this.scale.width / 2, TRAY_Y - TRAY_H / 2 - 30, s, S_TOAST).setDepth(9050);
+    const img = labelAt(this, this.scale.width / 2, this.trayTop - 30, s, S_TOAST).setDepth(9050);
     this.toastImg = img;
     img.setScale(0.6);
     this.tweens.add({ targets: img, scale: 1, duration: 160, ease: 'Back.easeOut' });
