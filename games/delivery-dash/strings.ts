@@ -3,8 +3,6 @@ import type { Strings } from '@core';
 
 export const STRINGS: Strings = {
   tr: {
-    // controls
-    gas: 'GAZ', brake: 'FREN', turbo: 'TURBO', horn: 'KORNA',
     // districts and shifts
     d0: 'Eski Şehir', d1: 'Nehir Kıyısı', d2: 'Tepebaşı',
     shiftN: 'Vardiya {n}', rush: 'SONSUZ TELAŞ', rushShort: 'Sonsuz Telaş',
@@ -30,7 +28,7 @@ export const STRINGS: Strings = {
     earned: 'Kazanç', deliveries: 'Teslimat', tips: 'Bahşiş', crashes: 'Kaza', wallet: 'Cüzdan',
     newDistrict: 'Yeni semt açıldı: {d}!', target: 'Hedef: {n}',
     // tutorial
-    tut_driveTouch: 'GAZ pedalına bas, solda direksiyonla dön.', tut_driveKeys: '↑ ile gaz ver, ← → ile dön. ↓ fren ve geri.',
+    tut_driveTouch: 'Gaz pedalına bas, solda direksiyonla dön.', tut_driveKeys: '↑ ile gaz ver, ← → ile dön. ↓ fren ve geri.',
     tut_follow: 'Ok seni dükkâna götürür. Parlayan cebe gir!', tut_stop: 'Cepte dur: sipariş kendiliğinden yüklenir.',
     tut_deliver: 'Şimdi işaretli eve götür. Süre işliyor!', tut_done: 'Harika! Hızlı ve dikkatli olursan bahşiş artar.',
     tut_coffee: 'Kahve al: TURBO ile hızlan!',
@@ -51,7 +49,6 @@ export const STRINGS: Strings = {
     kh_gas: 'Gaz', kh_brake: 'Fren · geri vites', kh_steer: 'Direksiyon', kh_turbo: 'Turbo', kh_horn: 'Korna',
   },
   en: {
-    gas: 'GAS', brake: 'BRAKE', turbo: 'TURBO', horn: 'HORN',
     d0: 'Old Town', d1: 'Riverside', d2: 'Hilltop',
     shiftN: 'Shift {n}', rush: 'ENDLESS RUSH', rushShort: 'Endless Rush',
     in_first: 'First day: pick up the order, take it to the door!', in_walkers: 'Mind the walkers: stop at crosswalks.',
@@ -72,7 +69,7 @@ export const STRINGS: Strings = {
     shiftDone: 'SHIFT {n} DONE!', shiftFail: 'TARGET MISSED', timeUp: 'SHIFT OVER', rushOver: 'TIME UP',
     earned: 'Earned', deliveries: 'Deliveries', tips: 'Tips', crashes: 'Crashes', wallet: 'Wallet',
     newDistrict: 'New district: {d}!', target: 'Target: {n}',
-    tut_driveTouch: 'Press GAS and turn with the steering on the left.', tut_driveKeys: '↑ to drive, ← → to steer. ↓ brakes and reverses.',
+    tut_driveTouch: 'Press the gas pedal and turn with the steering on the left.', tut_driveKeys: '↑ to drive, ← → to steer. ↓ brakes and reverses.',
     tut_follow: 'The arrow leads to the shop. Pull into the glowing bay!', tut_stop: 'Stop in the bay: the order loads by itself.',
     tut_deliver: 'Now take it to the marked house. The clock is ticking!', tut_done: 'Great! Be quick and careful for bigger tips.',
     tut_coffee: 'Grab a coffee: TURBO for a burst of speed!',
