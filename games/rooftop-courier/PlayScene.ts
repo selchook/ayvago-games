@@ -463,6 +463,11 @@ export class PlayScene extends ArcadeScene {
       const hh = Math.max(60, feet.y - head.y), hw = Math.max(70, hh * 0.45);
       this.co.setCourier({ x0: head.x - hw, y0: head.y - 30, x1: head.x + hw, y1: feet.y + 20 });
     } else this.co.setCourier(null);
+    // landscape: a lesson or power-up card shares the banner band; banners go under it
+    if (this.L.land) {
+      const card = this.hint?.c.active ? this.hint.c : this.tut?.c.active ? this.tut.c : null;
+      this.co.setCard(card ? card.getBounds().bottom : null);
+    }
     this.co.update();
     // the active power-ups (and the spring's jumps) as small chips with their rings
     const shown: PowerShown[] = [];

@@ -21,7 +21,7 @@ interface Queued { text: string; o: BannerOpts; prio: number; at: number }
 
 export class Callouts {
   private queue: Queued[] = [];
-  private current: { c: Phaser.GameObjects.Container; until: number; prio: number } | null = null;
+  private current: { c: Phaser.GameObjects.Container; until: number; prio: number; y: number } | null = null;
   private stampUntil = 0;
   private pops: { o: ThemeLine; until: number; rise: number; gone?: boolean }[] = [];
   private move: { o: ThemeLine; names: string[]; pts: number; until: number; color: string } | null = null;
@@ -30,6 +30,20 @@ export class Callouts {
   private blocked: Rect[] = [];
 
   private L: Lay;
+  /**
+   * Landscape: the bottom edge of a tutorial or power-up card up in the banner band (null when
+   * none shows); a banner then starts under it instead of over it.
+   */
+  private cardBottom: number | null = null;
+
+  /** Landscape: a card's bottom edge (or null); a banner already up under it makes way. */
+  setCard(bottom: number | null): void {
+    if (bottom !== null && this.cardBottom === null && this.current && this.current.y < bottom + 40) {
+      this.fadeOut(this.current.c);
+      this.current = null;
+    }
+    this.cardBottom = bottom;
+  }
 
   constructor(private scene: Phaser.Scene) { this.L = lay(scene); }
 
@@ -57,6 +71,11 @@ export class Callouts {
     this.pump();
   }
 
+  /** The banner's line now: the band, or under a card that sits in it. */
+  private get bandY(): number {
+    return this.cardBottom === null ? this.L.bannerY : Math.max(this.L.bannerY, this.cardBottom + 70);
+  }
+
   private busyBand(): boolean { return !!this.current || this.now < this.stampUntil; }
 
   private pump(): void {
@@ -69,9 +88,10 @@ export class Callouts {
     // stale news is skipped (it waited too long to still mean anything)
     if (this.now - next.at > 4000 && next.prio < 3) { this.pump(); return; }
     const W = this.scene.scale.width;
-    const c = banner(this.scene, W / 2, this.L.bannerY, next.text, next.o);
+    const y = this.bandY;
+    const c = banner(this.scene, W / 2, y, next.text, next.o);
     const hold = (next.o?.hold ?? 0.8) * 1000;
-    this.current = { c, until: this.now + 220 + hold + 300, prio: next.prio };
+    this.current = { c, until: this.now + 220 + hold + 300, prio: next.prio, y };
   }
 
   private fadeOut(c: Phaser.GameObjects.Container): void {
@@ -171,7 +191,7 @@ export class Callouts {
     if (this.now < this.stampUntil) out.push(this.stampRect());
     if (this.current?.c.active) {
       const b = this.current.c.getBounds(), k = Math.max(0.05, this.current.c.scale);
-      out.push({ x0: b.centerX - b.width / k / 2, y0: this.L.bannerY - b.height / k / 2 - 50, x1: b.centerX + b.width / k / 2, y1: this.L.bannerY + b.height / k / 2 + 10 });
+      out.push({ x0: b.centerX - b.width / k / 2, y0: this.current.y - b.height / k / 2 - 50, x1: b.centerX + b.width / k / 2, y1: this.current.y + b.height / k / 2 + 10 });
     }
     return out;
   }

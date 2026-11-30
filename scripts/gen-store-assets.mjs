@@ -446,13 +446,15 @@ const CARD = {
   // Snack Shack's cards (adaptive: the landscape card from the landscape run, the portrait card and
   // the phone on the cover from the portrait run) show a lunch rush on day 5: the autopilot runs the
   // shack ahead headless with its upgrades (a full bar, patties on the grill, fries in the basket,
-  // order bubbles and patience bars), the day's intro card and the first-time hints cleared, the
+  // order bubbles and patience bars), the day's intro card and the first-time hints off, the
   // camera settled; then the autopilot keeps cooking while the frames are taken.
   'snack-shack': {
     pick: 0,
     stage: `async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const p = window.__ayvago.game.scene.getScene('Play');
+      // no first-time hint line over the rush (the autopilot keeps triggering new ones)
+      p.showHint = () => {};
       p.testDay(5);
       p.fastForward(30);
       p.hideHint();
