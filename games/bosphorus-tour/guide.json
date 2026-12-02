@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Bosphorus Tour puts you on the bridge of a classic white Istanbul city ferry of the Gull Lines. You work the real Marmara lines between Kadıköy, Bostancı and the islands: Kınalıada, Burgazada, Heybeliada and Büyükada. Gulls follow you, dolphins jump and the day turns to sunset, then night.\n\nA round is one shift of six timetabled trips. Passengers wait on the piers in the colour of their stop; slow down inside the glowing ring and the ferry berths by itself. Nuri Reis, the pier master, briefs you on the day: calm sea, morning fog, a north-easter, a wedding party, a school trip or fireworks over Kadıköy.\n\nEvery shift brings three side missions, such as an urgent passenger, fragile cargo, a kayaker to rescue or a race with a rival ferry. Between trips you pick one of three power cards. Missions earn rank stars from Cadet to Legend, and coins buy paint, bunting and horns in the garage.",
-    "tr": "İstanbul Vapuru'nda Martı Hatları'nın klasik beyaz şehir vapurunun kaptan köşküne geçiyorsun. Kadıköy, Bostancı ve Adalar arasındaki gerçek Marmara hatlarında çalışırsın: Kınalıada, Burgazada, Heybeliada ve Büyükada. Martılar peşinden gelir, yunuslar zıplar, gün önce gün batımına sonra geceye döner.\n\nBir tur, tarifeli altı seferden oluşan bir vardiyadır. Yolcular iskelelerde inecekleri iskelenin renginde bekler; parlayan halkada yavaşla, vapur kendiliğinden yanaşsın. İskele amiri Nuri Reis günü anlatır: sakin deniz, sisli sabah, poyraz, gelin alayı, okul gezisi ya da Kadıköy üzerinde havai fişek.\n\nHer vardiyada acil yolcu, kırılacak yük, kanocu kurtarma ya da rakip vapurla yarış gibi üç yan görev vardır. Seferler arasında üç güç kartından birini seçersin. Görevler Stajyer'den Efsane Kaptan'a rütbe yıldızı kazandırır, jetonlarla garajdan boya, süs ve düdük alırsın."
+    "en": "Bosphorus Tour puts you on the bridge of a classic white Istanbul city ferry of the Gull Lines. You work the real Marmara lines between Kadıköy, Bostancı and the islands: Kınalıada, Burgazada, Heybeliada and Büyükada. Gulls follow you, dolphins jump and the day turns to sunset, then night.\n\nA round is one shift of six timetabled trips. Passengers wait on the piers in the colour of their stop; slow down inside the glowing ring and the ferry berths by itself. Nuri Reis, the pier master, briefs you on the day: calm sea, morning fog, a north-easter, a wedding party, a school trip or fireworks over Kadıköy.\n\nEvery shift brings three side missions, such as an urgent passenger, fragile cargo, a kayaker to rescue or a race with a rival ferry. Between trips you pick one of three power cards. Missions earn rank stars from Cadet to Legend, and coins buy paint, bunting, horns and a fast ferry in the shipyard.",
+    "tr": "İstanbul Vapuru'nda Martı Hatları'nın klasik beyaz şehir vapurunun kaptan köşküne geçiyorsun. Kadıköy, Bostancı ve Adalar arasındaki gerçek Marmara hatlarında çalışırsın: Kınalıada, Burgazada, Heybeliada ve Büyükada. Martılar peşinden gelir, yunuslar zıplar, gün önce gün batımına sonra geceye döner.\n\nBir tur, tarifeli altı seferden oluşan bir vardiyadır. Yolcular iskelelerde inecekleri iskelenin renginde bekler; parlayan halkada yavaşla, vapur kendiliğinden yanaşsın. İskele amiri Nuri Reis günü anlatır: sakin deniz, sisli sabah, poyraz, gelin alayı, okul gezisi ya da Kadıköy üzerinde havai fişek.\n\nHer vardiyada acil yolcu, kırılacak yük, kanocu kurtarma ya da rakip vapurla yarış gibi üç yan görev vardır. Seferler arasında üç güç kartından birini seçersin. Görevler Stajyer'den Efsane Kaptan'a rütbe yıldızı kazandırır, jetonlarla tersaneden boya, süs, düdük ve feribot alırsın."
   },
   "howToPlay": [
     {
@@ -71,8 +71,8 @@
       "tr": "Her vardiyada günün olayı ve üç yan görev"
     },
     {
-      "en": "Ten power cards, five ranks and a garage of paint, bunting and horns",
-      "tr": "On güç kartı, beş rütbe ve boya, süs ve düdüklerle dolu bir garaj"
+      "en": "Ten power cards, five ranks and a shipyard of paint, bunting, horns and a second ship",
+      "tr": "On güç kartı, beş rütbe ve boya, süs, düdük ve ikinci gemiyle dolu bir tersane"
     },
     {
       "en": "Morning, sunset and night in one shift, with gulls and dolphins",
@@ -92,12 +92,12 @@
     },
     {
       "q": {
-        "en": "Do coins or garage items change my score?",
-        "tr": "Jetonlar ya da garaj eşyaları puanı etkiler mi?"
+        "en": "Do coins or shipyard items change my score?",
+        "tr": "Jetonlar ya da tersane eşyaları puanı etkiler mi?"
       },
       "a": {
-        "en": "No. Coins come from finished shifts and only buy looks and horns. A rewarded ad on the result screen can double a shift's coins; it is your choice.",
-        "tr": "Hayır. Jetonlar biten vardiyalardan gelir ve sadece görünüm ile düdük alır. Sonuç ekranındaki ödüllü reklam bir vardiyanın jetonunu ikiye katlayabilir; seçim senin."
+        "en": "No. Coins come from finished shifts and only buy looks, horns and the fast ferry, which handles exactly like the classic one. A rewarded ad on the result screen can double a shift's coins; it is your choice.",
+        "tr": "Hayır. Jetonlar biten vardiyalardan gelir ve sadece görünüm, düdük ve klasik vapurla aynı yol alan feribotu alır. Sonuç ekranındaki ödüllü reklam bir vardiyanın jetonunu ikiye katlayabilir; seçim senin."
       }
     },
     {
