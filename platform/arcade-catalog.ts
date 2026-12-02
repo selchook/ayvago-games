@@ -270,7 +270,7 @@ export const ARCADE_GAMES: SeedGame[] = [
       maxScore: 60000,
       accumulate: false,
     },
-    version: '1.2.0',
+    version: '1.2.1',
     addedAt: '2026-11-30',
     portraitCards: true,
   }),
