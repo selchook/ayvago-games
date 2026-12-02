@@ -6,8 +6,8 @@
     "tr": "İstanbul Vapuru"
   },
   "description": {
-    "en": "A 3D Istanbul city-ferry game! Captain a classic white Gull Lines ferry on the real Marmara lines: Kadıköy, Bostancı and the islands, Kınalıada, Burgazada, Heybeliada and Büyükada. One shift is six trips, from morning to the night crossing under the city lights. Slow down in the glowing ring, the ferry berths by itself, passengers walk off and on, and you keep to the timetable. Nuri Reis, the pier master, greets each day with a new event: fog, a north-easter, a wedding party, a school trip, fireworks. Take on missions like an urgent passenger, a kayak rescue or a race with a rival ferry, pick power cards between trips, rise from Cadet to Legend and spend coins on your ferry's looks.",
-    "tr": "İstanbul'da 3B bir şehir vapuru oyunu! Martı Hatları'nın klasik beyaz vapurunun kaptanı ol ve gerçek Marmara hatlarında sefer yap: Kadıköy, Bostancı ve Adalar; Kınalıada, Burgazada, Heybeliada ve Büyükada. Bir vardiya altı seferdir, sabahtan şehir ışıkları altındaki geceye kadar. Parlayan halkada yavaşla, vapur kendiliğinden yanaşsın, yolcular insin ve binsin, tarifeye yetiş. İskele amiri Nuri Reis her gün yeni bir olayla karşılar: sis, poyraz, gelin alayı, okul gezisi, havai fişek. Acil yolcu, kanocu kurtarma, rakip vapurla yarış gibi görevleri yap, seferler arasında güç kartı seç, Stajyer'den Efsane Kaptan'a yüksel ve jetonlarla vapurunu süsle."
+    "en": "A 3D Istanbul city-ferry game! Captain a classic white Gull Lines ferry on the real lines: Kadıköy, Bostancı, the islands (Kınalıada, Burgazada, Heybeliada, Büyükada) and Karaköy and Eminönü at the Golden Horn. One shift is six trips, from morning to the night crossing under the city lights. Slow down in the glowing ring, the ferry berths by itself, passengers walk off and on, and you keep to the timetable. Nuri Reis, the pier master, greets each day with a new event: fog, a north-easter, a wedding party, a school trip, fireworks. Take on missions like an urgent passenger, a kayak rescue or a race with a rival ferry, pick power cards between trips, rise from Cadet to Legend and spend coins on your ferry's looks.",
+    "tr": "İstanbul'da 3B bir şehir vapuru oyunu! Martı Hatları'nın klasik beyaz vapurunun kaptanı ol ve gerçek hatlarda sefer yap: Kadıköy, Bostancı, Adalar (Kınalıada, Burgazada, Heybeliada, Büyükada) ve Haliç ağzında Karaköy ile Eminönü. Bir vardiya altı seferdir, sabahtan şehir ışıkları altındaki geceye kadar. Parlayan halkada yavaşla, vapur kendiliğinden yanaşsın, yolcular insin ve binsin, tarifeye yetiş. İskele amiri Nuri Reis her gün yeni bir olayla karşılar: sis, poyraz, gelin alayı, okul gezisi, havai fişek. Acil yolcu, kanocu kurtarma, rakip vapurla yarış gibi görevleri yap, seferler arasında güç kartı seç, Stajyer'den Efsane Kaptan'a yüksel ve jetonlarla vapurunu süsle."
   },
   "category": "action",
   "categories": [
@@ -76,5 +76,5 @@
       "tr": "/games/bosphorus-tour/ayvago/logo-tr.png"
     }
   },
-  "version": "1.2.1"
+  "version": "1.3.0"
 }
