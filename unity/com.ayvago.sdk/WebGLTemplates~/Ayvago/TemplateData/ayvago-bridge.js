@@ -158,6 +158,56 @@
     console.error('[ayvago] ' + message);
   }
 
+  // ---- the canvas's drawing buffer
+  // Unity sizes the buffer to the canvas's CSS size times the device pixel ratio. On a large or
+  // high-DPI desktop screen (a maximised window, fullscreen) that asked the GPU for tens of
+  // megapixels: render targets failed, the WebGL context was lost and the game froze on a black
+  // frame. So the ratio Unity reads is worked out from the canvas's size at that moment, capped
+  // so the buffer stays within MAX_PIXELS (Unity reads Module.devicePixelRatio whenever it
+  // sizes the buffer).
+  var MAX_PIXELS = 1920 * 1200;
+  var maxRatio = 2;
+
+  function ratioFor(canvas) {
+    var r = Math.min(window.devicePixelRatio || 1, maxRatio);
+    var w = canvas.clientWidth;
+    var h = canvas.clientHeight;
+    if (w > 0 && h > 0 && w * h * r * r > MAX_PIXELS) r *= Math.sqrt(MAX_PIXELS / (w * h * r * r));
+    return r;
+  }
+
+  function capRatio(target, canvas) {
+    try {
+      Object.defineProperty(target, 'devicePixelRatio', {
+        configurable: true,
+        enumerable: true,
+        get: function () {
+          return ratioFor(canvas);
+        },
+        set: function () {},
+      });
+    } catch (e) {
+      target.devicePixelRatio = ratioFor(canvas);
+    }
+  }
+
+  // If the GPU drops the context anyway (a driver reset, a sleeping laptop), Unity cannot bring it
+  // back: say so and reload on a tap rather than leave a frozen black frame.
+  function watchContext(canvas) {
+    canvas.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      console.error('[ayvago] WebGL context lost');
+      var tr = locale() === 'tr';
+      var box = document.createElement('div');
+      box.id = 'ayvago-lost';
+      box.textContent = tr ? 'Görüntü kayboldu. Yeniden yüklemek için dokun.' : 'The picture was lost. Tap to reload.';
+      box.addEventListener('pointerdown', function () {
+        location.reload();
+      });
+      document.body.appendChild(box);
+    });
+  }
+
   function onHandshake(a) {
     adapter = a;
     document.documentElement.lang = locale();
@@ -204,7 +254,10 @@
         window.focus();
       });
       var config = opts.config;
-      config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, opts.maxDevicePixelRatio || 2);
+      maxRatio = opts.maxDevicePixelRatio || 2;
+      if (opts.maxPixels) MAX_PIXELS = opts.maxPixels;
+      capRatio(config, canvas);
+      watchContext(canvas);
       config.showBanner = function (message, type) {
         if (type === 'error') showError(message);
         else console.warn('[unity] ' + message);
@@ -219,6 +272,7 @@
           .createUnityInstance(canvas, config, setProgress)
           .then(function (instance) {
             unity = instance;
+            if (instance.Module) capRatio(instance.Module, canvas);
             setProgress(1);
             var queued = toUnityQueue;
             toUnityQueue = [];

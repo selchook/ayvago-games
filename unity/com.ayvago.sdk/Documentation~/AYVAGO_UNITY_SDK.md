@@ -195,7 +195,14 @@ Three functions pass strings to `window.AyvagoBridge` in the page:
   - creates the adapter at page load, so GHA_READY goes out while Unity downloads;
   - reports the download as GHA_LOADING once the handshake is done;
   - loads the build, then passes messages both ways;
-  - holds calls from C# until the handshake has finished.
+  - holds calls from C# until the handshake has finished;
+  - caps the canvas's drawing buffer: the device pixel ratio Unity reads (`devicePixelRatio`,
+    at most 2) is worked out from the canvas's size each time Unity sizes the buffer, so the
+    buffer stays within 1920 × 1200 pixels in all. Uncapped, a maximised or fullscreen window on
+    a large high-DPI screen asked the GPU for tens of megapixels, which could lose the WebGL
+    context and freeze the game on a black frame;
+  - if the WebGL context is lost anyway, it covers the frame with a message (TR / EN) and reloads
+    on a tap.
 
 Page → Unity (`SendMessage('AyvagoSDK', method, json)`):
 
