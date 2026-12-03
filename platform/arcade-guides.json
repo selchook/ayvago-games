@@ -1057,8 +1057,8 @@
     },
     "bosphorus-tour": {
       "about": {
-        "en": "Bosphorus Tour puts you on the bridge of a classic white Istanbul city ferry of the Gull Lines. You work the real lines between Kadıköy, Bostancı, the islands (Kınalıada, Burgazada, Heybeliada, Büyükada) and, across the Bosphorus, Karaköy and Eminönü. Gulls follow you and the day turns to night.\n\nA round is one shift of six timetabled trips. Passengers wait on the piers in the colour of their stop; slow down inside the glowing ring and the ferry berths by itself. Nuri Reis, the pier master, briefs you on the day: calm sea, morning fog, a north-easter, a wedding party, a school trip or fireworks over Kadıköy.\n\nEvery shift brings three side missions, such as an urgent passenger, fragile cargo, a kayaker to rescue or a race with a rival ferry. Between trips you pick one of three power cards. Missions earn rank stars from Cadet to Legend, and coins buy paint, bunting, horns and a fast ferry in the shipyard.",
-        "tr": "İstanbul Vapuru'nda Martı Hatları'nın klasik beyaz şehir vapurunun kaptan köşküne geçiyorsun. Kadıköy, Bostancı, Adalar (Kınalıada, Burgazada, Heybeliada, Büyükada) ve Boğaz'ın karşısında Karaköy ile Eminönü arasındaki gerçek hatlarda çalışırsın. Martılar peşinden gelir, gün geceye döner.\n\nBir tur, tarifeli altı seferden oluşan bir vardiyadır. Yolcular iskelelerde inecekleri iskelenin renginde bekler; parlayan halkada yavaşla, vapur kendiliğinden yanaşsın. İskele amiri Nuri Reis günü anlatır: sakin deniz, sisli sabah, poyraz, gelin alayı, okul gezisi ya da Kadıköy üzerinde havai fişek.\n\nHer vardiyada acil yolcu, kırılacak yük, kanocu kurtarma ya da rakip vapurla yarış gibi üç yan görev vardır. Seferler arasında üç güç kartından birini seçersin. Görevler Stajyer'den Efsane Kaptan'a rütbe yıldızı kazandırır, jetonlarla tersaneden boya, süs, düdük ve feribot alırsın."
+        "en": "Bosphorus Tour puts you on the bridge of a classic white Istanbul city ferry of the Gull Lines. You work the real lines between Kadıköy, Bostancı, the islands (Kınalıada, Burgazada, Heybeliada, Büyükada) and, across the Bosphorus, Karaköy and Eminönü.\n\nA round is one shift of six timetabled trips. Passengers wait on the piers in the colour of their stop; slow down inside the glowing ring and the ferry berths by itself. Nuri Reis, the pier master, briefs you on the day: calm sea, morning fog, a north-easter, a wedding party, a school trip or fireworks over Kadıköy.\n\nEvery shift brings three side missions, such as an urgent passenger, fragile cargo, a kayaker to rescue or a race with a rival ferry. Between trips you pick one of three power cards. Missions earn rank stars from Cadet to Legend, and coins buy paint, bunting, horns and a fast ferry in the shipyard.",
+        "tr": "İstanbul Vapuru'nda Martı Hatları'nın klasik beyaz şehir vapurunun kaptan köşküne geçiyorsun. Kadıköy, Bostancı, Adalar (Kınalıada, Burgazada, Heybeliada, Büyükada) ve Boğaz'ın karşısında Karaköy ile Eminönü arasındaki gerçek hatlarda çalışırsın.\n\nBir tur, tarifeli altı seferden oluşan bir vardiyadır. Yolcular iskelelerde inecekleri iskelenin renginde bekler; parlayan halkada yavaşla, vapur kendiliğinden yanaşsın. İskele amiri Nuri Reis günü anlatır: sakin deniz, sisli sabah, poyraz, gelin alayı, okul gezisi ya da Kadıköy üzerinde havai fişek.\n\nHer vardiyada acil yolcu, kırılacak yük, kanocu kurtarma ya da rakip vapurla yarış gibi üç yan görev vardır. Seferler arasında üç güç kartından birini seçersin. Görevler Stajyer'den Efsane Kaptan'a rütbe yıldızı kazandırır, jetonlarla tersaneden boya, süs, düdük ve feribot alırsın."
       },
       "howToPlay": [
         {
@@ -1084,16 +1084,16 @@
       ],
       "controls": {
         "keyboard": {
-          "en": "W/↑ throttle, S/↓ brake and reverse, A/D or ←/→ steer, Space horn, Shift full ahead, Esc pauses. Arrows and Enter or 1 2 3 pick a card.",
-          "tr": "W/↑ gaz, S/↓ fren ve geri, A/D ya da ←/→ dümen, Boşluk düdük, Shift tam yol, Esc duraklatır. Kartı ok tuşları ve Enter ya da 1 2 3 ile seç."
+          "en": "W/↑ throttle, S/↓ brake and reverse, A/D or ←/→ steer, Space horn, Shift full ahead, M opens the map, Esc pauses. Arrows and Enter or 1 2 3 pick a card.",
+          "tr": "W/↑ gaz, S/↓ fren ve geri, A/D ya da ←/→ dümen, Boşluk düdük, Shift tam yol, M haritayı açar, Esc duraklatır. Kartı ok tuşları ve Enter ya da 1 2 3 ile seç."
         },
         "touch": {
-          "en": "◀ ▶ steering arrows bottom left; throttle, brake, full ahead and horn bottom right. Tap a card to take it.",
-          "tr": "Sol altta ◀ ▶ dümen okları; sağ altta gaz, fren, tam yol ve düdük. Kartı almak için ona dokun."
+          "en": "◀ ▶ steering arrows bottom left; throttle, brake, full ahead and horn bottom right. Tap the map to open it, a card to take it.",
+          "tr": "Sol altta ◀ ▶ dümen okları; sağ altta gaz, fren, tam yol ve düdük. Haritayı açmak için haritaya, kartı almak için karta dokun."
         },
         "gamepad": {
-          "en": "Stick or D-pad steers, RT throttle, LT brake, A horn, X full ahead, Start pauses; D-pad and A pick a card.",
-          "tr": "Çubuk ya da yön tuşları dümen, RT gaz, LT fren, A düdük, X tam yol, Start duraklatır; kartı yön tuşları ve A ile seç."
+          "en": "Stick or D-pad steers, RT throttle, LT brake, A horn, X full ahead, View opens the map, Start pauses; D-pad and A pick a card.",
+          "tr": "Çubuk ya da yön tuşları dümen, RT gaz, LT fren, A düdük, X tam yol, View haritayı açar, Start duraklatır; kartı yön tuşları ve A ile seç."
         }
       },
       "tips": [
@@ -1102,8 +1102,8 @@
           "tr": "Gazı erken bırak, iskeleye düz hizalan: İYİ'yi (+60) MÜKEMMEL'e (+150) çeviren budur."
         },
         {
-          "en": "Sound the horn at small boats and they steer away. Give ferries and the cargo ship room.",
-          "tr": "Küçük teknelere düdük çal, yoldan çekilirler. Vapurlara ve yük gemisine geniş yer bırak."
+          "en": "Sound the horn at small boats and they steer away. Give ferries room.",
+          "tr": "Küçük teknelere düdük çal, yoldan çekilirler. Vapurlara geniş yer bırak."
         },
         {
           "en": "Tea adds 8 seconds, a simit refills full ahead, a lifebuoy repairs 25 % of the hull and a gold star is +100.",
@@ -1122,6 +1122,10 @@
         {
           "en": "Six timetabled trips from Kadıköy to the islands and across to Karaköy and Eminönü",
           "tr": "Kadıköy'den Adalar'a, Karaköy ve Eminönü'ne altı tarifeli sefer"
+        },
+        {
+          "en": "A corner map and a full chart of the route",
+          "tr": "Köşede harita ve hattın tam haritası"
         },
         {
           "en": "A daily event and three side missions every shift",
@@ -1153,7 +1157,7 @@
             "tr": "Jetonlar ya da tersane eşyaları puanı etkiler mi?"
           },
           "a": {
-            "en": "No. Coins come from finished shifts and only buy looks, horns and the fast ferry, which handles exactly like the classic one. A rewarded ad on the result screen can double a shift's coins; it is your choice.",
+            "en": "No. Coins come from finished shifts and only buy looks, horns and the fast ferry, which handles exactly like the classic one. A rewarded ad can double a shift's coins, by your choice.",
             "tr": "Hayır. Jetonlar biten vardiyalardan gelir ve sadece görünüm, düdük ve klasik vapurla aynı yol alan feribotu alır. Sonuç ekranındaki ödüllü reklam bir vardiyanın jetonunu ikiye katlayabilir; seçim senin."
           }
         },
@@ -1163,8 +1167,8 @@
             "tr": "Kolay mod var mı?"
           },
           "a": {
-            "en": "Yes. EASY gives more time, half the collision damage and slower traffic. Easy runs are practice and are not ranked.",
-            "tr": "Evet. KOLAY daha fazla süre, yarı hasar ve daha yavaş trafik verir. Kolay oyunlar antrenmandır, sıralamaya girmez."
+            "en": "Yes. EASY gives more time, half the collision damage and slower traffic. Easy runs are not ranked.",
+            "tr": "Evet. KOLAY daha fazla süre, yarı hasar ve daha yavaş trafik verir. Kolay oyunlar sıralamaya girmez."
           }
         },
         {
