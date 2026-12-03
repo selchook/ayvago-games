@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1 (2026-12-03)
+
+- **No more black frozen frame after a resize on desktop.** The template caps the canvas's
+  drawing buffer at 1920 × 1200 pixels in all: the device pixel ratio Unity reads is worked out
+  from the canvas's size each time Unity sizes the buffer. Uncapped, a maximised or fullscreen
+  window on a large high-DPI screen asked the GPU for tens of megapixels, until the WebGL
+  context was lost. Update the template in a game with **Ayvago → Install WebGL Template**.
+- If the WebGL context is lost anyway, the page says so (TR / EN) and reloads on a tap.
+
 ## 0.4.0 (2026-11-30)
 
 - **16 more touch icons**, for the actions action and sports games need: `Attack` (a sword),
