@@ -908,7 +908,7 @@ as it was planned.
   issues" with its `file:line`, and `issues:` in the front matter counts them.
 - **Kept current:** a change to a game's rules, levels, scoring or end conditions updates its GDD in
   the same change.
-- **Index:** `npm run gdd` (`scripts/gen-gdd-index.mjs`) rebuilds `docs/gdd/README.md`, the table of
+- **Index:** `node scripts/gen-gdd-index.mjs` rebuilds `docs/gdd/README.md`, the table of
   every game's structure, modes, win, end condition, session length and issue count. CI runs it with
   `--check` and fails when a game has no GDD, its front matter is invalid, it is still the template,
   or the index is stale. A GDD change alone tests no game (`scripts/changed-games.mjs`).
@@ -923,7 +923,7 @@ as it was planned.
 
 - Run `npm run registry` (validates `game.json`).
 - Run `npm run build`.
-- Write `games/<slug>/GDD.md` and `scripts/finale/<slug>.mjs` (§7l), run `npm run gdd` and `node scripts/finale.mjs --dev <slug>`.
+- Write `games/<slug>/GDD.md` and `scripts/finale/<slug>.mjs` (§7l), run `node scripts/gen-gdd-index.mjs` and `node scripts/finale.mjs --dev <slug>`.
 - Write `games/<slug>/guide.json` (§7i), then run `npm run platform` (writes `public/games/<slug>/ayvago.json`, the platform catalog and `platform/arcade-guides.json`).
 - Run `node scripts/gen-store-assets.mjs <slug>` (platform cover, icon, screenshot, catalog card in two sizes and two languages, an adaptive game's portrait card in two sizes and two languages, the logos and portal thumbnail), then `npm run platform` again (an adaptive game's manifest lists its portrait cards once they exist) and `npm run validate:platform`.
 - Look at the logos `public/games/<slug>/ayvago/logo-en.png` and `logo-tr.png` (manifest `assets.logo`): the title art on a transparent background, which ayvago.com draws over a screenshot on the game page. A game with a menu theme gets its themed logo (emblem included), any other the card's plain title logo; the Turkish letters must be right. `--logo-only` redoes just them.
