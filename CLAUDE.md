@@ -14,14 +14,14 @@ Decision record: ADR 0011 in the platform repo.
 src/core/          shared runtime (@core): intro, launch, flow scenes, ArcadeScene, controls, i18n, sdk, fx, ui, steering (car games)
 src/core/three/    3D runtime (@core/three): World3D, GLB models via the Phaser loader (3D games only)
 src/core/three/city/  procedural city generator (opt-in, via @core/three): plan data, terrain, kit buildings, open-world data, chunk-streamed CityView with a day–night cycle; docs/city-generator.md
-games/<slug>/      one game each: index.html, game.json, guide.json (the game page's written guide), main.ts, *.ts
-                   a Unity game: only game.json ("engine": "unity") + guide.json + logo.ts (its themed logo, drawn by tools/unity-logo/ for the store art and the game's menu); its WebGL build is public/games/<slug>/ (index.html, Build/, TemplateData/)
+games/<slug>/      one game each: index.html, game.json, guide.json (the game page's written guide), GDD.md (its design document), main.ts, *.ts
+                   a Unity game: only game.json ("engine": "unity") + guide.json + GDD.md + logo.ts (its themed logo, drawn by tools/unity-logo/ for the store art and the game's menu); its WebGL build is public/games/<slug>/ (index.html, Build/, TemplateData/)
 unity/com.ayvago.sdk/  the Unity package every Unity game installs (Package Manager git URL …/ayvago-games.git?path=/unity/com.ayvago.sdk): AyvagoSDK bridge, AyvagoRun (leaderboard rules), brand intro, WebGL template, Editor menu (build into public/games/<slug>/), fonts, Claude Code files; contract docs/unity/AYVAGO_UNITY_SDK.md
 templates/game/    scaffold used by `npm run new-game`
 public/assets/     ayvago/ (boot intro PNGs, favicon, menu-logo.png: the menu's Ayvago Games logo) · kenney/<pack>/ (CC0 art + audio; car-kit, platformer-kit, nature-kit are GLB 3D kits) · quaternius/<pack>/ (CC0 GLB kits; downtown-megakit is the city generator's building kit) · thumbs/ (portal)
 platform/          arcade-catalog.ts (generated SeedGame entries) + arcade-guides.json (generated game guides); the platform pulls both from main
 wip/               unfinished games (not built)
-docs/              GAMES.md (catalogue + backlog), assets/INDEX.md + assets/<pack>.txt (every file with px size), unity/AYVAGO_UNITY_SDK.md (the contract and bridge for Unity WebGL games)
+docs/              GAMES.md (catalogue + backlog), gdd/ (TEMPLATE.md for every game's GDD.md, README.md: the generated index of all games, how each ends), assets/INDEX.md + assets/<pack>.txt (every file with px size), unity/AYVAGO_UNITY_SDK.md (the contract and bridge for Unity WebGL games)
 portal/ index.html game launcher page (reads src/generated/registry.json)
 scripts/           gen-registry, new-game, smoke-test (Playwright)
 tools/city-preview/  dev page to look at generated cities (npm run dev → /tools/city-preview/; not built)
@@ -40,10 +40,11 @@ tools/             import-kenney.py (Kenney mirror), import-oga.py (CC0 audio fr
 | `npm run new-game -- <slug> "<Title>"` | scaffold a game |
 | `npm run build` | registry + typecheck + production build into `dist/` |
 | `npm run test:smoke` | full smoke test of every game against `dist/` |
-| `npm run test:changed` | build + smoke + platform check of only the games a change can affect since `origin/main`: a game's own folder tests that game (its `guide.json` alone tests nothing); a changed asset tests the games that load it; character art or `characters.ts` tests the character games; other shared runtime (`src/core`, build config) tests the canary set, one game per runtime variant (plus every adaptive game when the file has orientation code: `isLandscape`, `gameOrientation`, `isPhone`); a dependency upgrade tests all. Rules in `scripts/changed-games.mjs`. CI runs the same on pull requests, only builds on `main` (the pull request already tested it) and runs every game nightly and on demand (Actions → ci → Run workflow) |
+| `npm run test:changed` | build + smoke + platform check of only the games a change can affect since `origin/main`: a game's own folder tests that game (its `guide.json` or `GDD.md` alone tests nothing); a changed asset tests the games that load it; character art or `characters.ts` tests the character games; other shared runtime (`src/core`, build config) tests the canary set, one game per runtime variant (plus every adaptive game when the file has orientation code: `isLandscape`, `gameOrientation`, `isPhone`); a dependency upgrade tests all. Rules in `scripts/changed-games.mjs`. CI runs the same on pull requests, only builds on `main` (the pull request already tested it) and runs every game nightly and on demand (Actions → ci → Run workflow) |
 | `node scripts/smoke-test.mjs --dev --serial <slug>` | smoke-test one game without building (an adaptive game runs twice: desktop landscape and an emulated phone in portrait; `--tablet` adds an iPad, which must get landscape) |
 | `npm run test:platform` | GHA protocol check of every game embedded like ayvago.com |
 | `npm run test:three-memory` | GPU memory check of the 3D games: three.js textures and geometries must stay flat across restarts of the Play scene (`World3D` frees what it created) |
+| `npm run gdd` | rebuild `docs/gdd/README.md`, the index of every game's design document (`games/<slug>/GDD.md`), from their front matter (`-- --check`: CI fails on a missing, invalid or template GDD or a stale index) |
 | `npm run platform` | regenerate ayvago.json manifests + `platform/arcade-catalog.ts` + `platform/arcade-guides.json` |
 | `npm run store-assets` | regenerate platform covers, icons, screenshots, catalog cards (EN + TR; adaptive games also portrait cards), logos + portal thumbnails (`-- --card-only <slug ...>` redoes just the cards, `-- --logo-only` just the logos) |
 | `npm run release` | build + smoke + platform checks + manifests + art |
@@ -67,6 +68,7 @@ tools/             import-kenney.py (Kenney mirror), import-oga.py (CC0 audio fr
   - Every move uses the character's own pose (`kick`, `hang`, `cheer1` ...); never draw extra limbs on top of a character.
   - The five ids are the contract with the platform's `packages/shared`.
 - **Done means tested.** A game is done when the smoke test passes and it meets the Definition of Done in `.claude/skills/ayvago-new-game/SKILL.md`.
+- **Design document.** Every game has `games/<slug>/GDD.md` (template `docs/gdd/TEMPLATE.md`): the game as its code builds it, with every way a round ends and its `file:line`. A change to a game's rules, levels, scoring or end conditions updates its GDD in the same change, then `npm run gdd` (new-game skill §7l).
 
 ## Ayvago platform integration (selchook/ayvago)
 

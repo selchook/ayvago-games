@@ -5,8 +5,9 @@
 // Prints the slugs separated by spaces, `all` when a dependency upgrade could break any game, or
 // nothing when no game is affected (docs, scripts, tools, CI). --why explains the choice on stderr.
 //
-//   games/<slug>/, public/games/<slug>/       -> that game (not its guide.json: the guide is page
-//                                               text on the platform, not part of the game)
+//   games/<slug>/, public/games/<slug>/       -> that game (not its guide.json or GDD.md: the guide
+//                                               is page text on the platform and the GDD a design
+//                                               document, neither part of the game)
 //   public/assets/kenney/<pack>/...           -> the games that load that pack
 //   public/assets/oga/<pack>/<dir>/...        -> the games that load sounds from that folder
 //   public/assets/characters/, characters.ts  -> the games with player characters
@@ -19,7 +20,7 @@
 //                                               a core file with orientation code (isLandscape,
 //                                               gameOrientation, isPhone) adds every adaptive game
 //   package.json / package-lock.json          -> all (a library upgrade can break any game)
-//   a Unity game ("engine": "unity"): games/<slug>/ (not guide.json) or its build in
+//   a Unity game ("engine": "unity"): games/<slug>/ (not guide.json or GDD.md) or its build in
 //   public/games/<slug>/                      -> that game; shared runtime changes never pick Unity
 //                                               games (they do not use src/core)
 //   unity/, tools/unity-*, the Unity scripts, the vendored adapter, vite.config.ts and the test
@@ -91,8 +92,8 @@ for (const f of files) {
   if (/^(unity\/|tools\/unity-|scripts\/)/.test(f)) {
     // the Unity package and the scripts are tooling: no game's code
     if (!UNITY_INFRA.test(f)) say(f, 'no game');
-  } else if (/^games\/[^/]+\/guide\.json$/.test(f)) {
-    say(f, 'no game (guide text)');
+  } else if (/^games\/[^/]+\/(guide\.json|GDD\.md)$/.test(f)) {
+    say(f, 'no game (guide or design text)');
   } else if ((m = f.match(/^games\/([^/]+)\//) || f.match(/^public\/games\/([^/]+)\//))) {
     if (slugsAll.includes(m[1]) || unityAll.includes(m[1])) add(f, [m[1]], m[1]);
   } else if (/^package(-lock)?\.json$/.test(f)) {
