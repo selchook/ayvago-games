@@ -12,7 +12,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 - **110 games.** 55 endless, 16 levels, 16 campaign, 16 match, 4 puzzle-set, 3 timed.
 - **52 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
-- **109 open questions and issues** across 76 games, listed in each GDD's last section.
+- **110 open questions and issues** across 76 games, listed in each GDD's last section.
 
 ## Games
 
@@ -78,7 +78,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 | [Nine Men's Morris](../../games/nine-mens-morris/GDD.md) | match | vs-ai, online-2p | Solo has none (a ladder of games until three are lost); online, leave the rival with two stones or no move. | Solo, the third lost game; online, one game ends in a win, a loss, a 50-ply draw or the opponent leaving. | 10–30 min solo (2–4 min per game, a run of 5–10 games); 3–5 min online | 1 |
 | [Pixel Logic](../../games/nonogram/GDD.md) | puzzle-set | solo | Solve all 12 nonograms before the shared clock runs out. | All 12 puzzles are solved (win) or the shared clock reaches zero (loss). | 15–30 min for a full run (1,980 s of clock if no mistakes); a timed-out run is shorter | 0 |
 | [Okey](../../games/okey/GDD.md) | match | vs-ai, online-2p, online-4p | Have the single highest point total after the last hand of the match (5 hands solo; 1–21 at an online table). | The host or solo player presses RESULTS after the last hand; online, also a two-player room's opponent leaving. | 15–30 min (5 hands of 3–6 min each against bots) | 2 |
-| [Orbit Hop](../../games/orbit-hop/GDD.md) | endless | solo | none | The ship drifts off screen, hits a planet, burns up on a shrinking orbit or is hit by a comet (one life). | 1–3 min (15–40 planets at roughly 3–5 s per hop) | 1 |
+| [Orbit Hop](../../games/orbit-hop/GDD.md) | endless | solo | none | The ship drifts off screen, hits a planet, burns up on a shrinking orbit or is hit by a comet (one life). | 1–3 min (15–40 planets at roughly 3–5 s per hop) | 2 |
 | [Paint Roll](../../games/paint-roll/GDD.md) | puzzle-set | solo | Clear a set of five levels (or level 60). | The fifth level of the set is cleared (SET COMPLETE!) or level 60 is cleared (ALL PAINTED!); there is no loss. | 3–8 min (five levels of 30–90 s each) | 0 |
 | [Penalty Kick](../../games/penalty-kick/GDD.md) | campaign | vs-ai, online-2p | Solo, win three shoot-outs (quarter-final, semi-final, final); online, win the single shoot-out. | Solo, the player loses a shoot-out or wins the final; online, the shoot-out is decided or the opponent leaves. | 3–4 min for a full cup (each shoot-out about 1 min); about 1–1.5 min online | 1 |
 | [Pinball](../../games/pinball/GDD.md) | endless | solo | none | The last ball drains (3 balls plus one extra ball per table cleared). | 3–8 min (three balls of 1–2 min each, plus an extra ball per cleared table) | 2 |

@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (generated planets, a level every 6 planets)
 session: 1–3 min (15–40 planets at roughly 3–5 s per hop)
 score: 10 per new planet × planets covered by the hop, +5 for a perfect catch, +5 per star.
-issues: 1
+issues: 2
 ---
 
 # Orbit Hop — game design document
@@ -128,3 +128,10 @@ climb in pitch. Sounds from `oga/junkala-sfx`. Fixed portrait; no platform chara
    field, i.e. up to about 170 px, and the check ignores where the ship gets caught next. The code
    comment and the guide say comets "never threaten the orbit the ship is on", where the ship cannot
    dodge; in rare cases it can be hit there.
+2. **The CRASHED! ending cannot happen.** In flight every planet captures the ship at
+   `orbit + CAPTURE` (`games/orbit-hop/PlayScene.ts:376`) before it can come within `r + 6` of the
+   surface (`PlayScene.ts:374`), because the ship moves at most 10 px per check. The one exception,
+   the planet just left during its first 0.35 s, is left along the orbit's tangent, away from the
+   surface. The finale check (`scripts/finale/orbit-hop.mjs`, case `crashed`) flew straight at a
+   planet's centre and was caught into orbit every time. Either drop the ending (and its strings) or
+   let a fast or steep approach crash.
