@@ -45,6 +45,7 @@ tools/             import-kenney.py (Kenney mirror), import-oga.py (CC0 audio fr
 | `npm run test:platform` | GHA protocol check of every game embedded like ayvago.com |
 | `npm run test:three-memory` | GPU memory check of the 3D games: three.js textures and geometries must stay flat across restarts of the Play scene (`World3D` frees what it created) |
 | `npm run gdd` | rebuild `docs/gdd/README.md`, the index of every game's design document (`games/<slug>/GDD.md`), from their front matter (`-- --check`: CI fails on a missing, invalid or template GDD or a stale index) |
+| `npm run finale -- [--dev] [--lang tr\|en\|both] [slug ...]` | the finale check: plays each game to its real endings through its recipe (`scripts/finale/<slug>.mjs`: brings the round to the edge of each ending in its GDD and lets the game's own code end it; never calls `endGame`), checks the result screen (reached, `win` as expected, no errors) and saves the final moment and result frame in `reports/finale/`. `npm run finale:gallery` (`-- --linked` for lazy frames) turns them into one page. Slow in software WebGL (3D games run at a few fps): run one game at a time while writing a recipe. Not in CI |
 | `npm run platform` | regenerate ayvago.json manifests + `platform/arcade-catalog.ts` + `platform/arcade-guides.json` |
 | `npm run store-assets` | regenerate platform covers, icons, screenshots, catalog cards (EN + TR; adaptive games also portrait cards), logos + portal thumbnails (`-- --card-only <slug ...>` redoes just the cards, `-- --logo-only` just the logos) |
 | `npm run release` | build + smoke + platform checks + manifests + art |
@@ -68,7 +69,7 @@ tools/             import-kenney.py (Kenney mirror), import-oga.py (CC0 audio fr
   - Every move uses the character's own pose (`kick`, `hang`, `cheer1` ...); never draw extra limbs on top of a character.
   - The five ids are the contract with the platform's `packages/shared`.
 - **Done means tested.** A game is done when the smoke test passes and it meets the Definition of Done in `.claude/skills/ayvago-new-game/SKILL.md`.
-- **Design document.** Every game has `games/<slug>/GDD.md` (template `docs/gdd/TEMPLATE.md`): the game as its code builds it, with every way a round ends and its `file:line`. A change to a game's rules, levels, scoring or end conditions updates its GDD in the same change, then `npm run gdd` (new-game skill §7l).
+- **Design document and finale.** Every game has `games/<slug>/GDD.md` (template `docs/gdd/TEMPLATE.md`): the game as its code builds it, with every way a round ends and its `file:line`. A change to a game's rules, levels, scoring or end conditions updates its GDD in the same change, then `npm run gdd`, and keeps its finale recipe (`scripts/finale/<slug>.mjs`) passing (new-game skill §7l).
 
 ## Ayvago platform integration (selchook/ayvago)
 

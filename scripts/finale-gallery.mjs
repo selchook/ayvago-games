@@ -2,8 +2,9 @@
 // Builds the finale gallery (reports/finale/index.html) from scripts/finale.mjs's report.json and
 // every game's GDD front matter: one card per game with its endings (the final moment and the
 // result screen), pass or fail, the title and score shown, and what the GDD says about how the
-// game ends. The frames are inlined, so the page is one self-contained file.
-// Usage: node scripts/finale-gallery.mjs [--out <dir>]   (the folder finale.mjs wrote, default reports/finale)
+// game ends. The frames are inlined, so the page is one self-contained file; with --linked the page
+// loads them lazily from the folder beside it (<slug>/<case>-<lang>-<frame>.jpg) instead.
+// Usage: node scripts/finale-gallery.mjs [--out <dir>] [--linked]   (--out: the folder finale.mjs wrote, default reports/finale)
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,8 +30,10 @@ function gdd(slug) {
 const titleOf = (slug) => {
   try { return JSON.parse(readFileSync(join(root, 'games', slug, 'game.json'), 'utf8')).title; } catch { return { en: slug, tr: slug }; }
 };
+const linked = args.includes('--linked');
 const img = (rel) => {
   if (!rel || !existsSync(join(dir, rel))) return '';
+  if (linked) return rel;
   return 'data:image/jpeg;base64,' + readFileSync(join(dir, rel)).toString('base64');
 };
 
