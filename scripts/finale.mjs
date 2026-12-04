@@ -118,7 +118,7 @@ async function runCase(slug, recipe, c, lang, meta) {
     await t.until((p) => p.isOver || !p.scene.isActive(), null, c.timeout ?? 60000);
     await page.waitForTimeout(250);
     res.endFrame = await shot('end');
-    await page.waitForFunction(() => window.__ayvago.game.scene.isActive('GameOver'), null, { timeout: 20000 });
+    await page.waitForFunction(() => window.__ayvago.game.scene.isActive('GameOver'), null, { timeout: 60000 });
     await page.waitForTimeout(1800);
     res.resultFrame = await shot('result');
     const data = await page.evaluate(() => {
