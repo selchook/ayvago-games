@@ -98,8 +98,8 @@
         "tr": "Telefonda oynanır mı?"
       },
       "a": {
-        "en": "Yes, held sideways. Every event uses at most two big thumb buttons, plus dragging to aim in archery.",
-        "tr": "Evet, telefonu yan tutarak. Her yarışta en fazla iki büyük başparmak düğmesi kullanılır, okçulukta bir de nişan için sürükleme."
+        "en": "Yes, held upright: on a phone every event is laid out in portrait. Every event uses at most two big thumb buttons, plus dragging to aim in archery.",
+        "tr": "Evet, telefonu dik tutarak: telefonda her yarış dikey düzende oynanır. Her yarışta en fazla iki büyük başparmak düğmesi kullanılır, okçulukta bir de nişan için sürükleme."
       }
     }
   ]

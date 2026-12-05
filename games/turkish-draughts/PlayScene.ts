@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, flash, popup, txt, t, rng, net, isEasy, HudChip, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP } from '@core';
-import { W, BL, LEVELS, EASY_LEVELS, initial, legalMoves, apply, choose, count, sameMove, type Move } from './rules';
+import { W, BL, LEVELS, EASY_LEVELS, DRAW_PLIES, REPETITIONS, DrawWatch, initial, legalMoves, apply, choose, count, sameMove, isProgress, type Move } from './rules';
 
 const CELL = 82;
 const BX = (720 - 8 * CELL) / 2;
@@ -28,6 +28,7 @@ export class PlayScene extends ArcadeScene {
   private rivalChip!: HudChip;
   private streakChip!: HudChip;
   private banner!: Phaser.GameObjects.Text;
+  private bannerSub!: Phaser.GameObjects.Text;
   private countMe!: Phaser.GameObjects.Text;
   private countThem!: Phaser.GameObjects.Text;
   private level = 0;
@@ -35,7 +36,8 @@ export class PlayScene extends ArcadeScene {
   private lives = 2;
   private streak = 0;
   private round = 0;
-  private quiet = 0;
+  /** the draw rules: plies without progress and repeated positions */
+  private draws = new DrawWatch();
   private captured = 0;
   private online = false;
   private moveNo = 0;
@@ -47,7 +49,8 @@ export class PlayScene extends ArcadeScene {
     this.sprites = new Array(64).fill(null);
     this.state = 'busy'; this.legal = []; this.sel = -1; this.prefix = []; this.cur = 52;
     this.marks = []; this.lastFx = [];
-    this.level = 0; this.lives = 2; this.streak = 0; this.round = 0; this.quiet = 0; this.captured = 0;
+    this.level = 0; this.lives = 2; this.streak = 0; this.round = 0; this.captured = 0;
+    this.draws = new DrawWatch();
     this.levels = isEasy() ? EASY_LEVELS : LEVELS;
     this.online = net.active;
     this.mine = W; this.flip = false;
@@ -76,6 +79,7 @@ export class PlayScene extends ArcadeScene {
     this.rivalChip = hudChip(this, width / 2, this.online ? HUD_ROW_Y : HUD_ROW2_Y, { align: 'center', color: '#f0c890' });
     this.streakChip = hudChip(this, width / 2, HUD_ROW2_Y, { align: 'center', color: '#ffd23f' }).setVisible(!this.online);
     this.banner = txt(this, width / 2, BY + S / 2, '', { title: true, size: 50, strokeThickness: 10 }).setDepth(40).setVisible(false);
+    this.bannerSub = txt(this, width / 2, BY + S / 2 + 62, '', { size: 28, color: '#3ee6ff', strokeThickness: 7, wrap: 620 }).setDepth(40).setVisible(false);
 
     // piece counters
     const py = BY + S + 100;
@@ -215,7 +219,7 @@ export class PlayScene extends ArcadeScene {
   private startRound(): void {
     this.round++;
     this.board = initial();
-    this.quiet = 0;
+    this.draws.reset(this.board, W);
     // white moves first: online the round's starter plays white; solo the player takes white and
     // opens odd rounds, the CPU takes white and opens even ones (the board turns so the player's
     // pieces stay at the bottom)
@@ -236,7 +240,9 @@ export class PlayScene extends ArcadeScene {
     const moves = legalMoves(this.board, side);
     if (!moves.length) return this.finish(-side);
     const a = count(this.board, W), b = count(this.board, BL);
-    if (this.quiet >= 50 || (a.men + a.kings === 1 && b.men + b.kings === 1 && a.kings && b.kings)) return this.finish(0);
+    // draws: 50 plies without progress, the same position a third time, or a lone dama on each side
+    const why = this.draws.verdict(this.board, side) ?? (a.men + a.kings === 1 && b.men + b.kings === 1 && a.kings && b.kings ? 'damas' : null);
+    if (why) return this.finish(0, why);
     if (side === this.mine) {
       this.state = 'player';
       this.legal = moves;
@@ -269,7 +275,9 @@ export class PlayScene extends ArcadeScene {
   private aiMove(): void {
     if (this.isOver || this.state !== 'ai') return;
     const { depth, random } = this.ai();
-    const m = choose(this.board, -this.mine, [depth, random]);
+    // standing better, the rival steers clear of a move that would draw at once
+    const m = choose(this.board, -this.mine, [depth, random], (mv, after) =>
+      !isProgress(this.board, mv) && (this.draws.quiet + 1 >= DRAW_PLIES || this.draws.count(after, this.mine) + 1 >= REPETITIONS));
     if (!m) return this.finish(this.mine);
     this.play(m);
   }
@@ -401,12 +409,12 @@ export class PlayScene extends ArcadeScene {
     this.clearMarks();
     const mover = this.board[m.from] > 0 ? W : BL;
     if (this.online && mover === this.mine) this.status.setText(t('theirTurn')).setColor('#c49a6a').setIcon(this.mine === W ? 'pc-b' : 'pc-w', undefined, 30);
-    const wasMan = Math.abs(this.board[m.from]) === 1;
     const sprite = this.sprites[m.from]!;
     this.sprites[m.from] = null;
     sprite.setDepth(20);
+    const progress = isProgress(this.board, m);
     const promote = apply(this.board, m);
-    this.quiet = m.caps.length || wasMan ? 0 : this.quiet + 1;
+    this.draws.record(progress, this.board, -mover);
     const to = m.path[m.path.length - 1];
 
     // last-move squares
@@ -462,8 +470,8 @@ export class PlayScene extends ArcadeScene {
     this.tweens.add({ targets: this.banner, scale: 1, duration: 400, ease: 'Back.easeOut' });
   }
 
-  /** winner: W / BL, or 0 for a draw. */
-  private finish(winner: number): void {
+  /** winner: W / BL, or 0 for a draw (why: which draw rule). */
+  private finish(winner: number, why?: 'fifty' | 'repeat' | 'damas'): void {
     this.state = 'busy';
     this.status.setText('');
     this.cursor.setVisible(false);
@@ -471,7 +479,14 @@ export class PlayScene extends ArcadeScene {
     const cx = this.scale.width / 2;
     const win = winner === this.mine;
     const me = count(this.board, this.mine);
-    if (winner === 0) { this.showBanner(t('roundDraw'), '#3ee6ff'); this.sfx('draw'); }
+    if (winner === 0) {
+      this.showBanner(t('roundDraw'), '#3ee6ff'); this.sfx('draw');
+      // the rule that drew it, under the banner
+      if (why) {
+        this.bannerSub.setText(t('why_' + why)).setVisible(true).setAlpha(0);
+        this.tweens.add({ targets: this.bannerSub, alpha: 1, delay: 250, duration: 250 });
+      }
+    }
     else if (win) {
       this.showBanner(t('roundWin'), '#5dff7a'); flash(this, 0x5dff7a, 150);
       this.time.delayedCall(300, () => this.sfx('win'));
@@ -495,7 +510,7 @@ export class PlayScene extends ArcadeScene {
     if (this.lives <= 0) { this.endGame({ delay: 2200 }); return; }
     this.time.delayedCall(2400, () => {
       if (this.isOver) return;
-      this.tweens.add({ targets: this.banner, alpha: 0, duration: 250, onComplete: () => this.banner.setVisible(false) });
+      this.tweens.add({ targets: [this.banner, this.bannerSub], alpha: 0, duration: 250, onComplete: () => { this.banner.setVisible(false); this.bannerSub.setVisible(false); } });
       this.sfx('clear', { volume: 0.6 });
       this.sprites.forEach((s) => { if (s) this.tweens.add({ targets: s, scale: 0, angle: 180, duration: 300, delay: rng.int(0, 250) }); });
       this.time.delayedCall(650, () => { if (!this.isOver) this.startRound(); });
