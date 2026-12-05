@@ -7,9 +7,10 @@ export class RunScore {
   private stage = 0;
   private prev = 0;
   private earned = 0;
+  private done = new Set<number>();
 
   /** A new run: nothing counted yet. */
-  reset(): void { this.best.clear(); this.stage = 0; this.prev = 0; this.earned = 0; }
+  reset(): void { this.best.clear(); this.done.clear(); this.stage = 0; this.prev = 0; this.earned = 0; }
 
   /** Level `n` starts: what it already counted in this run stays counted. */
   begin(n: number): void {
@@ -36,4 +37,13 @@ export class RunScore {
 
   /** The sum the run's score is made of: every level once, at its best. */
   get total(): number { let s = 0; for (const v of this.best.values()) s += v; return s; }
+
+  /** The current level was cleared in this run. */
+  clear(): void { this.done.add(this.stage); }
+
+  /** Levels 1..`count` were all cleared in this run (the whole campaign in one run: the only victory). */
+  clearedAll(count: number): boolean {
+    for (let n = 1; n <= count; n++) if (!this.done.has(n)) return false;
+    return true;
+  }
 }

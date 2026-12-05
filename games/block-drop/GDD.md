@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 4–10 min (about 10 lines per level; casual players top out around levels 4–8)
 score: Line clears (100 / 300 / 500 / 800 × level), back-to-back quads ×1.5, combos 50 × combo × level, 1 point per soft-dropped row and 2 per hard-dropped row.
-issues: 2
+issues: 1
 ---
 
 # Block Drop — game design document
@@ -36,13 +36,14 @@ Over many rounds: beat the best score. There is no final level.
 
 ## Controls
 
-- **Keyboard** (`games/block-drop/PlayScene.ts:199`): ← → or A / D move (auto-repeat after 0.17 s,
+- **Keyboard** (`games/block-drop/PlayScene.ts:205`): ← → or A / D move (auto-repeat after 0.17 s,
   then every 0.05 s), ↓ or S soft-drop (every 0.035 s), ↑, W or X rotate clockwise, Z or Q
   anticlockwise, Space hard-drop, C or Shift hold. Esc or P pauses.
-- **Touch buttons** (`buildButtons`, `PlayScene.ts:159`): six under the well: left, right, down
-  (held, with auto-repeat), HOLD, hard drop, rotate clockwise. Tapping the HOLD box in the side panel
-  also holds.
-- **Board gestures** (`bindGestures`, `PlayScene.ts:217`): drag sideways to move (one column per 37 px),
+- **Touch buttons** (`buildButtons`, `PlayScene.ts:159`): six under the well, each a symbol, no word:
+  left, right, down (held, with auto-repeat), hold (the house `swap` icon, two arrows,
+  `PlayScene.ts:183`), hard drop, rotate clockwise; 70% opaque at rest and solid while held
+  (`TOUCH_REST_ALPHA`, `PlayScene.ts:185`–`186`). Tapping the HOLD box in the side panel also holds.
+- **Board gestures** (`bindGestures`, `PlayScene.ts:223`): drag sideways to move (one column per 37 px),
   drag down to soft-drop, tap to rotate, flick down (< 260 ms, > 110 px) to hard-drop, flick up
   (< 300 ms, > 90 px) to hold.
 - **Gamepad** (core default map): D-pad / left stick move, A = Space (hard drop), B = X (rotate),
@@ -52,32 +53,32 @@ Over many rounds: beat the best score. There is no final level.
 
 - **Well:** 10 columns × 22 rows, the top 2 hidden spawn rows (`PlayScene.ts:5`).
 - **Pieces:** I, J, L, O, S, T, Z from a shuffled 7-bag (`fromBag`); the NEXT panel shows three ahead.
-- **Spawn:** column 3, dropped one row at once when there is room (`spawn`, `PlayScene.ts:260`).
+- **Spawn:** column 3, dropped one row at once when there is room (`spawn`, `PlayScene.ts:266`).
 - **Rotation:** SRS wall kicks with the I piece's own table (`KICKS`, `KICKS_I`); a failed rotation
   plays an error sound.
 - **Gravity:** `max(0.03, (0.8 − 0.007 × (level − 1))^(level − 1))` s per row (`gravity`,
-  `PlayScene.ts:599`): 1 s at level 1, about 0.043 s at level 11, capped at 0.03 s from level 12.
+  `PlayScene.ts:605`): 1 s at level 1, about 0.043 s at level 11, capped at 0.03 s from level 12.
 - **Lock delay:** 0.5 s on the ground (the piece pulses); moving or rotating resets it up to 15 times
-  (`touchLock`, `PlayScene.ts:359`).
+  (`touchLock`, `PlayScene.ts:365`).
 - **Hold:** swap the falling piece with the stored one, once per piece (greyed out until the next lock).
 - **Line clear:** 0.28 s animation with beams and shards, then the rows collapse with a bounce.
 - **Danger:** when the stack is 16 or more rows high an alarm sounds once and the top of the well
-  glows red until it drops to 13 rows or lower (`checkDanger`, `PlayScene.ts:497`).
+  glows red until it drops to 13 rows or lower (`checkDanger`, `PlayScene.ts:503`).
 
 ## How a round ends
 
 Both paths call `gameOver()`, which ends the round with
-`this.endGame({ delay: 900 })` at `games/block-drop/PlayScene.ts:513` (no `win`, no title: the result
+`this.endGame({ delay: 900 })` at `games/block-drop/PlayScene.ts:519` (no `win`, no title: the result
 screen shows "GAME OVER" / "OYUN BİTTİ"):
 
-- **Loss, block-out:** the next piece does not fit at its spawn position (`PlayScene.ts:265`–`268`).
-- **Loss, lock-out:** a piece locks with every cell in the two hidden rows (`PlayScene.ts:386`).
+- **Loss, block-out:** the next piece does not fit at its spawn position (`PlayScene.ts:271`–`274`).
+- **Loss, lock-out:** a piece locks with every cell in the two hidden rows (`PlayScene.ts:392`).
 - **Win:** none. The game is endless and ends only in a top-out (or by quitting from the pause menu).
 - **Ads:** no `ads` block in `games/block-drop/main.ts`, so no continue and no 2× reward.
 
 ## Progression and difficulty
 
-- Level = `floor(lines / 10) + 1` (`PlayScene.ts:460`). Each level speeds up gravity, shows "LEVEL UP!",
+- Level = `floor(lines / 10) + 1` (`PlayScene.ts:466`). Each level speeds up gravity, shows "LEVEL UP!",
   flashes and moves the backdrop and well rim to the next of five colour themes (`art.ts:40`).
 - Gravity is the only thing that ramps; it reaches its fastest at level 12 (0.03 s a row, a piece
   crosses the well in about 0.6 s). Lock delay stays 0.5 s, so very high levels remain playable.
@@ -86,7 +87,7 @@ screen shows "GAME OVER" / "OYUN BİTTİ"):
 ## Scoring and records
 
 - One piece clearing 1 / 2 / 3 / 4 rows: 100 / 300 / 500 / 800 × level (`scoreLines`,
-  `PlayScene.ts:423`), shown as SINGLE / DOUBLE / TRIPLE / QUAD.
+  `PlayScene.ts:429`), shown as SINGLE / DOUBLE / TRIPLE / QUAD.
 - Back to back: a QUAD right after a QUAD scores ×1.5.
 - Combo: consecutive pieces that each clear lines add 50 × combo × level (the combo is 0 on the first
   clear, 1 on the second …); a piece that clears nothing resets it.
@@ -119,9 +120,6 @@ slot `play: 'stage2'`. No platform character.
 
 ## Open questions and issues
 
-1. **A touch button shows a word.** The HOLD button draws the text `t('hold')` instead of an icon
-   (`games/block-drop/PlayScene.ts:182`), against the house rule "touch buttons are icons, not
-   words". The game predates the rule, which only applies to older games with the owner's approval.
-2. **Speed stops ramping at level 12.** `gravity()` is clamped at 0.03 s a row
-   (`games/block-drop/PlayScene.ts:600`) and lock delay never shortens (`PlayScene.ts:644`), so from
+1. **Speed stops ramping at level 12.** `gravity()` is clamped at 0.03 s a row
+   (`games/block-drop/PlayScene.ts:606`) and lock delay never shortens (`PlayScene.ts:650`), so from
    level 12 the game gets no harder; a skilled player can play for a very long time.

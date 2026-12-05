@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 3–8 min (a wave takes 30–60 s; three lives plus an extra life every 6,000 points)
 score: 100 per head, 10 per segment, 200 per flea, 300–900 per spider, 1 per mushroom, 5 per repaired mushroom, 50 × wave per cleared wave.
-issues: 1
+issues: 0
 ---
 
 # Bug Blaster — game design document
@@ -120,6 +120,4 @@ power-up). No platform character.
 
 ## Open questions and issues
 
-1. **Credits name the wrong source.** `game.json` credits "Audio: Kenney (CC0)", but every sound in
-   `main.ts` comes from `oga/junkala-sfx` (Juhani Junkala) and there is no Kenney art
-   (`games/bug-blaster/game.json:10`, `games/bug-blaster/main.ts:14-31`).
+None found.

@@ -74,6 +74,7 @@ const S: Record<string, Pair> = {
   perfect: ['KUSURSUZ İNİŞ!', 'PERFECT LANDING!'],
   good: ['Güzel iniş', 'Nice landing'],
   rough: ['Sert iniş', 'Rough landing'],
+  stuntMax: ['AZAMİ AKROBASİ', 'MAX STUNTS'],
   meteors: ['Meteor yağmuru! Kırmızı halkalardan uzak dur', 'Meteor shower! Keep out of the red rings'],
   storm: ['GÜNEŞ FIRTINASI: batarya hızlı tükeniyor', 'SOLAR STORM: the battery drains faster'],
   stormEnd: ['Fırtına geçti', 'The storm has passed'],

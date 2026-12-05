@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (level up every 12 pieces)
 session: 5–12 min (about 60–150 pieces at 3–5 s each before the 37-hex board fills)
 score: Each dropped piece scores its number; merges score new number × 10 × group size × chain step; Supernova 1,000 × chain + 20 per cleared hex; bombs 5 × each cleared number.
-issues: 1
+issues: 0
 ---
 
 # Hex Merge — game design document
@@ -110,6 +110,4 @@ alarms. No platform character.
 
 ## Open questions and issues
 
-1. **Credits name the wrong audio source.** `game.json` credits only "Art & audio: Kenney (CC0)", but
-   most sounds come from `oga/junkala-sfx` (Juhani Junkala) (`games/hex-merge/game.json:10`,
-   `games/hex-merge/main.ts:18-30`).
+None found.

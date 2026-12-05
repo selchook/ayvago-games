@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear ruin 20 (Citadel Fall). END RUN on the ruin map banks the run's score with win = false.
-ends_when: The hero runs out of hearts in a ruin (loss), the player presses END RUN on the map (banked) or ruin 20 is cleared (win).
+win: Clear all 20 ruins in one run, the last being ruin 20 (Citadel Fall). Clearing ruin 20 without the rest of the campaign in that run, or END RUN on the ruin map, banks the run's score with win = false.
+ends_when: The hero runs out of hearts in a ruin (loss), the player presses END RUN on the map (banked) or ruin 20 is cleared (a win after all 20 ruins in that run, otherwise banked).
 won_flag: sometimes
 levels: 20 hand-made ruins in 4 realms of 5 (the 5th of each an escape)
 session: 10–20 min for a run of 4–8 ruins (pars 45–130 s, plus map and camp); 30+ min for all 20
 score: Coins 10, pots 20, gems 150, relic 1,000 in play; per clear 500 + 250 × realm + 300 per star + 20 per second under par + 500 no-damage; each ruin counts once per run, at its best (a replay adds only what beats that best).
-issues: 1
+issues: 0
 ---
 
 # Relic Ruins — game design document
@@ -25,7 +25,8 @@ bookcases and stunning light-shy creatures with flares.
 ## Goal
 
 In one round (a run): clear ruins one after another, banking score and coins, until the hearts run
-out in a ruin, you end the run, or you clear the last ruin of the Crumbling Citadel. Over many
+out in a ruin, you end the run, or you clear the last ruin of the Crumbling Citadel; the run is a
+victory only when it cleared all 20 ruins. Over many
 rounds: unlock all 20 ruins, earn their three stars, buy the camp's upgrades and raise the best run.
 
 ## Core loop
@@ -82,14 +83,21 @@ A round is one run from the ruin map.
   run's score; GHA_END sends `won: false`, no continue is offered and the result screen is dressed like
   a win. The button is always on the map (`screens.ts:297`), so it is reachable at once, even before
   any ruin.
-- **Win, all ruins:** continuing from the summary of ruin 20:
-  `endGame({ win: true, title: t('winAll'), delay: 200 })` at `games/relic-ruins/PlayScene.ts:481`.
-  Title "EVERY RUIN EXPLORED!" / "BÜTÜN HARABELER!". Reachable: the ruins are hand-made with an
-  autopilot route each (`levels.ts`, `bot.ts`); it fires whenever ruin 20 is cleared, in any run.
+- **Win, all ruins:** continuing from the summary of ruin 20 when every ruin 1–20 was cleared in this
+  run (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:477`; each clear is recorded at
+  `PlayScene.ts:465`, `runscore.ts`): `endGame({ win: true, title: t('winAll'), delay: 200 })` at
+  `games/relic-ruins/PlayScene.ts:485`. Title "EVERY RUIN EXPLORED!" / "BÜTÜN HARABELER!". Reachable:
+  the ruins are hand-made with an autopilot route each (`levels.ts`, `bot.ts`) and unlock one by one.
+- **Banked, final ruin only:** continuing from the summary of ruin 20 when the run did not clear every
+  other ruin (e.g. a fresh run that went straight to the unlocked ruin 20, `screens.ts:296-337`):
+  `endGame({ banked: true, title: t('finalDone'), delay: 200 })` at `PlayScene.ts:485`. Title
+  "FINAL RUIN CLEARED!" / "SON HARABE GEÇİLDİ!"; that summary says "Clear all 20 ruins in one run to
+  win" / "Zafer için 20 harabenin hepsini tek macerada geç" (`screens.ts:438`). The run keeps its
+  score, GHA_END sends `won: false` and no continue is offered.
 - **Other:** quitting from the pause menu returns to the menu without a result screen.
 
 Rewarded ads (`main.ts:114-118`): `continue` once per run (full hearts and torch at the last
-brazier, `PlayScene.ts:490-499`), and `double`, which pays the run's coins again (never the score),
+brazier, `PlayScene.ts:493-502`), and `double`, which pays the run's coins again (never the score),
 shown when the run earned coins.
 
 ## Progression and difficulty
@@ -138,6 +146,4 @@ rumble on big moments. The hero is the kit's character, not the player's platfor
 
 ## Open questions and issues
 
-1. Clearing ruin 20 in any later run (started straight from the map at ruin 20) also counts as
-   "EVERY RUIN EXPLORED!" with `win: true` (`PlayScene.ts:481`), so the platform's win flag does not
-   mean the campaign was played through in that run.
+None found.

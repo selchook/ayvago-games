@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear level 20 (the Big Alien boss). END RUN on the map banks the run's score with win = false.
+win: Clear all 20 levels in one run, the last being level 20 (the Big Alien boss). Clearing level 20 without the rest of the campaign in that run, or END RUN on the map, banks the run's score with win = false.
 ends_when: The mech's hull hearts run out in a level, the player presses END RUN on the map, or level 20 is cleared.
 won_flag: sometimes
 levels: 20 handcrafted levels in 4 sectors of 5 (a three-phase boss ends each sector)
 session: 10–20 min a sitting (a level takes 1.5–4 min against a par of 75–240 s; the full campaign about 1 h)
 score: Captures × combo (up to ×4), snacks, crates and bosses in a level, plus par, unharmed, star, clear and sector bonuses; each level counts once per run, at its best (a replay adds only what beats that best).
-issues: 1
+issues: 0
 ---
 
 # Monster Roundup — game design document
@@ -26,7 +26,7 @@ by boss. Catching, not killing.
 
 In a level: bank the quota to open the exit lift (or bank every monster to end the level at once)
 before the hull hearts run out. In a run: clear levels from the map for a summed score; the campaign
-ends with level 20. Across runs: unlock all levels, three stars each, hangar upgrades, mech paints.
+is won by clearing all 20 levels in that one run, level 20 last. Across runs: unlock all levels, three stars each, hangar upgrades, mech paints.
 
 ## Core loop
 
@@ -81,17 +81,26 @@ A "round" is a run: mech select, the map, any number of levels, and the end.
 
 - **Loss:** `games/monster-roundup/PlayScene.ts:545` — `endGame({ title: t('loseHull'), delay: 1600 })`
   when the hull reaches 0 (`die()`). Title **MECH DOWN / ROBOT DÜŞTÜ**, `win` false.
-- **Win (campaign):** `PlayScene.ts:598` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
-  the summary of level 20. Title **STATION SECURE / İSTASYON GÜVENDE**.
+- **Win (campaign):** `PlayScene.ts:602` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
+  the summary of level 20 when every level 1–20 was cleared in this run
+  (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:593`; each clear is recorded at `PlayScene.ts:581`,
+  `runscore.ts`). Title **STATION SECURE / İSTASYON GÜVENDE**.
+- **Banked (final level only):** `PlayScene.ts:602` — `endGame({ banked: true, title: t('finalDone'),
+  delay: 200 })` after the summary of level 20 when the run did not clear every other level (e.g. a
+  fresh run that went straight to the unlocked level 20). Title **FINAL LEVEL CLEARED / SON BÖLÜM
+  GEÇİLDİ**; that level card says **Clear all 20 levels in one run to win / Zafer için 20 bölümün
+  hepsini tek turda geç** (`screens.ts:607`). The run keeps its score, GHA_END sends `won: false` and
+  no continue is offered.
 - **Banked (end run):** `PlayScene.ts:221` — `endGame({ banked: true, title: t('runDone'), delay: 150 })`
   from the map's END RUN button (`screens.ts:459`). Title **RUN OVER / TUR BİTTİ**: the player keeps the
   run's score, GHA_END sends `won: false`, no continue is offered and the result screen is dressed like
   a win.
 - **Other:** pause menu RETRY / MENU (no result screen).
 - **Ads** (`main.ts:145-149`): `continue` once per run, full hearts where the mech fell
-  (`PlayScene.ts:607-620`); `double` doubles the run's credits (never the score) when it earned some.
+  (`PlayScene.ts:611-624`); `double` doubles the run's credits (never the score) when it earned some.
 
-A win is reachable only by clearing level 20.
+A win is reachable only by clearing all 20 levels in one run (the map can skip ahead to any unlocked
+level, `screens.ts:458-499`, but such a run ends banked at level 20).
 
 ## Progression and difficulty
 
@@ -138,6 +147,4 @@ The mechs are the pack's robots, not the player's platform character.
 
 ## Open questions and issues
 
-1. **Level 20 alone wins.** The map lets a run start at any unlocked level (`screens.ts:468-496`) and
-   clearing level 20 always ends with STATION SECURE and `win: true` (`PlayScene.ts:598`), so a returning
-   player can win by replaying only the last level.
+None found.

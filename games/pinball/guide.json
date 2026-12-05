@@ -5,8 +5,8 @@
   },
   "howToPlay": [
     {
-      "en": "Once you have opened more than one table, pick where to start. Then hold LAUNCH and release it: the longer you hold, the harder the plunger fires the ball.",
-      "tr": "Birden fazla masa açtıysan nereden başlayacağını seç. Sonra FIRLAT'ı basılı tutup bırak: ne kadar uzun tutarsan yay topu o kadar sert fırlatır."
+      "en": "Once you have opened more than one table, pick where to start. Then hold the launch button (the spring, bottom right) or Space and release it: the longer you hold, the harder the plunger fires the ball.",
+      "tr": "Birden fazla masa açtıysan nereden başlayacağını seç. Sonra fırlatma düğmesini (sağ alttaki yay) ya da Boşluk'u basılı tutup bırak: ne kadar uzun tutarsan yay topu o kadar sert fırlatır."
     },
     {
       "en": "Keep the ball alive with the flippers. Each side's control also works the upper flippers on that side.",
@@ -27,8 +27,8 @@
       "tr": "Sol paletler ←, Z ya da A; sağ paletler →, / ya da D ile çalışır. Yayı çekmek için Boşluk'u, ↓'yi ya da S'yi basılı tut, fırlatmak için bırak. ↑, X ya da N masayı sallar. Masa seçiminde ↑ ↓ ile seç, Enter ile başla. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Touch the left or right half of the table for that side's flippers; two thumbs work both at once. Hold and release the LAUNCH button to fire the ball, and tap NUDGE to shake the table.",
-      "tr": "Paletler için masanın sol ya da sağ yarısına dokun; iki başparmakla ikisini aynı anda kullanabilirsin. Topu atmak için FIRLAT düğmesini basılı tutup bırak, masayı sarsmak için SALLA'ya dokun."
+      "en": "Touch the left or right half of the table for that side's flippers; two thumbs work both at once. Hold and release the spring button at the bottom right to fire the ball, and tap the shaking-machine button at the bottom left to nudge the table.",
+      "tr": "Paletler için masanın sol ya da sağ yarısına dokun; iki başparmakla ikisini aynı anda kullanabilirsin. Topu atmak için sağ alttaki yay düğmesini basılı tutup bırak, masayı sarsmak için sol alttaki sallanan makine düğmesine dokun."
     }
   },
   "tips": [
@@ -41,8 +41,8 @@
       "tr": "Top bonusunu en hızlı rampalar, yörüngeler ve delikler büyütür: rampa başına 2.000, yörünge başına 1.500, delik başına 1.000; çarpanla çarpılır ve top kaçınca ödenir."
     },
     {
-      "en": "Nudge sparingly. The meter on the NUDGE button drains slowly; at the second quick nudge DANGER! appears and the third tilts the machine, killing the flippers and the ball bonus.",
-      "tr": "Masayı idareli salla. SALLA düğmesindeki gösterge yavaş boşalır; arka arkaya ikinci sarsıntıda DİKKAT! yazar, üçüncüsü makineyi TILT'e sokar, paletler kilitlenir ve top bonusu yanar."
+      "en": "Nudge sparingly. The ring on the nudge button drains slowly; at the second quick nudge DANGER! appears and the third tilts the machine, killing the flippers and the ball bonus.",
+      "tr": "Masayı idareli salla. Sallama düğmesindeki halka yavaş boşalır; arka arkaya ikinci sarsıntıda DİKKAT! yazar, üçüncüsü makineyi TILT'e sokar, paletler kilitlenir ve top bonusu yanar."
     },
     {
       "en": "Every ball starts with a short BALL SAVE. Use those seconds to go for risky shots; a ball lost while it is lit comes straight back.",

@@ -67,6 +67,26 @@ export const scoringSchema = z
     path: ['accumulate'],
   });
 
+// A mode board's id (docs/adr/0032-mode-boards.md): sent by the game in GHA_END `board`
+// (protocol 2.9) and part of the board's Firestore key, so it stays short and plain.
+export const MODE_BOARD_ID = /^[a-z0-9-]{1,24}$/;
+
+// Separate leaderboards for game modes whose scores are not comparable (a campaign and an endless
+// mode, a 9-hole and an 18-hole round): 2 to 4 boards in display order, the first one the default
+// board. A game without `boards` has one leaderboard, as before.
+export const modeBoardsSchema = z
+  .array(
+    z.strictObject({
+      id: z.string().regex(MODE_BOARD_ID, 'board id must be 1-24 lowercase letters, digits or -'),
+      title: localizedText,
+    }),
+  )
+  .min(2)
+  .max(4)
+  .refine((boards) => new Set(boards.map((board) => board.id)).size === boards.length, {
+    message: 'board ids must be unique',
+  });
+
 export const gameManifestSchema = z
   .strictObject({
     $schema: z.string().optional(),
@@ -90,6 +110,8 @@ export const gameManifestSchema = z
       max: z.number().int().max(8),
     }),
     scoring: scoringSchema,
+    // Mode boards (protocol 2.9): optional; every board uses the game's `scoring`.
+    boards: modeBoardsSchema.optional(),
     ads: z
       .strictObject({
         rewarded: z.array(placementId).default([]),
@@ -139,6 +161,7 @@ export const gameManifestSchema = z
   });
 
 export type LocalizedText = z.infer<typeof localizedText>;
+export type ModeBoard = z.infer<typeof modeBoardsSchema>[number];
 export type LocalizedAsset = z.infer<typeof localizedAsset>;
 export type MaybeLocalizedAsset = z.infer<typeof maybeLocalizedAsset>;
 export type GameManifest = z.infer<typeof gameManifestSchema>;

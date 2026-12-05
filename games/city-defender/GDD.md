@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 4–10 min (a wave lasts 30–60 s plus a ~4 s tally; most players lose their cities between waves 6 and 12)
 score: Missiles destroyed (25 × wave multiplier × chain step), plus 5 per unused interceptor and 100 per standing city at each wave's tally.
-issues: 1
+issues: 0
 ---
 
 # City Defender — game design document
@@ -120,6 +120,4 @@ from `oga/junkala-sfx`. No platform character.
 
 ## Open questions and issues
 
-1. **Credits name the wrong audio source.** `game.json` credits "Art & audio: Kenney (CC0)", but every
-   sound in `main.ts` is from `oga/junkala-sfx` (Juhani Junkala)
-   (`games/city-defender/game.json:10`, `games/city-defender/main.ts:21-37`).
+None found.

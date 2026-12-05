@@ -10,8 +10,8 @@ ends_when: The rover loses its last heart in a mission (Rover wrecked), the play
 won_flag: sometimes
 levels: 20 hand-built missions in 4 regions of 5
 session: 10–30 min (missions have 65–150 s par times; a run usually plays 4–10 missions with hangar visits)
-score: Mission points (crystals, crew, deliveries, landings, airtime, generators, the alien) plus a clear bonus, stars, time under par and an unharmed bonus; each mission counts once per run, at its best (a replay adds only what beats that best).
-issues: 1
+score: Mission points (crystals, crew, deliveries, landings and airtime capped at 5,000 per mission, generators, the alien) plus a clear bonus, stars, time under par and an unharmed bonus; each mission counts once per run, at its best (a replay adds only what beats that best).
+issues: 0
 ---
 
 # Moon Rover — game design document
@@ -56,7 +56,8 @@ Numbers from `defs.ts`; the rules are a pure 60 Hz simulation (`sim.ts`, `terrai
   climbs steps up to 0.75 m; moon gravity 5.2 m/s² (`ROVER`, `GRAV`). 35% steering in the air.
 - **Landings** (`LAND`): angle to the ground under 0.21 rad perfect (+150), under 0.5 good (+40),
   else rough (a bounce); over 0.8 rad (Easy 1.05) a flip, which costs half a heart on Normal and only
-  time on Easy. Non-flip landings also pay 60 per second in the air.
+  time on Easy. Non-flip landings also pay 60 per second in the air. Landing and airtime points
+  together stop at 5,000 per mission (`SCORE.stuntCap`, see Scoring).
 - **Hearts:** 3 per mission on Normal, 5 on Easy, counted in halves (`TUNING`). Lost to meteors,
   turret bolts, trains, the miner (half each), falls into chasms or pits, flips, an empty battery
   (a whole heart and a tow back to the last checkpoint) and a missed rocket launch (a whole heart on
@@ -73,8 +74,8 @@ Numbers from `defs.ts`; the rules are a pure 60 Hz simulation (`sim.ts`, `terrai
 - **Powers** (one carried; `POWER_TIME`): Boost 3.6 s (×2.1 push, ×1.45 top), Shield 8 s, Magnet 10 s
   (15 m), Hover Jets 8 s (32% gravity), EMP (freezes turrets and the miner 6 s within 40 m).
 - **Mission clear:** with every crate delivered and generators down, back on the base pad
-  (`sim.ts:731`); in an escape, at the rocket (`sim.ts:741`).
-- **Stars** (`stars()`, `sim.ts:1069`): every crystal, the whole crew, time under par. A hidden alien
+  (`sim.ts:739`); in an escape, at the rocket (`sim.ts:749`).
+- **Stars** (`stars()`, `sim.ts:1077`): every crystal, the whole crew, time under par. A hidden alien
   per mission is a bonus.
 - **Hangar** (`UPGRADE`, `RANK`): Battery Pack (×1.2 / 1.4 / 1.6; 60, 140, 260 credits), Motor
   (×1.08–1.24; 80, 170, 300), Suspension (grip and landing tolerance; 60, 140, 260), Crew Seats
@@ -87,7 +88,7 @@ Numbers from `defs.ts`; the rules are a pure 60 Hz simulation (`sim.ts`, `terrai
   `endGame({ title: t('loseHearts'), delay: 1500 })`, no `win`: "Rover wrecked" / "Gezici hurdaya
   döndü". A rewarded **continue** is offered once per run (`ads.continue`, `canContinue`,
   `main.ts:123`): full hearts and battery at the last checkpoint, and an escape countdown topped up
-  to at least 40 s (`sim.ts:1057`).
+  to at least 40 s (`sim.ts:1065`).
 - **Banked, END RUN:** the map's END RUN button (`screens.ts:308`) → `endRun()` →
   `games/moon-rover/PlayScene.ts:209`, `endGame({ banked: true, title: t('runDone'), delay: 150 })`:
   "Expedition over" / "Sefer bitti". The player keeps the run's score; GHA_END sends `won: false`,
@@ -115,7 +116,15 @@ Numbers from `defs.ts`; the rules are a pure 60 Hz simulation (`sim.ts`, `terrai
 ## Scoring and records
 
 Points during a mission (`SCORE`, `defs.ts`): crystal 50, astronaut 300, delivery 200, hidden alien
-600, perfect landing 150, good landing 40, 60 per second of airtime, generator 250. On clearing
+600, perfect landing 150, good landing 40, 60 per second of airtime, generator 250.
+**Stunt cap:** landing and airtime points together add at most 5,000 per mission (`SCORE.stuntCap`,
+`defs.ts:210`; counted in `Sim.stuntPoints`, `sim.ts:526-537`). Past the cap a jump still plays its
+ring, sound and banner, but its popup reads "MAX STUNTS" / "AZAMİ AKROBASİ" and adds nothing
+(`PlayScene.ts:515-516`). The number comes from the autopilot (`bot.ts`) on all 20 missions, Normal and
+Easy, four starts each: a clear inside par earns at most 2,839 stunt points (mission 20 on Easy, with
+hover jets) and 1,300–2,100 on the other stunt-heavy missions (2, 10, 17, 19), so the cap leaves about
+75% room over the best run and is never met in normal play; only a run that circles the same ramps for
+minutes (the autopilot's lost 6–7 minute run of mission 18 reached 10,819) runs into it. On clearing
 (`finishLevel`, `PlayScene.ts:569`): 1000 + 250 × region index + 300 per star + 15 per second under
 par + 400 if unharmed. Within one run each mission counts once, at the player's best result for it
 (`runscore.ts`, used at `PlayScene.ts:299` and `:582`): a replay adds only the points that beat the
@@ -152,7 +161,4 @@ No platform character (the hero is the rover).
 
 ## Open questions and issues
 
-1. Within a single mission, landing and airtime points (`sim.ts:524-527`) have no cap: a player who
-   keeps jumping a ramp and recharging on pads can raise that mission's points, and so the run's
-   score, for as long as the hearts hold. Replays no longer repeat this, but one mission still can;
-   a per-mission cap would be a balance decision for the owner.
+None found.

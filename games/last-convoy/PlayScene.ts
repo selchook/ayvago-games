@@ -23,7 +23,7 @@ import { View } from './view';
 import { DriveView } from './driveview';
 import { Mission, newRun, mulberry, NO_INPUT, type RunState, type SimEvent, type Input, type DogKind } from './sim';
 import { Drive, NO_DRIVE, type DriveEvent, type DriveInput } from './drive';
-import { bankMission, countedScore } from './runscore';
+import { bankMission, campaignWon, countedScore } from './runscore';
 import { Bot, SKILL, driveBot, botPick } from './bot';
 import { DT, HERO, MISSIONS, GUN, STAND, START_HERO, scrapFor, suppliesFor, RESCUE_MISSIONS, type HeroId, type MissionDef } from './defs';
 import { rollCards, CARD, type CardId } from './powers';
@@ -882,9 +882,12 @@ export class PlayScene extends ArcadeScene {
       if (join && !this.run.buddy) this.run.buddy = join;
       this.showPlayUi('none');
       this.mapSel = Math.min(MISSIONS.length - 1, def.n < MISSIONS.length ? def.n : i);
-      this.panel = new SummaryScreen(this, this.host, { n: def.n, stars, kills: s.stats.kills, time: s.time, runover: d.stats.runover, armor, scrap, supplies, score: this.run.score, join, pug }, () => {
+      // the campaign is won only when every mission was won in this run; mission 12 alone banks it
+      const campaign = campaignWon(this.run.missions, MISSIONS.length);
+      const note = def.n === MISSIONS.length && !campaign ? t('sumFullRun') : undefined;
+      this.panel = new SummaryScreen(this, this.host, { n: def.n, stars, kills: s.stats.kills, time: s.time, runover: d.stats.runover, armor, scrap, supplies, score: this.run.score, join, pug, note }, () => {
         this.panel = null;
-        if (def.n === MISSIONS.length) { this.phase = 'end'; this.endGame({ win: true, title: t('winCampaign'), delay: 200 }); return; }
+        if (def.n === MISSIONS.length) { this.phase = 'end'; this.endGame(campaign ? { win: true, title: t('winCampaign'), delay: 200 } : { banked: true, title: t('finalDone'), delay: 200 }); return; }
         this.openDraft(() => this.openMap());
       });
     });
