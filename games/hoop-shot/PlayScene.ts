@@ -41,15 +41,15 @@ interface Flying {
 
 /**
  * Difficulty of round n (1-based). Rounds 1-3 tighten fast; from round 4 the clock, target and
- * meter move one notch a round until round 8, then the rules hold. The caps keep every round
- * clearable: 19 of 30 points in 46 s leaves room for misses and for waiting out the aim sway.
+ * meter move one notch a round until round 9, then the rules hold. The caps keep every round
+ * clearable: 21 of 30 points in 46 s leaves room for misses and for waiting out the aim sway.
  */
 function roundRules(n: number) {
   const k = n - 1;
   const late = Math.max(0, k - 2);                  // rounds after round 3
   return {
     time: k <= 2 ? 62 - k * 6 : Math.max(46, 50 - late),
-    need: k <= 2 ? 9 + k * 3 : Math.min(19, 15 + late),
+    need: k <= 2 ? 9 + k * 3 : Math.min(21, 15 + late),
     meter: k <= 2 ? 1.0 - k * 0.09 : Math.max(0.72, 0.82 - late * 0.02),   // seconds from empty to full
     spread: Math.min(0.17, 0.12 + k * 0.025),       // how much a meter error changes the speed
     drift: Math.min(1.25, 0.35 + k * 0.45),         // nerves: aim sway in degrees while charging
