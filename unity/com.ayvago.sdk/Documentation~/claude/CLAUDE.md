@@ -21,6 +21,15 @@ studio repo `selchook/ayvago-games`, where the build, its metadata and its store
   - Run Ayvago → Install WebGL Template and Ayvago → Apply Player Settings: template Ayvago,
     compression Disabled, threads off, run in background off, WebGL 2, linear colour.
   - First download under 25 MB (aim for 10–15 MB); 30+ fps on a mid-range phone.
+- **Build and release** (contract §7.1):
+  - Build only with **Ayvago → Build WebGL…**; no game-specific build scripts.
+  - Before a release build, move the package to the studio's current `main`, then
+    **Install WebGL Template** and **Apply Player Settings**.
+  - Unity's Version (`PlayerSettings.bundleVersion`) equals `game.json` `version`; raise both for
+    every build that ships.
+  - The template owns the loader (logo, percentage, TR / EN) and the canvas size: no loading
+    screen of your own before the intro, no `Screen.SetResolution`.
+  - Generated models: lift or remove doubled faces (they flicker).
 - **The brand intro first.** The `Boot` scene holds `AyvagoBootIntro` and comes first in Build
   Settings, the game's scene right after it. Never change the intro's choreography.
 - **Never talk to the platform except through the package.**

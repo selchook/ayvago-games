@@ -181,6 +181,7 @@ namespace UnityEditor
     {
         public static ColorSpace colorSpace { get { throw null; } set { } }
         public static bool runInBackground { get { throw null; } set { } }
+        public static string productName { get { throw null; } set { } }
         public static bool stripEngineCode { get { throw null; } set { } }
         public static void SetUseDefaultGraphicsAPIs(BuildTarget platform, bool automatic) { }
         public static void SetGraphicsAPIs(BuildTarget platform, GraphicsDeviceType[] apis) { }
