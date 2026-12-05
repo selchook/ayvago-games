@@ -14,7 +14,7 @@ export default {
         p.board[48] = 1;   // the player's man (row 7, column a)
         p.board[0] = -2;   // black kings on the far rank, on its column and the next
         p.board[1] = -2;
-        p.quiet = 6;
+        p.draws.reset(p.board, 1); p.draws.quiet = 6;
         p.resetPieces(); p.updateHud();
         p.nextTurn(1);
       });

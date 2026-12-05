@@ -116,6 +116,60 @@ export function count(b: Int8Array, side: number): { men: number; kings: number 
 export const sameMove = (a: Move, f: number, path: number[]): boolean =>
   a.from === f && a.path.length === path.length && a.path.every((x, k) => x === path[k]);
 
+// ------------------------------------------------------------------ draws
+// A game is drawn after DRAW_PLIES plies in a row without progress, or when the same position with
+// the same side to move comes up for the REPETITIONS-th time. Progress is what can never be undone:
+// a capture, or a man's forward step (a promotion is one). A sideways man step or a dama move can be
+// undone, so it does not reset the count; shuffling men sideways cannot keep a game going forever.
+
+/** Plies without a capture or a man's forward step that draw the game. */
+export const DRAW_PLIES = 50;
+/** The same position, same side to move, this many times draws the game. */
+export const REPETITIONS = 3;
+
+/** True when the move (on board b, before it is played) is progress: a capture, a man's forward step or a promotion. */
+export function isProgress(b: Int8Array, m: Move): boolean {
+  if (m.caps.length) return true;
+  if (isKing(b[m.from])) return false;
+  // a man moves forward or sideways only: a new row is a forward step
+  return Math.floor(m.path[m.path.length - 1] / 8) !== Math.floor(m.from / 8);
+}
+
+/** A position for the repetition rule: the board and the side to move. */
+export const positionKey = (b: Int8Array, side: number): string => `${side}|${b.join(',')}`;
+
+/** The plies since the last progress and how often each position has come up since then. */
+export class DrawWatch {
+  quiet = 0;
+  private seen = new Map<string, number>();
+
+  /** A new game (or a set-up position): side moves next. */
+  reset(b: Int8Array, side: number): void {
+    this.quiet = 0;
+    this.seen.clear();
+    this.seen.set(positionKey(b, side), 1);
+  }
+
+  /** After a move: progress (`isProgress`, asked before it was played), the board now and the side to move. */
+  record(progress: boolean, b: Int8Array, side: number): void {
+    if (progress) { this.quiet = 0; this.seen.clear(); } else this.quiet++;
+    const k = positionKey(b, side);
+    this.seen.set(k, (this.seen.get(k) ?? 0) + 1);
+  }
+
+  /** How often the position (side to move) has come up since the last progress. */
+  count(b: Int8Array, side: number): number {
+    return this.seen.get(positionKey(b, side)) ?? 0;
+  }
+
+  /** Why the game is drawn now with side to move, or null. */
+  verdict(b: Int8Array, side: number): 'fifty' | 'repeat' | null {
+    if (this.count(b, side) >= REPETITIONS) return 'repeat';
+    if (this.quiet >= DRAW_PLIES) return 'fifty';
+    return null;
+  }
+}
+
 // ------------------------------------------------------------------ AI
 
 function evaluate(b: Int8Array, side: number): number {
@@ -164,10 +218,19 @@ export const LEVELS: Array<[number, number]> = [[1, 0.45], [2, 0.2], [3, 0.08], 
 /** Easy (practice): a short ladder that barely looks ahead and often plays a random move. */
 export const EASY_LEVELS: Array<[number, number]> = [[1, 0.6], [1, 0.45], [2, 0.35]];
 
-/** Picks a move at a rival level (an index into LEVELS, or a [depth, random] pair itself). */
-export function choose(board: Int8Array, side: number, level: number | [number, number]): Move | null {
-  const moves = legalMoves(board, side);
+/**
+ * Picks a move at a rival level (an index into LEVELS, or a [depth, random] pair itself).
+ * `drawing(m, after)`, when given, tells whether the move m (leading to the board `after`) would
+ * draw the game at once (a repetition or the no-progress count): a side that stands better avoids
+ * those moves while it has others.
+ */
+export function choose(board: Int8Array, side: number, level: number | [number, number], drawing?: (m: Move, after: Int8Array) => boolean): Move | null {
+  let moves = legalMoves(board, side);
   if (!moves.length) return null;
+  if (drawing && moves.length > 1 && evaluate(board, side) > 0) {
+    const keep = moves.filter((m) => { const after = Int8Array.from(board); apply(after, m); return !drawing(m, after); });
+    if (keep.length) moves = keep;
+  }
   const [depth, rnd] = typeof level === 'number' ? LEVELS[Math.min(level, LEVELS.length - 1)] : level;
   if (moves.length === 1) return moves[0];
   if (Math.random() < rnd) return moves[Math.floor(Math.random() * moves.length)];

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ArcadeScene, burst, shake, popup, txt, t, rng, ensurePixel } from '@core';
+import { cometPath } from './comet';
 
 const LAUNCH_V = 640;          // px/s along the tangent
 const CAPTURE = 26;            // capture band outside an orbit ring
@@ -371,7 +372,6 @@ export class PlayScene extends ArcadeScene {
         this.ship.y += (this.vy * dt) / n;
         for (const p of this.planets) {
           const d = Math.hypot(this.ship.x - p.x, this.ship.y - p.y);
-          if (d < p.r + 6) { this.die(t('crashed')); return; }
           if (p === this.left && this.flyTime < 0.35) continue;
           if (d < p.orbit + CAPTURE) { this.capture(p, d); break flight; }
         }
@@ -438,13 +438,12 @@ export class PlayScene extends ArcadeScene {
   private spawnComet(): void {
     const cam = this.cameras.main;
     const fromLeft = rng.chance(0.5);
-    // comets threaten the flights, never the orbit the ship is on (it can't dodge there)
-    let y = cam.scrollY + rng.int(260, 1000);
-    for (let tries = 0; tries < 10 && Math.abs(y - this.cur.y) < this.cur.orbit0 + 70; tries++) y = cam.scrollY + rng.int(200, 1000);
-    if (Math.abs(y - this.cur.y) < this.cur.orbit0 + 70) return;
+    // comets threaten the flights, never the orbit the ship is on (it can't dodge there): the whole
+    // path, start height plus drift over the crossing, stays clear of that orbit's band
+    const path = cometPath(rng.int, cam.scrollY, this.cur.y, this.cur.orbit0, this.level);
+    if (!path) return;
+    const { y, vy, speed } = path;
     const x = fromLeft ? -80 : 800;
-    const speed = rng.int(260, 340) + this.level * 18;
-    const vy = rng.int(-60, 60);
     const img = this.add.image(x, y, rng.pick(['oh-meteor1', 'oh-meteor2'])).setScale(rng.pick([0.6, 0.75])).setDepth(15).setVisible(false);
     const trail = this.add.particles(0, 0, ensurePixel(this), {
       follow: img, lifespan: 500, frequency: 14, speed: { min: 10, max: 40 }, scale: { start: 5, end: 0 },
