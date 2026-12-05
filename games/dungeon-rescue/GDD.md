@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear level 20 (The Jailer Chief). END RUN on the map banks the run's score with win = false.
+win: Clear all 20 levels in one run, the last being level 20 (The Jailer Chief). Clearing level 20 without the rest of the campaign in that run, or END RUN on the map, banks the run's score with win = false.
 ends_when: The hearts run out in a level, the player presses END RUN on the map, or level 20 is cleared.
 won_flag: sometimes
 levels: 20 handcrafted levels in 4 wings of 5 (a Jailer Chief level ends each wing)
 session: 10–20 min a sitting (a level takes 1–3 min against a par of 50–150 s; the full campaign is about an hour)
 score: Rescues, coins, gold chests and outwitting the Chief in a level, plus stars, unseen, par and clear bonuses; each level counts once per run, at its best (a replay adds only what beats that best).
-issues: 1
+issues: 0
 ---
 
 # Dungeon Rescue — game design document
@@ -26,7 +26,7 @@ Chief at the end of each wing while the alarm rings.
 
 In a level: free at least half of the prisoners and walk them out of the exit stairs before the hearts
 run out. In a run: clear as many levels as possible from the map for a high summed score; the
-campaign's end is clearing level 20. Across runs: unlock all 20 levels, earn three stars on each, buy
+campaign is won by clearing all 20 levels in that one run, level 20 last. Across runs: unlock all 20 levels, earn three stars on each, buy
 upgrades, collect companions and armour looks.
 
 ## Core loop
@@ -81,23 +81,31 @@ A "round" is a run: the map, any number of levels, and the end.
 
 - **Loss:** `games/dungeon-rescue/PlayScene.ts:591` — `endGame({ title: t('loseHearts'), delay: 1500 })`
   when the last heart is lost in a level (`die()`). Title **Out of hearts / Canların bitti**, `win` false.
-- **Win (campaign):** `PlayScene.ts:644` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
-  the level-clear card of level 20. Title **The dungeon is empty! / Zindan boşaldı!**.
+- **Win (campaign):** `PlayScene.ts:648` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
+  the level-clear card of level 20 when every level 1–20 was cleared in this run
+  (`runScore.clearedAll(LEVEL_COUNT)`, `PlayScene.ts:640`; each clear is recorded at `PlayScene.ts:627`,
+  `runscore.ts`). Title **The dungeon is empty! / Zindan boşaldı!**.
+- **Banked (final level only):** `PlayScene.ts:648` — `endGame({ banked: true, title: t('finalDone'),
+  delay: 200 })` after the level-clear card of level 20 when the run did not clear every other level
+  (e.g. a fresh run that went straight to the unlocked level 20). Title **Final level cleared! / Son
+  bölüm geçildi!**; that level card says **Clear all 20 levels in one run to win / Zafer için 20
+  bölümün hepsini tek koşuda geç** (`screens.ts:457`). The run keeps its score, GHA_END sends
+  `won: false` and no continue is offered.
 - **Banked (end run):** `PlayScene.ts:207` — `endGame({ banked: true, title: t('runDone'), delay: 150 })`
   when the player presses END RUN on the map (`screens.ts:311`). Title **Run over / Görev bitti**: the
   player keeps the run's score, GHA_END sends `won: false`, no continue is offered and the result
   screen is dressed like a win.
 - **Other:** pause menu RETRY / MENU (no result screen).
 - **Ads** (`main.ts:124-128`): `continue` revives with full hearts at the last campfire, once per run and
-  not after an END RUN or the final level (`PlayScene.ts:653-665`); `double` doubles the run's coins
+  not after an END RUN or the final level (`PlayScene.ts:657-669`); `double` doubles the run's coins
   (never the score), shown when the run earned coins.
 
-A win is reachable only by clearing level 20 (the whole campaign, or just level 20 once it is
-unlocked).
+A win is reachable only by clearing all 20 levels in one run (the map can skip ahead to any unlocked
+level, `screens.ts:310-350`, but such a run ends banked at level 20).
 
 ## Progression and difficulty
 
-- Levels unlock one by one and stay unlocked between runs (`PlayScene.ts:630`, `meta.ts`). Each wing
+- Levels unlock one by one and stay unlocked between runs (`PlayScene.ts:636`, `meta.ts`). Each wing
   introduces ideas: Cellblock (cones, lock-picks, hiding, distraction, steal the keys), Barracks
   (sleepers, gates and levers, smoke and disguise, followers seen, the pen), Treasury (spikes,
   trapdoors, powder and the gold chest, decoy and swift shoes, the trapdoor trick), Tower (heavies,
@@ -144,6 +152,4 @@ alarm bell. The knight is a Quaternius knight, not the player's platform charact
 
 ## Open questions and issues
 
-1. **Level 20 alone wins.** The map lets a run start at any unlocked level (`screens.ts:320-349`), and
-   clearing level 20 always ends with "The dungeon is empty!" and `win: true` (`PlayScene.ts:644`), so a
-   returning player can win a run by replaying only the last level.
+None found.

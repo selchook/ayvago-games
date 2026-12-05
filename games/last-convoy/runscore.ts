@@ -18,3 +18,9 @@ export function bankMission(base: number, live: number, best: Record<number, num
   best[n] = Math.max(best[n] ?? 0, live - base);
   return counted;
 }
+
+/** Missions 1..`count` were all won in this run (the whole campaign in one run: the only victory). */
+export function campaignWon(best: Readonly<Record<number, number>>, count: number): boolean {
+  for (let n = 1; n <= count; n++) if (!(n in best)) return false;
+  return true;
+}

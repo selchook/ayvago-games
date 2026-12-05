@@ -21,8 +21,8 @@
       "tr": "Her bölümün üç yıldızı var: herkesi kurtarmak, hiç görülmemek ve hedef süreyi geçmemek. Paralar, yıldızlar ve gizli altın sandık sığınakta işe yarar."
     },
     {
-      "en": "Normal gives three hearts a level, Easy five. The run ends when the hearts run out or you press END RUN on the map.",
-      "tr": "Normal'de her bölümde üç, Kolay'da beş canın olur. Canların bittiğinde ya da haritada BİTİR'e bastığında koşu sona erer."
+      "en": "Normal gives three hearts a level, Easy five. The run ends when the hearts run out, when you press END RUN on the map or when you clear level 20. Only a run that clears all 20 levels counts as a victory; level 20 alone keeps its score.",
+      "tr": "Normal'de her bölümde üç, Kolay'da beş canın olur. Canların bittiğinde, haritada BİTİR'e bastığında ya da 20. bölümü geçtiğinde koşu sona erer. Yalnızca 20 bölümün hepsini aynı koşuda geçmek zafer sayılır; tek başına 20. bölüm puanını korur."
     }
   ],
   "controls": {

@@ -578,6 +578,7 @@ export class PlayScene extends ArcadeScene {
     const starPts = stars.filter(Boolean).length * SCORE.star;
     const extra = timeBonus + unharmed + starPts + SCORE.clear + SCORE.perSector * r;
     this.addScore(this.runScore.add(extra));
+    this.runScore.clear();
     this.bank(s);
     const prize = CLEAR_CREDITS(r) + newStars.filter(Boolean).length * STAR_CREDITS;
     this.meta.credits += prize;
@@ -589,13 +590,16 @@ export class PlayScene extends ArcadeScene {
     if (n === 1) this.meta.hints = [...new Set([...this.meta.hints, 'tut'])];
     this.meta.last = Math.min(LEVEL_COUNT, n + 1);
     saveMeta(this.meta);
+    const campaign = this.runScore.clearedAll(LEVEL_COUNT);
     this.panel = new SummaryScreen(this, this.host, {
       n, stars, newStars, credits: st.credits + prize, captured: `${s.captured}/${s.c.total}`, time: st.time, newBest, bonus: timeBonus, unharmed, combo: st.best,
       score: s.points + extra, boss: !!s.c.boss,
       counted: this.runScore.replay ? this.runScore.gained : undefined,
+      note: n === LEVEL_COUNT && !campaign ? t('sumFullRun') : undefined,
     }, () => {
       this.panel = null;
-      if (n === LEVEL_COUNT) { this.phase = 'end'; this.endGame({ win: true, title: t('winAll'), delay: 200 }); return; }
+      // the campaign is won only when every level was cleared in this run; level 20 alone banks it
+      if (n === LEVEL_COUNT) { this.phase = 'end'; this.endGame(campaign ? { win: true, title: t('winAll'), delay: 200 } : { banked: true, title: t('finalDone'), delay: 200 }); return; }
       this.levelN = Math.min(LEVEL_COUNT, n + 1);
       this.openShop(() => this.openMap());
     });
