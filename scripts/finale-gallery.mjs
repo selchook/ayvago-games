@@ -140,7 +140,7 @@ document.getElementById('tally').innerHTML = [
 ].map(([c, v, l]) => '<div class="tile ' + c + '"><b>' + v + '</b><span>' + l + '</span></div>').join('');
 const skipTxt = (s) => /Unity/.test(s) ? 'Unity oyunu: sonları Unity projesinde kontrol edilir.' : s === 'no recipe' ? 'Bu oyun için henüz bir son senaryosu yok.' : s === 'not built' ? 'Derlenmemiş; npm run build ya da --dev ile çalıştırın.' : 'Henüz çalıştırılmadı.';
 const stampTxt = { pass: 'GEÇTİ', fail: 'SORUN', skip: 'ATLANDI' };
-const expectTxt = { win: 'kazanma', lose: 'kaybetme' };
+const expectTxt = { win: 'kazanma', lose: 'kaybetme', banked: 'kayıtlı bitiş' };
 const caseHtml = (c) => '<div class="case"><h3>' + esc(expectTxt[c.expect] || c.expect) + ' sonu · ' + esc(c.lang.toUpperCase())
   + ' <span class="stamp ' + (c.ok ? 'pass' : 'fail') + '">' + (c.ok ? 'GEÇTİ' : 'SORUN') + '</span></h3>'
   + '<p>' + esc(c.note) + (c.reached ? ' — ekranda: “' + esc(c.title || '(varsayılan başlık)') + '”, skor ' + esc(c.score) : '') + '</p>'

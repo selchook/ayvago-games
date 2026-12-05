@@ -489,6 +489,8 @@ export class PauseScene extends Phaser.Scene {
 export interface ResultData {
   score: number;
   win?: boolean;
+  /** A run the player banked on purpose (EndOptions.banked): looks like a win, reports won: false. */
+  banked?: boolean;
   title?: string;
 }
 
@@ -519,7 +521,9 @@ export class GameOverScene extends Phaser.Scene {
     // `continues: 1` when it ends.
     const play = this.scene.get('Play') as Phaser.Scene & { continueRun?: () => void };
     const run = { score, win: !!data.win };
-    const offerContinue = !data.win && !!def.ads?.continue && typeof play?.continueRun === 'function'
+    // a win or a banked run is dressed alike; only a win is reported as won
+    const bright = !!data.win || !!data.banked;
+    const offerContinue = !bright && !!def.ads?.continue && typeof play?.continueRun === 'function'
       && sdk.continues === 0 && (def.ads.canContinue?.(play) ?? true) && adsAvailable();
     const offerDouble = !offerContinue && !!def.ads?.double && (def.ads.double.show?.(run) ?? true) && adsAvailable();
     // Easy runs are practice: the best (like the platform's leaderboard) counts Normal runs only.
@@ -535,11 +539,11 @@ export class GameOverScene extends Phaser.Scene {
       if (newBest && score > 0) sdk.celebrate();
     };
     if (!offerContinue) finish();
-    sdk.emit('gameOver', { score, best, win: !!data.win, newBest, difficulty: difficulty(), continueOffered: offerContinue, continues: sdk.continues });
+    sdk.emit('gameOver', { score, best, win: !!data.win, banked: !!data.banked, newBest, difficulty: difficulty(), continueOffered: offerContinue, continues: sdk.continues });
 
     const theme = overlayTheme();
     if (theme) {
-      this.themed(theme, { data, score, best, newBest, easy, offerContinue, offerDouble, run, play, finish, end: () => { ended = true; } });
+      this.themed(theme, { data, score, best, newBest, easy, offerContinue, offerDouble, run, play, finish, end: () => { ended = true; }, bright });
       return;
     }
     backdrop(this, 0.78);
@@ -547,7 +551,7 @@ export class GameOverScene extends Phaser.Scene {
     else overlayCard(this, 0.14, 0.84);
     const heading = data.title ?? (data.win ? t('youWin') : t('gameOver'));
     const h = txt(this, width / 2, height * 0.22, heading, {
-      title: true, size: 46, color: data.win ? '#5dff7a' : '#ec3013', wrap: width - 60, strokeThickness: 10,
+      title: true, size: 46, color: bright ? '#5dff7a' : '#ec3013', wrap: width - 60, strokeThickness: 10,
     });
     h.setScale(0.2);
     this.tweens.add({ targets: h, scale: 1, duration: 450, ease: 'Back.easeOut' });
@@ -564,7 +568,7 @@ export class GameOverScene extends Phaser.Scene {
       this.time.delayedCall(300, () => burst(this, width / 2, height * 0.34 + 60, [0xffd23f, 0xff4fa3, 0x3ee6ff], 40, 420));
       playSfx(this, 'jingle-best', { exact: true });
     } else {
-      playSfx(this, data.win ? 'jingle-win' : 'jingle-over', { exact: true });
+      playSfx(this, bright ? 'jingle-win' : 'jingle-over', { exact: true });
     }
 
     // Leaving the result screen: an interstitial may come first ('menu', or 'replay' on every Nth
@@ -628,6 +632,7 @@ export class GameOverScene extends Phaser.Scene {
   private themed(theme: MenuTheme, r: {
     data: ResultData; score: number; best: number; newBest: boolean; easy: boolean; offerContinue: boolean; offerDouble: boolean;
     run: { score: number; win: boolean }; play: Phaser.Scene & { continueRun?: () => void }; finish: () => void; end: () => void;
+    bright: boolean;
   }): void {
     const def = currentGame();
     let leaving = false;
@@ -653,7 +658,7 @@ export class GameOverScene extends Phaser.Scene {
     });
     const offer = r.offerContinue ? 'continue' : r.offerDouble ? 'double' : null;
     themedResult(this, theme, {
-      score: r.score, best: r.best, win: !!r.data.win, newBest: r.newBest, easy: r.easy, offer,
+      score: r.score, best: r.best, win: r.bright, newBest: r.newBest, easy: r.easy, offer,
       heading: r.data.title ?? (r.data.win ? t('youWin') : t('gameOver')),
       retry, menu: toMenu,
       busy: adBusy,

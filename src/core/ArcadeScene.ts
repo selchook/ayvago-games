@@ -12,6 +12,12 @@ import { isModalOpen } from './modal';
 
 export interface EndOptions {
   win?: boolean;
+  /**
+   * The player ended the run on purpose and keeps its score (END RUN, FINISH, banking a campaign
+   * run): not a win (GHA_END sends won: false, no continue is offered), not a loss either, so the
+   * result screen dresses it like a win (heading colour and jingle). A win needs a real victory.
+   */
+  banked?: boolean;
   /** Override the title shown on the result screen (already translated). */
   title?: string;
   /** Online: the round ended level (decides who starts the next round). */
@@ -195,7 +201,7 @@ export abstract class ArcadeScene extends Phaser.Scene {
     this.physics?.world?.pause();
     this.time.delayedCall(o.delay ?? 600, () => {
       this.scene.pause();
-      this.scene.launch('GameOver', { score: this.score, win: !!o.win, title: o.title });
+      this.scene.launch('GameOver', { score: this.score, win: !!o.win, banked: !o.win && !!o.banked, title: o.title });
     });
   }
 }
