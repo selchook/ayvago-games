@@ -225,6 +225,7 @@ const S: Record<string, Pair> = {
   sumBonus: ['Süre bonusu: +{n}', 'Time bonus: +{n}'],
   sumChief: ['Zindancıbaşı alt edildi: +{n}', 'Jailer Chief outwitted: +{n}'],
   sumScore: ['Puan', 'Score'],
+  sumCounted: ['En iyi sonuç sayılır · koşuya +{n}', 'Best result counts · run +{n}'],
   sumNew: ['YENİ REKOR', 'NEW BEST'],
   nextBtn: ['İLERİ', 'NEXT'],
   // the keyboard key help (desktop)

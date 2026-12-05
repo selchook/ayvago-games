@@ -130,6 +130,7 @@ const S: Record<string, Pair> = {
   sumBonus: ['Süre bonusu: {n}', 'Time bonus: {n}'],
   sumNoHit: ['Hasarsız: {n}', 'Unharmed: {n}'],
   sumScore: ['Puan', 'Score'],
+  sumCounted: ['En iyi sonuç sayılır · maceraya +{n}', 'Best result counts · run +{n}'],
   star1: ['Eser', 'Relic'],
   star2: ['Mücevherler', 'All gems'],
   star3: ['Hedef süre', 'Under par'],

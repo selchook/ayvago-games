@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear mission 20 (The Moon is yours!), or press END RUN on the mission map at any time (Expedition over); both send win = true.
+win: Clear mission 20 (The Moon is yours!). END RUN on the mission map (Expedition over) banks the run's score with win = false.
 ends_when: The rover loses its last heart in a mission (Rover wrecked), the player presses END RUN on the map, or mission 20 is cleared.
 won_flag: sometimes
 levels: 20 hand-built missions in 4 regions of 5
 session: 10–30 min (missions have 65–150 s par times; a run usually plays 4–10 missions with hangar visits)
-score: Mission points (crystals, crew, deliveries, landings, airtime, generators, the alien) plus a clear bonus, stars, time under par and an unharmed bonus, summed over every mission played in the run.
-issues: 2
+score: Mission points (crystals, crew, deliveries, landings, airtime, generators, the alien) plus a clear bonus, stars, time under par and an unharmed bonus; each mission counts once per run, at its best (a replay adds only what beats that best).
+issues: 1
 ---
 
 # Moon Rover — game design document
@@ -83,20 +83,21 @@ Numbers from `defs.ts`; the rules are a pure 60 Hz simulation (`sim.ts`, `terrai
 
 ## How a round ends
 
-- **Loss, rover wrecked:** the last half heart is lost in a mission. `games/moon-rover/PlayScene.ts:543`,
+- **Loss, rover wrecked:** the last half heart is lost in a mission. `games/moon-rover/PlayScene.ts:548`,
   `endGame({ title: t('loseHearts'), delay: 1500 })`, no `win`: "Rover wrecked" / "Gezici hurdaya
   döndü". A rewarded **continue** is offered once per run (`ads.continue`, `canContinue`,
   `main.ts:123`): full hearts and battery at the last checkpoint, and an escape countdown topped up
   to at least 40 s (`sim.ts:1057`).
-- **Win, END RUN:** the map's END RUN button (`screens.ts:308`) → `endRun()` →
-  `games/moon-rover/PlayScene.ts:205`, `endGame({ win: true, title: t('runDone'), delay: 150 })`:
-  "Expedition over" / "Sefer bitti". Available on every map visit, including before the first
-  mission of the run.
-- **Win, campaign done:** after mission 20's summary, `games/moon-rover/PlayScene.ts:595`,
+- **Banked, END RUN:** the map's END RUN button (`screens.ts:308`) → `endRun()` →
+  `games/moon-rover/PlayScene.ts:209`, `endGame({ banked: true, title: t('runDone'), delay: 150 })`:
+  "Expedition over" / "Sefer bitti". The player keeps the run's score; GHA_END sends `won: false`,
+  no continue is offered, and the result screen is dressed like a win. Available on every map visit,
+  including before the first mission of the run.
+- **Win, campaign done:** after mission 20's summary, `games/moon-rover/PlayScene.ts:601`,
   `endGame({ win: true, title: t('winAll') })`: "The Moon is yours!" / "Ay artık senin!".
 - **Other:** quitting from the pause menu.
 - **Ads:** `continue` (above) and `double` (doubles the run's credits on the result screen, shown only
-  when the run earned credits; `doubleCredits`, `PlayScene.ts:619`).
+  when the run earned credits; `doubleCredits`, `PlayScene.ts:625`).
 
 ## Progression and difficulty
 
@@ -115,8 +116,11 @@ Numbers from `defs.ts`; the rules are a pure 60 Hz simulation (`sim.ts`, `terrai
 
 Points during a mission (`SCORE`, `defs.ts`): crystal 50, astronaut 300, delivery 200, hidden alien
 600, perfect landing 150, good landing 40, 60 per second of airtime, generator 250. On clearing
-(`finishLevel`, `PlayScene.ts:564`): 1000 + 250 × region index + 300 per star + 15 per second under
-par + 400 if unharmed. The run's score is the sum over every mission played (replays included).
+(`finishLevel`, `PlayScene.ts:569`): 1000 + 250 × region index + 300 per star + 15 per second under
+par + 400 if unharmed. Within one run each mission counts once, at the player's best result for it
+(`runscore.ts`, used at `PlayScene.ts:299` and `:582`): a replay adds only the points that beat the
+mission's earlier best in this run, and its summary card says "Best result counts · run +N". The run's
+score is the sum of those per-mission bests.
 Credits (purse, saved): crystal 4, astronaut 18, delivery 12, alien 60, generator 15, clear
 `35 + 12 × region`, 15 per new star. Higher is better.
 
@@ -148,10 +152,7 @@ No platform character (the hero is the rover).
 
 ## Open questions and issues
 
-1. END RUN on the mission map ends the run with `win: true` at any time, even before a single
-   mission is driven (`games/moon-rover/screens.ts:308` → `games/moon-rover/PlayScene.ts:205`), so
-   the win flag does not reflect any achievement.
-2. Replaying a mission adds its full points to the run again (`PlayScene.ts:294` adds mission points,
-   `:577` the clear bonus, with no per-mission best as in Marble Maze), so a run's leaderboard score
-   is unbounded: a player can farm an easy early mission (about 2000–3000 points each) as long as the
-   hearts hold.
+1. Within a single mission, landing and airtime points (`sim.ts:524-527`) have no cap: a player who
+   keeps jumping a ramp and recharging on pads can raise that mission's points, and so the run's
+   score, for as long as the hearts hold. Replays no longer repeat this, but one mission still can;
+   a per-mission cap would be a balance decision for the owner.

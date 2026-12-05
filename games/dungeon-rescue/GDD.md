@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear level 20 (The Jailer Chief) — or end the run on the map, which also counts as a win.
+win: Clear level 20 (The Jailer Chief). END RUN on the map banks the run's score with win = false.
 ends_when: The hearts run out in a level, the player presses END RUN on the map, or level 20 is cleared.
 won_flag: sometimes
 levels: 20 handcrafted levels in 4 wings of 5 (a Jailer Chief level ends each wing)
 session: 10–20 min a sitting (a level takes 1–3 min against a par of 50–150 s; the full campaign is about an hour)
-score: Rescues, coins, gold chests and outwitting the Chief in a level, plus stars, unseen, par and clear bonuses, summed over every level of the run.
-issues: 3
+score: Rescues, coins, gold chests and outwitting the Chief in a level, plus stars, unseen, par and clear bonuses; each level counts once per run, at its best (a replay adds only what beats that best).
+issues: 1
 ---
 
 # Dungeon Rescue — game design document
@@ -79,20 +79,21 @@ From `games/dungeon-rescue/sim.ts` (fixed 60 Hz) and `defs.ts`:
 
 A "round" is a run: the map, any number of levels, and the end.
 
-- **Loss:** `games/dungeon-rescue/PlayScene.ts:586` — `endGame({ title: t('loseHearts'), delay: 1500 })`
+- **Loss:** `games/dungeon-rescue/PlayScene.ts:591` — `endGame({ title: t('loseHearts'), delay: 1500 })`
   when the last heart is lost in a level (`die()`). Title **Out of hearts / Canların bitti**, `win` false.
-- **Win (campaign):** `PlayScene.ts:638` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
+- **Win (campaign):** `PlayScene.ts:644` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
   the level-clear card of level 20. Title **The dungeon is empty! / Zindan boşaldı!**.
-- **Win (end run):** `PlayScene.ts:203` — `endGame({ win: true, title: t('runDone'), delay: 150 })` when
-  the player presses END RUN on the map (`screens.ts:311`). Title **Run over / Görev bitti**, with
-  `win: true`.
+- **Banked (end run):** `PlayScene.ts:207` — `endGame({ banked: true, title: t('runDone'), delay: 150 })`
+  when the player presses END RUN on the map (`screens.ts:311`). Title **Run over / Görev bitti**: the
+  player keeps the run's score, GHA_END sends `won: false`, no continue is offered and the result
+  screen is dressed like a win.
 - **Other:** pause menu RETRY / MENU (no result screen).
 - **Ads** (`main.ts:124-128`): `continue` revives with full hearts at the last campfire, once per run and
-  not after an END RUN or the final level (`PlayScene.ts:647-659`); `double` doubles the run's coins
+  not after an END RUN or the final level (`PlayScene.ts:653-665`); `double` doubles the run's coins
   (never the score), shown when the run earned coins.
 
-A win is reachable: either by clearing level 20 (the whole campaign, or just level 20 once it is
-unlocked) or simply by ending the run on the map.
+A win is reachable only by clearing level 20 (the whole campaign, or just level 20 once it is
+unlocked).
 
 ## Progression and difficulty
 
@@ -111,9 +112,12 @@ unlocked) or simply by ending the run on the map.
 ## Scoring and records
 
 During a level (`defs.ts:349-360`): coin pile/bag 10 per coin, rescue 150, gold chest 500 + coins,
-outwit 1000. On clearing (`PlayScene.ts:614-621`): 12 per second under par, 600 if never spotted, 300
-per star (all rescued, never spotted, under par), 400 for the clear, 150 × wing index (0–3). The run
-score is the sum over every level cleared or played in the run, sent in GHA_END; higher is better.
+outwit 1000. On clearing (`PlayScene.ts:620-626`): 12 per second under par, 600 if never spotted, 300
+per star (all rescued, never spotted, under par), 400 for the clear, 150 × wing index (0–3). Within one
+run each level counts once, at the player's best result for it (`runscore.ts`, used at
+`PlayScene.ts:305` and `:626`): a replay adds only the points that beat the level's earlier best in
+this run, and its level-clear card says "Best result counts · run +N". The run score is the sum of those
+per-level bests, sent in GHA_END; higher is better.
 Coins (20 + 10 × wing per clear, 10 per new star) go to the purse, not the score.
 
 ## Modes
@@ -140,12 +144,6 @@ alarm bell. The knight is a Quaternius knight, not the player's platform charact
 
 ## Open questions and issues
 
-1. **END RUN reports a win.** `PlayScene.ts:203` ends a run the player stops on the map with
-   `win: true` and "Run over", so a run ended at once with 0 points sends `won: true` to ayvago.com, and
-   most finished runs are "won" without reaching the end. Consider `win: false` there.
-2. **Level 20 alone wins.** The map lets a run start at any unlocked level (`screens.ts:320-349`), and
-   clearing level 20 always ends with "The dungeon is empty!" and `win: true` (`PlayScene.ts:638`), so a
+1. **Level 20 alone wins.** The map lets a run start at any unlocked level (`screens.ts:320-349`), and
+   clearing level 20 always ends with "The dungeon is empty!" and `win: true` (`PlayScene.ts:644`), so a
    returning player can win a run by replaying only the last level.
-3. **Run score depends on which levels are replayed.** Because unlocked levels persist and every level
-   played adds to the run (`PlayScene.ts:299-300,621`), the best scores come from long runs of replayed
-   easy levels rather than from progress; worth deciding whether the leaderboard should measure that.

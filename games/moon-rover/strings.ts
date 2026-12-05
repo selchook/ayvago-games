@@ -138,6 +138,7 @@ const S: Record<string, Pair> = {
   sumUnharmed: ['Hasarsız: {n}', 'Unharmed: {n}'],
   sumCredits: ['Kredi: {n}', 'Credits: {n}'],
   sumScore: ['Puan', 'Score'],
+  sumCounted: ['En iyi sonuç sayılır · sefere +{n}', 'Best result counts · run +{n}'],
   star1: ['Tüm kristaller', 'All crystals'],
   star2: ['Bütün ekip', 'Whole crew'],
   star3: ['Hedef süre', 'Under par'],

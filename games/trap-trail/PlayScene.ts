@@ -18,6 +18,7 @@ import { MapScreen, SummaryScreen, ShopScreen, type Panel, type ScreenHost } fro
 import { PlayHud, ActionButton, S_BANNER, S_BIG, S_SUBBANNER, S_TOAST, S_POWER, S_HINT, stageLabel } from './hud';
 import { makeArt } from './art';
 import { renderIconSheet } from './icons';
+import { RunScore } from './runscore';
 
 type Phase = 'map' | 'intro' | 'play' | 'clear' | 'summary' | 'shop' | 'dead' | 'end';
 
@@ -49,6 +50,8 @@ export class PlayScene extends ArcadeScene {
   private revived = false;
   /** Coins of the current stage already put in the purse (a death banks them, a clear adds the rest). */
   private banked = 0;
+  /** Each stage counts once per run, at its best (a replay adds only what beats that best). */
+  private runScore = new RunScore();
   /** Coins earned in this run (for the 2× reward). */
   get runCoins(): number { return runCoinsNow; }
   set runCoins(n: number) { runCoinsNow = n; }
@@ -76,6 +79,7 @@ export class PlayScene extends ArcadeScene {
     this.hitStop = 0;
     this.revived = false;
     this.banked = 0;
+    this.runScore.reset();
     this.runCoins = 0;
     this.toastImg = null;
     this.bannerImgs = [];
@@ -151,7 +155,7 @@ export class PlayScene extends ArcadeScene {
   private endRun(): void {
     this.closePanel();
     this.phase = 'end';
-    this.endGame({ win: true, title: t('runDone'), delay: 150 });
+    this.endGame({ banked: true, title: t('runDone'), delay: 150 });
   }
 
   // ---------------------------------------------------------------- a stage
@@ -168,6 +172,7 @@ export class PlayScene extends ArcadeScene {
     this.view.snap(this.sim);
     this.view.warm();
     this.banked = 0;
+    this.runScore.begin(n);
     this.bot = null;
     this.phase = 'intro';
     this.phaseT = 0;
@@ -306,7 +311,7 @@ export class PlayScene extends ArcadeScene {
         case 'fuse': this.sfxAt('fuse', this.at(e.x, e.y, e.z), { volume: this.near(e.x, e.z, 0.4) }); break;
         case 'roll': this.sfxAt('roll', this.at(e.x, e.y, e.z), { volume: this.near(e.x, e.z, 0.35) }); break;
         case 'drop': this.sfxAt('drop', this.at(e.x, e.y, e.z), { volume: this.near(e.x, e.z, 0.35) }); break;
-        case 'break': this.sfxAt('break', this.at(e.x, e.y, e.z), { volume: 0.55 }); fx.sparks(e.x, e.y, e.z, 18, [0xffe36a, 0xffffff, 0x5a5a66], 6, 4, 0.08); this.addScore(50, this.view.screen(e.x, e.y + 1, e.z).x, this.view.screen(e.x, e.y + 1, e.z).y); break;
+        case 'break': this.sfxAt('break', this.at(e.x, e.y, e.z), { volume: 0.55 }); fx.sparks(e.x, e.y, e.z, 18, [0xffe36a, 0xffffff, 0x5a5a66], 6, 4, 0.08); this.stageScore(50, this.view.screen(e.x, e.y + 1, e.z).x, this.view.screen(e.x, e.y + 1, e.z).y); break;
         case 'powerEnd': this.sfx('powerDown', { volume: 0.4 }); break;
         case 'goal': this.goal(e.x, e.y, e.z); break;
         case 'stomp': case 'smash': {
@@ -316,7 +321,7 @@ export class PlayScene extends ArcadeScene {
           this.view.shake(0.3);
           this.hitStop = 0.05;
           const p = this.view.screen(e.x, e.y + 1.2, e.z);
-          this.addScore(FOE[e.kind].points, p.x, p.y);
+          this.stageScore(FOE[e.kind].points, p.x, p.y);
           padRumble(80, 0.4);
           break;
         }
@@ -332,8 +337,8 @@ export class PlayScene extends ArcadeScene {
     const p = e.p, fx = this.view.fx;
     const sx = this.view.screen(p.x, p.y + 0.6, p.z);
     switch (p.kind) {
-      case 'coin': this.sfx('coin', { volume: 0.4 }); fx.glint(p.x, p.y, p.z, 0xffd23a, 6); this.addScore(SCORE.coin); break;
-      case 'gem': this.sfx('gem', { volume: 0.55 }); fx.glint(p.x, p.y, p.z, p.gem === 'green' ? 0x5ae05a : p.gem === 'blue' ? 0x5ac8ff : 0xff5a9a, 14); this.addScore(GEM_POINTS[p.gem!], sx.x, sx.y); break;
+      case 'coin': this.sfx('coin', { volume: 0.4 }); fx.glint(p.x, p.y, p.z, 0xffd23a, 6); this.stageScore(SCORE.coin); break;
+      case 'gem': this.sfx('gem', { volume: 0.55 }); fx.glint(p.x, p.y, p.z, p.gem === 'green' ? 0x5ae05a : p.gem === 'blue' ? 0x5ac8ff : 0xff5a9a, 14); this.stageScore(GEM_POINTS[p.gem!], sx.x, sx.y); break;
       case 'star': this.sfx('star', { volume: 0.6 }); fx.glint(p.x, p.y, p.z, 0xffd23a, 22); this.toast(t('gotStar')); this.view.shake(0.15); break;
       case 'heart': case 'half': this.sfx('heal', { volume: 0.5 }); fx.glint(p.x, p.y, p.z, 0xff5a6a, 12); this.toast(t('gotHeart')); break;
       case 'key': this.sfx('key', { volume: 0.6 }); fx.glint(p.x, p.y, p.z, 0xffd23a, 14); this.toast(t('gotKey')); break;
@@ -367,6 +372,9 @@ export class PlayScene extends ArcadeScene {
     if (more > 0) { this.meta.coins += more; this.runCoins += more; this.banked = s.stats.coins; saveMeta(this.meta); }
   }
 
+  /** The stage's points into the run's score: only what beats the stage's best in this run counts. */
+  private stageScore(n: number, x?: number, y?: number): void { this.addScore(this.runScore.add(n), x, y); }
+
   private goal(x: number, y: number, z: number): void {
     this.phase = 'clear';
     this.phaseT = 0;
@@ -391,7 +399,7 @@ export class PlayScene extends ArcadeScene {
     const noHit = st.hits === 0 && st.falls === 0 ? SCORE.noHit : 0;
     const starPts = st.stars.filter(Boolean).length * SCORE.star;
     const extra = bonus + noHit + starPts + SCORE.clear + SCORE.perWorld * w;
-    this.addScore(extra);
+    this.stageScore(extra);
     this.bank(s);
     const prize = CLEAR_COINS(w) + newStars.filter(Boolean).length * STAR_COINS;
     this.meta.coins += prize;
@@ -405,6 +413,7 @@ export class PlayScene extends ArcadeScene {
     saveMeta(this.meta);
     this.panel = new SummaryScreen(this, this.host, {
       n, stars: st.stars, newStars, coins: st.coins + prize, gems: st.gems, time: st.time, newBest, bonus, noHit, score: s.points + extra,
+      counted: this.runScore.replay ? this.runScore.gained : undefined,
     }, () => {
       this.panel = null;
       if (n === STAGE_COUNT) { this.phase = 'end'; this.endGame({ win: true, title: t('winTrail'), delay: 200 }); return; }

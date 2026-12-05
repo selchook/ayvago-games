@@ -1,6 +1,6 @@
 // Monster Roundup: a run is mech select, the station map and any number of levels
 // (games/monster-roundup/GDD.md). Three endings: the hull runs out (loss), level 20's boss is
-// banked (campaign win) and END RUN on the map (a win too).
+// banked (campaign win) and END RUN on the map (the run's score banked, not a win).
 const deploy = async (t, score) => {
   await t.play((p, s) => p.setScore(s), score);
   await t.key('Enter');                                   // DEPLOY on the mech select
@@ -68,7 +68,7 @@ export default {
     },
   }, {
     id: 'endrun',
-    expect: 'win',
+    expect: 'banked',
     note: 'Run over: the player ends the run with END RUN on the station map.',
     run: async (t) => {
       await t.play((p) => { p.meta.unlocked = 9; p.levelN = 8; });

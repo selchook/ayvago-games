@@ -1,5 +1,6 @@
 // Relic Ruins: a run is the ruin map plus any number of ruins. It ends when the hearts run out in a
-// ruin (loss), with END RUN on the map (win) or by going on from ruin 20's summary (win)
+// ruin (loss), with END RUN on the map (the run's score banked, not a win) or by going on from
+// ruin 20's summary (win)
 // (games/relic-ruins/GDD.md).
 
 /** Starts ruin n through the game's own loader and waits for play. */
@@ -51,7 +52,7 @@ export default {
     },
   }, {
     id: 'endrun',
-    expect: 'win',
+    expect: 'banked',
     note: 'RUN OVER: the player presses END RUN on the ruin map after exploring some ruins.',
     run: async (t) => {
       await t.until((p) => p.phase === 'map' && p.panel, null, 30000);

@@ -1,6 +1,6 @@
 // Trap Trail (games/trap-trail/GDD.md): a run ends when the hero's hearts run out in a stage
-// (die(), PlayScene.ts:361), when stage 20 is cleared and its summary closed (TRAIL CONQUERED!,
-// :410), or with END RUN on the trail map (RUN COMPLETE!, :154). Stages are opened with the game's
+// (die(), PlayScene.ts:366), when stage 20 is cleared and its summary closed (TRAIL CONQUERED!,
+// :419, a win), or with END RUN on the trail map (RUN COMPLETE!, :158, the score banked, not a win). Stages are opened with the game's
 // own loader (startStage through its __tt test hooks); the 3D course renders at a few frames a
 // second headless, so the autopilot's run is stepped through the Play scene's own step-and-handle
 // loop up to the last metres, and the frame loop finishes it.
@@ -83,7 +83,7 @@ export default {
     },
   }, {
     id: 'endrun',
-    expect: 'win',
+    expect: 'banked',
     note: 'Run complete: END RUN tapped on the trail map after a few stages.',
     run: async (t) => {
       await t.until((p) => p.phase === 'map' && p.panel, null, 15000);
