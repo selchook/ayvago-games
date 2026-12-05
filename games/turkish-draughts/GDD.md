@@ -6,12 +6,12 @@ orientation: portrait
 structure: match
 modes: [vs-ai, online-2p]
 win: Solo has none (a ladder of rounds until two are lost); online, leave the opponent without a legal move.
-ends_when: Solo, the second lost round; online, one game won, lost or drawn, or the opponent leaving.
+ends_when: Solo, the second lost round; online, one game won, lost or drawn (50 plies without progress, a threefold repetition or dama against dama), or the opponent leaving.
 won_flag: sometimes
 levels: 6 rival levels (3 on Easy), then the top level repeats
 session: Solo 12–25 min (3–6 min per round, usually 3–5 rounds); online one 4–8 min game
 score: Solo, captures (10 × n²), damas, round wins and streaks over the whole ladder; online, a single-game result score.
-issues: 1
+issues: 0
 ---
 
 # Turkish Draughts — game design document
@@ -38,9 +38,9 @@ other player in one game.
 ## Controls
 
 - **Touch / mouse:** tap a piece, then its target square; a square reached by only one move plays it
-  at once (`PlayScene.ts:80-85`).
+  at once (`PlayScene.ts:97-102`).
 - **Keyboard:** arrows / WASD move the cursor (with a piece selected they cycle its destinations),
-  Space / Enter / Z select and play, X / Backspace drop the selection (`PlayScene.ts:86-112`).
+  Space / Enter / Z select and play, X / Backspace drop the selection (`PlayScene.ts:103-129`).
   Esc / P pause (solo only; online games have no pause).
 - **Gamepad:** house mapping (d-pad, A = Space, B = X).
 
@@ -56,24 +56,37 @@ All in `rules.ts`:
   dama may not reverse 180° between two jumps (`rules.ts:27-70`).
 - Capturing is compulsory and only the sequences taking the most pieces are legal (`rules.ts:73-80`).
 - Promotion is checked at the end of the move only.
-- A side with no legal move loses the round (`PlayScene.ts:236-237`).
-- Draw: 50 consecutive plies with no capture and no man move, or one dama against one dama
-  (`PlayScene.ts:239`, counter at `PlayScene.ts:409`).
-- **AI** (`rules.ts:121-193`): negamax with alpha-beta and iterative deepening, an 800 ms budget,
+- A side with no legal move loses the round (`PlayScene.ts:240-241`).
+- **Draws** (`DrawWatch`, `rules.ts:119-171`; checked before every turn at `PlayScene.ts:242-245`,
+  recorded after every move at `PlayScene.ts:415-417`), solo and online alike:
+  - **No progress:** 50 plies in a row without progress. Progress is what can never be undone: a
+    capture or a man's forward step (a promotion is one) (`isProgress()`, `rules.ts:131`). A man's
+    sideways step and a dama move do not reset the count, so men shuffling sideways cannot keep a
+    game going forever.
+  - **Threefold repetition:** the same position with the same side to move for the third time since
+    the last progress.
+  - **Dama against dama:** each side has one dama and nothing else.
+  - The banner shows DRAW / BERABERE with the rule under it (`PlayScene.ts:482-489`).
+  `node games/turkish-draughts/draw-check.mjs` checks that a sideways shuffle reaches the repetition
+  draw, that non-repeating sideways steps reach the 50-ply draw, and that AI-vs-AI games all end.
+- **AI** (`rules.ts:175-256`): negamax with alpha-beta and iterative deepening, an 800 ms budget,
   capture extensions of up to 4 plies, evaluation of material (man 100 + 7 per row advanced, +12 near
-  promotion, +3 in the centre columns; dama 330). Ties are broken at random.
+  promotion, +3 in the centre columns; dama 330). Ties are broken at random. The search knows no
+  draw rules; standing better (evaluation above 0), the rival leaves out moves that would draw at once
+  by repetition or by the no-progress count while it has others (`rules.ts:230-233`,
+  `PlayScene.ts:278-280`).
 - **Solo setup:** you play white and open odd rounds; the CPU plays white and opens even rounds, the
-  board turned so your pieces stay at the bottom (`PlayScene.ts:219-224`).
+  board turned so your pieces stay at the bottom (`PlayScene.ts:223-228`).
 
 ## How a round ends
 
 The game uses "round" for one draughts game; the platform round (one `endGame`) differs by mode.
 
-- **Solo, loss:** the second lost game (2 lives, `PlayScene.ts:50`, `492`) ends the run with the default
-  "GAME OVER" title and no `win` flag (`games/turkish-draughts/PlayScene.ts:495`). Won and drawn games
+- **Solo, loss:** the second lost game (2 lives, `PlayScene.ts:52`, `507`) ends the run with the default
+  "GAME OVER" title and no `win` flag (`games/turkish-draughts/PlayScene.ts:510`). Won and drawn games
   never end the run; a win only advances the ladder. So solo has no win: `win: true` is never sent.
 - **Online:** each game ends the round at once: win (`win: true`, "YOU WIN!"), loss ("YOU LOSE") or
-  draw ("DRAW", `draw: true`) (`games/turkish-draughts/PlayScene.ts:485`). The online result screen
+  draw ("DRAW", `draw: true`, by any of the three draw rules) (`games/turkish-draughts/PlayScene.ts:500`). The online result screen
   offers a rematch.
 - **Online, opponent leaves:** the core ends the round with `win: true` and "Your opponent left"
   (`src/core/ArcadeScene.ts:77`).
@@ -82,7 +95,7 @@ The game uses "round" for one draughts game; the platform round (one `endGame`) 
 
 ## Progression and difficulty
 
-Each solo win moves the rival up one level (`PlayScene.ts:491`):
+Each solo win moves the rival up one level (`PlayScene.ts:506`):
 
 | level | name (EN / TR) | depth | random-move chance |
 |---|---|---|---|
@@ -95,15 +108,15 @@ Each solo win moves the rival up one level (`PlayScene.ts:491`):
 
 After level 6 the top level repeats. Losses and draws do not lower the level. Easy
 (`difficulty: true`) uses a three-step ladder: depth 1 with 60% and 45% random moves, then depth 2 with
-35% (`rules.ts:165`). Nothing carries over between runs.
+35% (`rules.ts:219`). Nothing carries over between runs.
 
 ## Scoring and records
 
 - **Solo** (accumulated over the run): your captures `10 × n²` for n pieces in one move; a new dama
   +50; a won game `200 × level + 15 × men left + 30 × damas left + 50 × streak`; a drawn game +60
-  (`PlayScene.ts:443`, `452`, `488-493`).
+  (`PlayScene.ts:451`, `460`, `503-508`).
 - **Online:** the score is replaced: a win scores `200 + 15 × pieces left`, a loss or draw
-  `10 × pieces captured` (`PlayScene.ts:484`).
+  `10 × pieces captured` (`PlayScene.ts:499`).
 - The score is sent in GHA_END; Easy runs are not ranked. Higher is better.
 
 ## Modes
@@ -130,6 +143,4 @@ paths, bursts, flashes and shake, round banners. Junkala SFX. Core music. No pla
 
 ## Open questions and issues
 
-1. The draw counter resets on every man move, sideways steps included
-   (`games/turkish-draughts/PlayScene.ts:409`), and there is no repetition rule. A position where
-   both sides only shuffle men sideways can go on forever; online, neither side can claim a draw.
+None found.

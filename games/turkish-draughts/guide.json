@@ -78,8 +78,8 @@
         "tr": "Oyun ne zaman berabere biter?"
       },
       "a": {
-        "en": "When 50 moves in a row are made by damas without any capture or man move, or when each side is down to a single dama.",
-        "tr": "Art arda 50 hamle boyunca yalnızca dama oynanıp hiç taş alınmazsa ya da iki tarafın da elinde tek bir dama kalırsa."
+        "en": "In three cases, solo and online alike: after 50 moves in a row (25 by each side) with no capture and no man stepping forward (sideways steps and dama moves do not count as progress); when the same position comes up a third time with the same side to move; or when each side is down to a single dama.",
+        "tr": "Tek kişilik ve çevrimiçi oyunda üç durumda: art arda 50 hamle (her taraf 25) boyunca hiç taş alınmaz ve hiçbir taş ileri gitmezse (yana adımlar ve dama hamleleri ilerleme sayılmaz); aynı taraf oynayacakken tahtada aynı konum üçüncü kez oluşursa; ya da iki tarafın da elinde tek bir dama kalırsa."
       }
     },
     {

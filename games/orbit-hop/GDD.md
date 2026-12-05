@@ -6,12 +6,12 @@ orientation: portrait
 structure: endless
 modes: [solo]
 win: none
-ends_when: The ship drifts off screen, hits a planet, burns up on a shrinking orbit or is hit by a comet (one life).
+ends_when: The ship drifts off screen, burns up on a shrinking orbit or is hit by a comet (one life).
 won_flag: never
 levels: endless (generated planets, a level every 6 planets)
 session: 1–3 min (15–40 planets at roughly 3–5 s per hop)
 score: 10 per new planet × planets covered by the hop, +5 for a perfect catch, +5 per star.
-issues: 2
+issues: 0
 ---
 
 # Orbit Hop — game design document
@@ -30,7 +30,7 @@ best score.
 
 1. Circle the current planet and watch the nose line up with the next ring.
 2. Tap: the ship flies straight along the tangent.
-3. It is caught by the first orbit band it crosses (or crashes, or drifts away).
+3. It is caught by the first orbit band it crosses (or drifts away).
 4. The camera eases up; new planets are generated ahead. Repeat.
 
 ## Controls
@@ -43,42 +43,46 @@ best score.
 
 - **Orbiting:** the ship travels at `250 + min(150, 14 × level)` px/s along the orbit; it keeps the
   rotation direction it had when caught (clockwise or anticlockwise).
-- **Launch** (`launch()`, `PlayScene.ts:240`): straight along the tangent at `640 + min(160, 14 ×
+- **Launch** (`launch()`, `PlayScene.ts:241`): straight along the tangent at `640 + min(160, 14 ×
   level)` px/s. Only possible while in orbit.
 - **Capture:** entering a planet's orbit radius + 26 px (`CAPTURE`) catches the ship at that radius,
   which then eases to the orbit; the planet just left is ignored for the first 0.35 s. Hitting within
-  12 px of the dotted ring is a PERFECT catch. Flights are sub-stepped in 10 px steps so a slow frame
-  cannot skip a band.
-- **Planets** (`addPlanet()`, `PlayScene.ts:138`): the first sits at the bottom with orbit 120. Later
+  12 px of the dotted ring is a PERFECT catch (`PlayScene.ts:376`). Flights are sub-stepped in 10 px
+  steps so a slow frame cannot skip a band. A planet always catches the ship in its band, well before
+  its surface, so flying at a planet is safe; there is no crash.
+- **Planets** (`addPlanet()`, `PlayScene.ts:139`): the first sits at the bottom with orbit 120. Later
   planets have orbit `max(62, 88–125 − 5 × lvl)` (lvl = 1 + planet index / 6), radius 24–50, and sit
   310–390 px (+ up to 110 px with level) above the previous one at a random x. The game keeps 5 planets
   generated ahead.
 - **Shrinking (red) orbits:** from planet index 7, chance `min(0.4, 0.15 + 0.008 × idx)`. Once the
   ship is on one, the orbit closes in `max(1.6, 3.2 − 0.2 × level)` laps; the ship blinks red in the
-  last 30 px; touching the planet radius + 6 px burns it up (`PlayScene.ts:362`). Re-catching a red
+  last 30 px; touching the planet radius + 6 px burns it up (`PlayScene.ts:363`). Re-catching a red
   orbit resets it.
 - **Moving planets:** from index 12, chance `min(0.45, 0.2 + 0.008 × idx)` (if not red); they slide
   sideways with an amplitude of 30–90 px.
 - **Stars:** 75 % of gaps get 1–3 stars between the two planets; touching one gives +5.
 - **Comets:** from level 2, every `max(1.6, 5.5 − 0.45 × level) × 0.8–1.3` s a meteor crosses from a
-  screen edge at `260–340 + 18 × level` px/s after a 1.1 s flashing warning sign. They are not spawned
-  within the current planet's orbit + 70 px of height.
+  screen edge at `260–340 + 18 × level` px/s after a 1.1 s flashing warning sign, drifting up or down
+  at up to 60 px/s. A comet's whole path keeps clear of the orbit the ship is on when it appears: its
+  start height stays outside the planet's orbit + 70 px, and its drift is limited so that over the
+  full 1000 px crossing it never comes closer (`cometPath()`, `games/orbit-hop/comet.ts:19`, called
+  from `spawnComet()` at `PlayScene.ts:443`; with no clear height in 11 tries no comet comes that
+  time). A comet already on its way can still cross the orbit of a planet the ship hops onto
+  afterwards; its warning sign shows its line before the hop.
 - **Idling:** on a normal or moving planet there is no timer; the ship may circle indefinitely.
 
 ## How a round ends
 
-All four ends are losses; the result screen shows the cause as its title (no `win`):
+All three ends are losses; the result screen shows the cause as its title (no `win`):
 
 - **ORBIT COLLAPSED! / YÖRÜNGE ÇÖKTÜ!** — a red orbit shrinks onto its planet: `die(t('burned'))`
-  at `PlayScene.ts:362`.
-- **CRASHED! / ÇARPTIN!** — the flying ship touches a planet's surface: `die(t('crashed'))` at
-  `PlayScene.ts:374`.
+  at `PlayScene.ts:363`.
 - **COMET HIT! / KUYRUKLU YILDIZ!** — a comet touches the ship: `die(t('comet'))` at
   `PlayScene.ts:428`.
-- `die()` calls `endGame({ title: reason, delay: 1200 })` at `games/orbit-hop/PlayScene.ts:474`.
+- `die()` calls `endGame({ title: reason, delay: 1200 })` at `games/orbit-hop/PlayScene.ts:473`.
 - **LOST IN SPACE! / UZAYDA KAYBOLDUN!** — the ship leaves the screen sideways, below or far above
   the view: `lost()` at `PlayScene.ts:384`, which calls `endGame({ title: t('lost'), delay: 1200 })` at
-  `games/orbit-hop/PlayScene.ts:485`.
+  `games/orbit-hop/PlayScene.ts:484`.
 - **Win:** none; the climb is endless and `win: true` is never passed.
 - **Other:** Retry / Menu in the pause overlay abandon the run without GHA_END.
 - **Ads:** no `ads` block in `main.ts`: no continue, no 2× reward.
@@ -122,16 +126,4 @@ climb in pitch. Sounds from `oga/junkala-sfx`. Fixed portrait; no platform chara
 
 ## Open questions and issues
 
-1. **Comets can still cross the orbit the ship is circling.** `spawnComet()` only keeps the comet's
-   start height 70 px outside the current orbit (`PlayScene.ts:443-444`), but it then drifts
-   vertically at up to ±60 px/s (`PlayScene.ts:447`) for the 2–3 s it takes to cross the 880 px wide
-   field, i.e. up to about 170 px, and the check ignores where the ship gets caught next. The code
-   comment and the guide say comets "never threaten the orbit the ship is on", where the ship cannot
-   dodge; in rare cases it can be hit there.
-2. **The CRASHED! ending cannot happen.** In flight every planet captures the ship at
-   `orbit + CAPTURE` (`games/orbit-hop/PlayScene.ts:376`) before it can come within `r + 6` of the
-   surface (`PlayScene.ts:374`), because the ship moves at most 10 px per check. The one exception,
-   the planet just left during its first 0.35 s, is left along the orbit's tangent, away from the
-   surface. The finale check (`scripts/finale/orbit-hop.mjs`, case `crashed`) flew straight at a
-   planet's centre and was caught into orbit every time. Either drop the ending (and its strings) or
-   let a fast or steep approach crash.
+None found.

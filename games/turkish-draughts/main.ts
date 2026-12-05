@@ -39,6 +39,7 @@ launch({
     tr: {
       yourTurn: 'SIRA SENDE', mustTake: 'TAŞ ALMAK ZORUNLU!', aiTurn: 'RAKİP DÜŞÜNÜYOR', cpu: 'RAKİP', dama: 'DAMA!',
       roundWin: 'KAZANDIN!', roundLose: 'KAYBETTİN', roundDraw: 'BERABERE',
+      why_fifty: '50 HAMLEDİR İLERLEME YOK', why_repeat: 'AYNI KONUM 3. KEZ', why_damas: 'DAMAYA KARŞI DAMA',
       rival: 'Rakip: {name}', lv: 'Seviye {n}', streak: 'Seri: {n}',
       keysHint: 'Oklar: taş / hamle seç · Boşluk: seç / oyna · X: bırak', touchHint: 'Taşa dokun, sonra gideceği kareye dokun',
       d0: 'Acemi', d1: 'Heveskâr', d2: 'Mahalle Ustası', d3: 'Zorlu', d4: 'Uzman', d5: 'Dama Ustası',
@@ -46,6 +47,7 @@ launch({
     en: {
       yourTurn: 'YOUR TURN', mustTake: 'CAPTURE IS A MUST!', aiTurn: 'AI THINKING', cpu: 'CPU', dama: 'DAMA!',
       roundWin: 'YOU WIN!', roundLose: 'YOU LOSE', roundDraw: 'DRAW',
+      why_fifty: 'NO PROGRESS IN 50 MOVES', why_repeat: 'SAME POSITION 3 TIMES', why_damas: 'DAMA AGAINST DAMA',
       rival: 'Rival: {name}', lv: 'Level {n}', streak: 'Streak: {n}',
       keysHint: 'Arrows: pick piece / move · Space: select / play · X: drop', touchHint: 'Tap a piece, then tap where it goes',
       d0: 'Rookie', d1: 'Amateur', d2: 'Local Hero', d3: 'Tough', d4: 'Expert', d5: 'Dama Master',

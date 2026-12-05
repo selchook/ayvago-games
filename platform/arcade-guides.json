@@ -3389,8 +3389,8 @@
             "tr": "Telefonda oynanır mı?"
           },
           "a": {
-            "en": "Yes, held sideways. Every event uses at most two big thumb buttons, plus dragging to aim in archery.",
-            "tr": "Evet, telefonu yan tutarak. Her yarışta en fazla iki büyük başparmak düğmesi kullanılır, okçulukta bir de nişan için sürükleme."
+            "en": "Yes, held upright: on a phone every event is laid out in portrait. Every event uses at most two big thumb buttons, plus dragging to aim in archery.",
+            "tr": "Evet, telefonu dik tutarak: telefonda her yarış dikey düzende oynanır. Her yarışta en fazla iki büyük başparmak düğmesi kullanılır, okçulukta bir de nişan için sürükleme."
           }
         }
       ]
@@ -6389,8 +6389,8 @@
     },
     "orbit-hop": {
       "about": {
-        "en": "Orbit Hop is a one-button space game about timing. Your little ship circles a planet on its orbit. Launch it and it shoots off in a straight line, in the direction it was travelling at that instant. If the line crosses another planet's orbit, the ship is caught there and starts circling again, and the camera climbs to show the planets above.\n\nThere is one ship and no second try. Miss every orbit and the ship drifts off the screen, lost in space; fly into a planet's surface and it crashes. The PLANETS counter shows how many new worlds you have reached.\n\nEvery six new planets the level rises. The ship orbits and launches faster, orbits get smaller and the planets sit further apart. From the eighth planet some orbits are drawn in red: once you are on one it shrinks toward the planet and burns the ship up if you stay too long. A few planets later, some start sliding from side to side, and from level 2 comets streak across the screen after a warning sign flashes at its edge.",
-        "tr": "Yörünge Atlayışı, zamanlamaya dayanan tek tuşlu bir uzay oyunu. Küçük gemin bir gezegenin yörüngesinde döner. Fırlattığında, o anda gittiği yönde dümdüz uçar. Bu çizgi başka bir gezegenin yörüngesini keserse gemi oraya yakalanır ve yeniden dönmeye başlar; kamera da yukarıdaki gezegenleri göstermek için tırmanır.\n\nTek bir gemin var, ikinci şans yok. Hiçbir yörüngeye yakalanamazsan gemi ekrandan çıkar ve uzayda kaybolursun; bir gezegenin yüzeyine çarparsan kaza yaparsın. GEZEGEN sayacı kaç yeni dünyaya ulaştığını gösterir.\n\nHer altı yeni gezegende seviye yükselir. Gemi daha hızlı döner ve fırlar, yörüngeler küçülür, gezegenler birbirinden uzaklaşır. Sekizinci gezegenden itibaren bazı yörüngeler kırmızı çizilir: üstüne geçtiğinde gezegene doğru daralır ve fazla kalırsan gemiyi yakar. Birkaç gezegen sonra bazıları sağa sola kaymaya başlar; 2. seviyeden itibaren de ekranın kenarında bir uyarı işareti yanıp söndükten sonra kuyruklu yıldızlar ekranı boydan boya geçer."
+        "en": "Orbit Hop is a one-button space game about timing. Your little ship circles a planet on its orbit. Launch it and it shoots off in a straight line, in the direction it was travelling at that instant. If the line crosses another planet's orbit, the ship is caught there and starts circling again, and the camera climbs to show the planets above.\n\nThere is one ship and no second try. Miss every orbit and the ship drifts off the screen, lost in space. Flying at a planet is safe: its orbit always catches the ship first. The PLANETS counter shows how many new worlds you have reached.\n\nEvery six new planets the level rises. The ship orbits and launches faster, orbits get smaller and the planets sit further apart. From the eighth planet some orbits are drawn in red: once you are on one it shrinks toward the planet and burns the ship up if you stay too long. A few planets later, some start sliding from side to side, and from level 2 comets streak across the screen after a warning sign flashes at its edge.",
+        "tr": "Yörünge Atlayışı, zamanlamaya dayanan tek tuşlu bir uzay oyunu. Küçük gemin bir gezegenin yörüngesinde döner. Fırlattığında, o anda gittiği yönde dümdüz uçar. Bu çizgi başka bir gezegenin yörüngesini keserse gemi oraya yakalanır ve yeniden dönmeye başlar; kamera da yukarıdaki gezegenleri göstermek için tırmanır.\n\nTek bir gemin var, ikinci şans yok. Hiçbir yörüngeye yakalanamazsan gemi ekrandan çıkar ve uzayda kaybolursun. Bir gezegene doğru uçmak tehlikeli değildir: gemi yüzeye varmadan yörünge onu yakalar. GEZEGEN sayacı kaç yeni dünyaya ulaştığını gösterir.\n\nHer altı yeni gezegende seviye yükselir. Gemi daha hızlı döner ve fırlar, yörüngeler küçülür, gezegenler birbirinden uzaklaşır. Sekizinci gezegenden itibaren bazı yörüngeler kırmızı çizilir: üstüne geçtiğinde gezegene doğru daralır ve fazla kalırsan gemiyi yakar. Birkaç gezegen sonra bazıları sağa sola kaymaya başlar; 2. seviyeden itibaren de ekranın kenarında bir uyarı işareti yanıp söndükten sonra kuyruklu yıldızlar ekranı boydan boya geçer."
       },
       "howToPlay": [
         {
@@ -6434,8 +6434,8 @@
           "tr": "Kırmızı yörünge başta yaklaşık üç turda, ilerleyen seviyelerde iki turdan kısa sürede kapanır; sona doğru gemi kırmızı yanıp söner. Kusursuz çizgiyi bekleme, ilk iyi fırsatta çık."
         },
         {
-          "en": "Comets never cross at the height of the planet you are circling, so the danger is in flight. When a warning sign flashes, wait a lap before launching across its line.",
-          "tr": "Kuyruklu yıldızlar etrafında döndüğün gezegenin hizasından hiç geçmez; tehlike uçuştayken başlar. Uyarı işareti yanıp sönünce onun hizasından geçecek bir atış için bir tur bekle."
+          "en": "Comets never cross at the height of the planet you are circling, not even as they drift, so the danger is in flight. When a warning sign flashes, wait a lap before launching across its line.",
+          "tr": "Kuyruklu yıldızlar, kayarken bile, etrafında döndüğün gezegenin hizasından hiç geçmez; tehlike uçuştayken başlar. Uyarı işareti yanıp sönünce onun hizasından geçecek bir atış için bir tur bekle."
         }
       ],
       "features": [
@@ -6473,8 +6473,8 @@
             "tr": "Oyun nasıl biter?"
           },
           "a": {
-            "en": "In one of four ways: LOST IN SPACE! when the ship leaves the screen, CRASHED! when it hits a planet, ORBIT COLLAPSED! when a red orbit shrinks onto its planet, and COMET HIT!. There are no extra lives.",
-            "tr": "Dört yoldan biriyle: gemi ekrandan çıkarsa UZAYDA KAYBOLDUN!, bir gezegene çarparsa ÇARPTIN!, kırmızı yörünge gezegenin üstüne kapanırsa YÖRÜNGE ÇÖKTÜ!, kuyruklu yıldız çarparsa KUYRUKLU YILDIZ!. Ek can yoktur."
+            "en": "In one of three ways: LOST IN SPACE! when the ship leaves the screen, ORBIT COLLAPSED! when a red orbit shrinks onto its planet, and COMET HIT!. There are no extra lives.",
+            "tr": "Üç yoldan biriyle: gemi ekrandan çıkarsa UZAYDA KAYBOLDUN!, kırmızı yörünge gezegenin üstüne kapanırsa YÖRÜNGE ÇÖKTÜ!, kuyruklu yıldız çarparsa KUYRUKLU YILDIZ!. Ek can yoktur."
           }
         },
         {
@@ -10075,8 +10075,8 @@
             "tr": "Telefonda oynanır mı?"
           },
           "a": {
-            "en": "Yes. Hold the phone sideways, because the bar is laid out in landscape. Everything works with taps.",
-            "tr": "Evet. Bar yatay olduğu için telefonu yan tut; her şey dokunarak oynanır."
+            "en": "Yes. On a phone the bar is laid out upright, with the plates on two rows and the menu along the bottom, so hold the phone the usual way. Everything works with taps.",
+            "tr": "Evet. Telefonda bar dik yerleşir: tabaklar iki sıra hâlinde, menü de altta durur, yani telefonu normal tutman yeterli. Her şey dokunarak oynanır."
           }
         }
       ]
@@ -10931,8 +10931,8 @@
             "tr": "Oyun ne zaman berabere biter?"
           },
           "a": {
-            "en": "When 50 moves in a row are made by damas without any capture or man move, or when each side is down to a single dama.",
-            "tr": "Art arda 50 hamle boyunca yalnızca dama oynanıp hiç taş alınmazsa ya da iki tarafın da elinde tek bir dama kalırsa."
+            "en": "In three cases, solo and online alike: after 50 moves in a row (25 by each side) with no capture and no man stepping forward (sideways steps and dama moves do not count as progress); when the same position comes up a third time with the same side to move; or when each side is down to a single dama.",
+            "tr": "Tek kişilik ve çevrimiçi oyunda üç durumda: art arda 50 hamle (her taraf 25) boyunca hiç taş alınmaz ve hiçbir taş ileri gitmezse (yana adımlar ve dama hamleleri ilerleme sayılmaz); aynı taraf oynayacakken tahtada aynı konum üçüncü kez oluşursa; ya da iki tarafın da elinde tek bir dama kalırsa."
           }
         },
         {
