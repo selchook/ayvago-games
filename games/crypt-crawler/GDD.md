@@ -11,7 +11,7 @@ won_flag: never
 levels: generated (endless floors of 5–9 rooms, a guardian every third floor)
 session: 6–12 min (bot balance: median floor 3–5 on Normal; about 2 min per floor)
 score: 200 per floor cleared (stairs taken) plus every gold coin and gem picked up.
-issues: 1
+issues: 0
 ---
 
 # Crypt Crawler — game design document
@@ -36,7 +36,7 @@ the five camp upgrades, and push the best score.
    shrine (1 of 3 blessings).
 4. Clear the exit room (or the guardian) and step on the stairs: FLOOR n CLEARED card with stats, GO
    DEEPER.
-5. Repeat until the hearts run out; the run's gold goes to the bank.
+5. Repeat until the hearts run out; the run's gold goes to the bank (also when the run is left early).
 
 ## Controls
 
@@ -81,16 +81,18 @@ All rules are a pure simulation in `sim.ts`; the Play scene draws it and handles
 
 - **Loss:** the last heart is lost (`hurtHero()`, `sim.ts:1727-1731` sets `over`, event `die`) →
   `onDeath()` banks the run's gold and calls `endGame({ delay: 1700, title: t('deathTitle') })` at
-  `games/crypt-crawler/PlayScene.ts:1074`. No `win`; the result screen shows **You fell!** /
+  `games/crypt-crawler/PlayScene.ts:1084`. No `win`; the result screen shows **You fell!** /
   **Düştün!**.
 - **Continue:** `ads: { continue }` is enabled (`main.ts`): on a lost run, once per run and while the
-  platform allows ads, the result screen offers a rewarded continue; `revive()` (`PlayScene.ts:1077`,
+  platform allows ads, the result screen offers a rewarded continue; `revive()` (`PlayScene.ts:1099`,
   `sim.ts:1736`) gives back half the max hearts (at least 1), 2.5 s of invulnerability, clears
   projectiles and pushes nearby enemies away. No 2× reward.
 - **Win:** none. The crypt is endless; guardians cycle and the run only ends in death. `win: true` is
   never passed.
-- **Other:** Retry / Menu from the pause overlay abandon the run without GHA_END (and see the issue
-  below).
+- **Other:** Retry / Menu from the pause overlay abandon the run without GHA_END. The run's gold
+  still reaches the bank: `bankRun()` (`PlayScene.ts:1088`) runs on death, when the Play scene shuts
+  down and when the page is hidden or closed, banking only what is not banked yet and counting the
+  run once.
 
 ## Progression and difficulty
 
@@ -137,7 +139,4 @@ kills, contextual one-time hints. An autopilot run plays behind the menu. Sounds
 
 ## Open questions and issues
 
-1. **A quit run's gold is lost.** The run's gold goes to the bank only in `onDeath()`
-   (`PlayScene.ts:1066-1072`). Leaving a run with Retry or Menu from the pause overlay (or closing the
-   tab) never banks it, although the game tells the player "Your gold goes to the bank". The `runs`
-   counter also only rises when the run picked up gold.
+None found.

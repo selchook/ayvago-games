@@ -57,6 +57,9 @@ export class PlayScene extends ArcadeScene {
   private controls!: Controls;
   private meta!: MetaSave;
   private banked = 0;
+  /** The run has reached the dungeon and has been added to the meta `runs` count. */
+  private entered = false;
+  private counted = false;
   private torches: THREE.PointLight[] = [];
   private camTarget = new THREE.Vector3();
   private camShake = 0;
@@ -134,6 +137,19 @@ export class PlayScene extends ArcadeScene {
     this.seen = new Set(storage.get<string[]>(HINTS_KEY, []));
     this.meta = loadMeta();
     this.banked = 0;
+    this.entered = false;
+    this.counted = false;
+    // the run's gold reaches the bank however the run ends: death, Retry or Menu from the pause
+    // overlay, or the page being hidden or closed (a later death banks only what came after)
+    const onHidden = () => { if (document.visibilityState === 'hidden') this.bankRun(); };
+    const onPageHide = () => this.bankRun();
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', onPageHide);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', onPageHide);
+      this.bankRun();
+    });
 
     // the run's seed comes from Math.random (the memory check seeds it: restarts build the same world)
     this.sim = new Sim(this.tune, Math.floor(Math.random() * 1e9), this.meta.levels);
@@ -266,6 +282,7 @@ export class PlayScene extends ArcadeScene {
   /** Starts the current floor: banner, hints, music. */
   private beginFloor(): void {
     this.phase = 'play';
+    this.entered = true;
     this.sim.frozen = false;
     this.floorStart = this.sim.time;
     this.killsAtFloor = this.sim.hero.kills;
@@ -1063,15 +1080,19 @@ export class PlayScene extends ArcadeScene {
     this.kick(0.8);
     this.slowmo = 0.3;
     this.hud.setLives(0, this.sim.hero.maxHp);
-    // the gold of this run goes to the bank (only the part not banked before a continue)
-    const add = this.sim.goldRun - this.banked;
-    if (add > 0) {
-      this.meta.bank += add;
-      this.meta.runs++;
-      this.banked = this.sim.goldRun;
-      saveMeta(this.meta);
-    }
+    this.bankRun();
     this.endGame({ delay: 1700, title: t('deathTitle') });
+  }
+
+  /** Puts the run's gold that is not in the bank yet into it, and counts the run once. */
+  private bankRun(): void {
+    if (!this.entered || !this.sim) return;
+    const add = this.sim.goldRun - this.banked;
+    if (add <= 0 && this.counted) return;
+    if (add > 0) this.meta.bank += add;
+    if (!this.counted) { this.meta.runs++; this.counted = true; }
+    this.banked = this.sim.goldRun;
+    saveMeta(this.meta);
   }
 
   /** Rewarded continue: half the hearts back, enemies pushed away, a moment of safety. */

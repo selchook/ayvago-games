@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip, TouchFace } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip, TouchFace, getBest } from '@core';
 import {
   World, Hit, Seg, Pt, BALL_R, W, TH, LANE_X, PLUNGER_Y, DRAIN_Y, LANES, LANE_Y, PIVOT_Y,
   SLING_L, SLING_R, ORBIT_L, ORBIT_R, ORBIT_BOT, step,
@@ -28,11 +28,26 @@ const short = (n: number): string => (n >= 1000 ? `${Math.floor(n / 100) / 10}K`
 const hexColor = (s: string): number => Phaser.Display.Color.HexStringToColor(s).color;
 const fmt = (n: number): string => n.toLocaleString(getLang() === 'tr' ? 'tr-TR' : 'en-US');
 
-function loadUnlocked(): number {
+/** Tables opened on this browser by clearing them in a game. */
+function storedUnlocked(): number {
   try { return Phaser.Math.Clamp(Number(localStorage.getItem(STORE_KEY)) || 1, 1, TABLES.length); } catch { return 1; }
 }
+/** Tables the best score opens: table k + 1 once the best reaches the first k tables' targets
+ *  together (every point counts towards the table it is scored on). The best follows the player
+ *  from ayvago.com (GHA_START `best`), so the tables are open on every device they play on. */
+function bestUnlocked(best: number): number {
+  let n = 1, sum = 0;
+  for (let k = 0; k < TABLES.length - 1; k++) {
+    sum += targetOf(TABLES[k], 1);
+    if (best >= sum) n = k + 2; else break;
+  }
+  return n;
+}
+function loadUnlocked(): number {
+  return Math.max(storedUnlocked(), bestUnlocked(getBest('pinball')));
+}
 function saveUnlocked(n: number): void {
-  try { if (n > loadUnlocked()) localStorage.setItem(STORE_KEY, String(n)); } catch { /* storage may be blocked */ }
+  try { if (n > storedUnlocked()) localStorage.setItem(STORE_KEY, String(n)); } catch { /* storage may be blocked */ }
 }
 
 interface BumperView { body: Phaser.GameObjects.Image; cap: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image; r: number }

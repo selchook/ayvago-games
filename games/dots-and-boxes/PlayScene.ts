@@ -322,26 +322,27 @@ export class PlayScene extends ArcadeScene {
     this.hoverBar.setVisible(false);
     const me = this.count(1), them = this.count(2);
     const cx = this.scale.width / 2;
+    // 25 boxes: one side always has more, so a round never ends level
     const win = me > them;
     if (win) {
       this.showBanner(t('roundWin'), '#5dff7a'); flash(this, 0x5dff7a, 150);
       this.time.delayedCall(300, () => this.sfx('win'));
       for (let k = 0; k < 6; k++) this.time.delayedCall(k * 120, () => burst(this, rng.int(BX, BX + B * CELL), rng.int(BY, BY + B * CELL), [ME, 0xffd23f, 0xffffff], 20, 300));
-    } else if (them > me) {
+    } else {
       this.showBanner(t('roundLose'), '#ec3013'); flash(this, 0xec3013, 200); shake(this, 0.02, 350);
       this.time.delayedCall(300, () => this.sfx('lose'));
-    } else { this.showBanner(t('roundDraw'), '#3ee6ff'); this.sfx('draw'); }
+    }
 
     if (this.online) {
       this.setScore(me * 10);
-      this.endGame({ win, title: win ? t('youWin') : them > me ? t('youLose') : t('draw'), draw: me === them, delay: 2000 });
+      this.endGame({ win, title: win ? t('youWin') : t('youLose'), delay: 2000 });
       return;
     }
     if (win) {
       this.streak++;
       this.addScore(100 * (this.level + 1) + (me - them) * 10 + this.streak * 25, cx, BY - 30);
       this.level = Math.min(this.level + 1, this.levels.length - 1);
-    } else if (them > me) { this.lives--; this.streak = 0; }
+    } else { this.lives--; this.streak = 0; }
     this.updateHud();
     if (this.lives <= 0) { this.endGame({ delay: 2000 }); return; }
     this.time.delayedCall(2200, () => this.clearBoard());

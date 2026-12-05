@@ -1147,8 +1147,8 @@
             "tr": "Puanlar nasıl kazanılır?"
           },
           "a": {
-            "en": "+40 per passenger, +150 for a PERFECT or +60 for a GOOD docking, 5 per second left at a trip's end, +100 per gold star, +300 per mission and +1000 for the whole shift.",
-            "tr": "Her yolcu +40, MÜKEMMEL yanaşma +150, İYİ yanaşma +60, seferin sonunda kalan her saniye 5, her altın yıldız +100, her görev +300, vardiyanın tamamı +1000 puan."
+            "en": "+40 per passenger, +150 for a PERFECT or +60 for a GOOD docking, 5 per second left at a trip's end (8 with the time bonus card), +100 per gold star, +300 per mission and +1000 for the whole shift.",
+            "tr": "Her yolcu +40, MÜKEMMEL yanaşma +150, İYİ yanaşma +60, seferin sonunda kalan her saniye 5 (süre bonusu kartıyla 8), her altın yıldız +100, her görev +300, vardiyanın tamamı +1000 puan."
           }
         },
         {
@@ -2454,8 +2454,8 @@
           "tr": "Küpleri ve fıçıları kır, sandıkları aç, güç seçmek için sunaktaki parlayan halkaya bas; çıkış odası temizlenince merdivenden aşağı in."
         },
         {
-          "en": "When your hearts run out, your gold goes to the bank. Spend it at the camp before the next run.",
-          "tr": "Canların bitince altının kasaya geçer. Bir sonraki seferden önce onu kampta harca."
+          "en": "When your hearts run out, or you leave a run early, your gold goes to the bank. Spend it at the camp before the next run.",
+          "tr": "Canların bitince ya da seferi erken bırakınca altının kasaya geçer. Bir sonraki seferden önce onu kampta harca."
         }
       ],
       "controls": {
@@ -2751,8 +2751,8 @@
     },
     "dots-and-boxes": {
       "about": {
-        "en": "Dots and Boxes is the pencil-and-paper classic, played on a grid of 6×6 dots: 60 lines to draw and 25 boxes to win. Two players take turns joining two neighbouring dots. Whoever draws the fourth side of a box claims it and must move again, so one turn can sweep up a whole chain of boxes. When all 25 are taken, the player with more boxes wins the round.\n\nOn your own you climb a ladder of computer rivals, one step for every round you win: Rookie, Easy, Sly, Chainer and Master. Rookie sometimes leaves boxes on the table, Easy takes everything but can hand you a third side, and Sly never gives a box away while a safe line is left. Chainer and Master know the chain game: they give up the last two boxes of a chain to keep control, and they work out the final moves exactly. You have three lives; a lost round costs one, a draw costs nothing.\n\nYou can also play a friend online through an ayvago.com room.",
-        "tr": "Kutu Kapmaca, kâğıt kalemle oynanan klasik oyunun 6×6 noktalı hâli: çizilecek 60 çizgi, kapılacak 25 kutu. İki oyuncu sırayla yan yana iki noktayı birleştirir. Bir kutunun dördüncü kenarını çizen kutuyu alır ve bir daha oynar; böylece tek bir turda koca bir kutu zincirini toplamak mümkündür. 25 kutunun hepsi alınınca daha çok kutusu olan eli kazanır.\n\nTek başına oynarken her kazandığın elde bir basamak çıkarak bilgisayar rakiplerini aşarsın: Acemi, Kolay, Kurnaz, Zincirci ve Usta. Acemi bazen açıktaki kutuları almaz, Kolay hepsini alır ama sana üçüncü kenarı verebilir, Kurnaz ise güvenli çizgi kaldıkça hiç kutu vermez. Zincirci ve Usta zincir oyununu bilir: kontrolü elde tutmak için zincirin son iki kutusundan vazgeçer, son hamleleri de eksiksiz hesaplar. Üç canın var; kaybedilen el bir can götürür, beraberlik bir şey götürmez.\n\nayvago.com'da bir oda açıp bir arkadaşınla çevrimiçi de oynayabilirsin."
+        "en": "Dots and Boxes is the pencil-and-paper classic, played on a grid of 6×6 dots: 60 lines to draw and 25 boxes to win. Two players take turns joining two neighbouring dots. Whoever draws the fourth side of a box claims it and must move again, so one turn can sweep up a whole chain of boxes. When all 25 are taken, the player with more boxes wins the round.\n\nOn your own you climb a ladder of computer rivals, one step for every round you win: Rookie, Easy, Sly, Chainer and Master. Rookie sometimes leaves boxes on the table, Easy takes everything but can hand you a third side, and Sly never gives a box away while a safe line is left. Chainer and Master know the chain game: they give up the last two boxes of a chain to keep control, and they work out the final moves exactly. You have three lives and a lost round costs one. With 25 boxes a round can never end level.\n\nYou can also play a friend online through an ayvago.com room.",
+        "tr": "Kutu Kapmaca, kâğıt kalemle oynanan klasik oyunun 6×6 noktalı hâli: çizilecek 60 çizgi, kapılacak 25 kutu. İki oyuncu sırayla yan yana iki noktayı birleştirir. Bir kutunun dördüncü kenarını çizen kutuyu alır ve bir daha oynar; böylece tek bir turda koca bir kutu zincirini toplamak mümkündür. 25 kutunun hepsi alınınca daha çok kutusu olan eli kazanır.\n\nTek başına oynarken her kazandığın elde bir basamak çıkarak bilgisayar rakiplerini aşarsın: Acemi, Kolay, Kurnaz, Zincirci ve Usta. Acemi bazen açıktaki kutuları almaz, Kolay hepsini alır ama sana üçüncü kenarı verebilir, Kurnaz ise güvenli çizgi kaldıkça hiç kutu vermez. Zincirci ve Usta zincir oyununu bilir: kontrolü elde tutmak için zincirin son iki kutusundan vazgeçer, son hamleleri de eksiksiz hesaplar. Üç canın var ve kaybedilen her el bir can götürür. 25 kutu olduğu için bir el asla berabere bitmez.\n\nayvago.com'da bir oda açıp bir arkadaşınla çevrimiçi de oynayabilirsin."
       },
       "howToPlay": [
         {
@@ -6765,8 +6765,8 @@
             "tr": "Diğer masaları nasıl açarım?"
           },
           "a": {
-            "en": "Reach a table's target score in a game. The next table opens at once, the ball moves on to it, and from then on it is on the table picker too.",
-            "tr": "Bir oyunda masanın hedef puanına ulaş. Sıradaki masa hemen açılır, top oraya geçer ve o andan sonra masa seçiminde de yer alır."
+            "en": "Reach a table's target score in a game. The next table opens at once, the ball moves on to it, and from then on it is on the table picker too. Your best score on ayvago.com opens tables as well, on any device: table 2 at 25,000, table 3 at 75,000, table 4 at 155,000 and table 5 at 275,000.",
+            "tr": "Bir oyunda masanın hedef puanına ulaş. Sıradaki masa hemen açılır, top oraya geçer ve o andan sonra masa seçiminde de yer alır. ayvago.com'daki en iyi puanın da her cihazda masa açar: 25.000 ile 2. masa, 75.000 ile 3. masa, 155.000 ile 4. masa, 275.000 ile 5. masa."
           }
         },
         {
@@ -7633,8 +7633,8 @@
             "tr": "Bir kaya tam önüme düşebilir mi?"
           },
           "a": {
-            "en": "No. Rocks never fall on the six cells straight ahead of the head or on the outermost row of cells, so a level-up never ends the run by itself.",
-            "tr": "Hayır. Kayalar başın tam önündeki altı hücreye ve en dış hücre sırasına hiç düşmez; seviye atlamak tek başına oyunu bitirmez."
+            "en": "No. Rocks never fall on the cells your head is about to cross, the six straight ahead and the six along a turn you have already pressed, or on the outermost row of cells, so a level-up never ends the run by itself.",
+            "tr": "Hayır. Kayalar başının birazdan gireceği hücrelere, yani tam önündeki altı hücreye ve önceden bastığın bir dönüşün yolundaki altı hücreye, bir de en dış hücre sırasına hiç düşmez; seviye atlamak tek başına oyunu bitirmez."
           }
         },
         {

@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 6 trips per shift (one shift per round), one daily event
 session: 6–10 min (six trips, each against its own clock; an estimate without the source)
 score: Passengers, docking grades, seconds left per trip, gold stars, missions and +1000 for the whole shift.
-issues: 3
+issues: 1
 ---
 
 # Bosphorus Tour — game design document
@@ -103,7 +103,9 @@ items; the fast ferry handles exactly like the classic one. Easy / Normal on the
 ## Scoring and records
 
 +40 per passenger, +150 PERFECT / +60 GOOD docking, a time bonus per second left at each trip's end
-(the guide says 5), +100 per gold star, +300 per mission, +1000 for completing the shift. The total is
+(the guide says 5; the power card "Time bonus +3 points a second" adds 3, read from the build: its
+text sits among the card texts beside "Top speed +10%." and the build has the fields
+`TimeBonusPerSecond` and `TimeBonusExtra`), +100 per gold star, +300 per mission, +1000 for completing the shift. The total is
 the score sent in GHA_END (platform scoring: points, higher is better, max 60 000, at most 300 points
 a second, at least 3 s a round). Easy runs are practice and never set the best.
 
@@ -137,10 +139,10 @@ minimap and a full chart. The player's platform character is not used.
    `guide.json`, `docs/assets/LICENSES.md` and the strings readable in
    `public/games/bosphorus-tour/Build/AyvagoWebGL.data`; every rule, number and end condition must be
    checked against the Unity project.
-2. **Time bonus per second.** The guide's FAQ (`games/bosphorus-tour/guide.json`, "How are points
-   scored?") says 5 points per second left, but the build contains "Time bonus +3 points a second" /
-   "Süre bonusu saniye başına +3 puan." It may be a power card that adds 3, or the base rate may be 3;
-   check which.
-3. **Build version mismatch.** `public/games/bosphorus-tour/index.html` boots productVersion `1.3.1`,
-   while `games/bosphorus-tour/game.json` and the manifest say `1.3.2`; the committed build may be older
-   than the version the guide describes.
+
+Settled: the "+3 points a second" text is a power card on top of the base rate (see Scoring; the
+guide now names it). The committed build is the 1.3.2 build (the 1.3.2 commit replaced its `.data`
+and `.wasm`); only the page's `productVersion` still said `1.3.1`, because the Unity project's
+PlayerSettings version had not been raised, and `public/games/bosphorus-tour/index.html` now says
+`1.3.2`. Raise PlayerSettings → Version together with `game.json` on the next Unity build, which
+rewrites that line.

@@ -19,7 +19,6 @@ launch({
     loadAudio(l, 'clear', 'oga/junkala-sfx/movement/portals-and-transitions/sfx-movement-portal2');
     loadAudio(l, 'win', J + 'fanfares/sfx-sounds-fanfare2');
     loadAudio(l, 'lose', J + 'negative-sounds/sfx-sounds-negative1');
-    loadAudio(l, 'draw', J + 'neutral-sounds/sfx-sound-neutral6');
   },
   menuDecor(scene) {
     const { width, height } = scene.scale;
@@ -35,7 +34,7 @@ launch({
   strings: {
     tr: {
       yourTurn: 'SIRA SENDE', again: 'BİR DAHA!', aiTurn: 'RAKİP DÜŞÜNÜYOR', cpu: 'RAKİP',
-      roundWin: 'KAZANDIN!', roundLose: 'KAYBETTİN', roundDraw: 'BERABERE',
+      roundWin: 'KAZANDIN!', roundLose: 'KAYBETTİN',
       rival: 'Rakip: {name}', lv: 'Seviye {n}', streak: 'Seri: {n}',
       keysHint: 'Oklar: çizgi seç · X: yön değiştir · Boşluk: çiz', touchHint: 'İki noktanın arasına dokun: çizgi çiz',
       d0: 'Acemi', d1: 'Kolay', d2: 'Kurnaz', d3: 'Zincirci', d4: 'Usta',
@@ -44,7 +43,7 @@ launch({
     },
     en: {
       yourTurn: 'YOUR TURN', again: 'GO AGAIN!', aiTurn: 'AI THINKING', cpu: 'CPU',
-      roundWin: 'YOU WIN!', roundLose: 'YOU LOSE', roundDraw: 'DRAW',
+      roundWin: 'YOU WIN!', roundLose: 'YOU LOSE',
       rival: 'Rival: {name}', lv: 'Level {n}', streak: 'Streak: {n}',
       keysHint: 'Arrows: pick line · X: flip · Space: draw', touchHint: 'Tap between two dots to draw a line',
       d0: 'Rookie', d1: 'Easy', d2: 'Sly', d3: 'Chainer', d4: 'Master',

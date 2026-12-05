@@ -84,8 +84,8 @@
         "tr": "Bir kaya tam önüme düşebilir mi?"
       },
       "a": {
-        "en": "No. Rocks never fall on the six cells straight ahead of the head or on the outermost row of cells, so a level-up never ends the run by itself.",
-        "tr": "Hayır. Kayalar başın tam önündeki altı hücreye ve en dış hücre sırasına hiç düşmez; seviye atlamak tek başına oyunu bitirmez."
+        "en": "No. Rocks never fall on the cells your head is about to cross, the six straight ahead and the six along a turn you have already pressed, or on the outermost row of cells, so a level-up never ends the run by itself.",
+        "tr": "Hayır. Kayalar başının birazdan gireceği hücrelere, yani tam önündeki altı hücreye ve önceden bastığın bir dönüşün yolundaki altı hücreye, bir de en dış hücre sırasına hiç düşmez; seviye atlamak tek başına oyunu bitirmez."
       }
     },
     {

@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 2–4 min (about 30–50 fruit at 0.16 s falling to 0.06 s per step)
 score: 10 × level per fruit and (40 + 15 × seconds left) × level per crown, all doubled in WALLS mode.
-issues: 1
+issues: 0
 ---
 
 # Retro Snake — game design document
@@ -49,28 +49,31 @@ is a higher best score; WALLS mode is the high-score mode because it doubles eve
 - **Snake:** starts four segments long at row 13 heading right. It moves one cell per step; a step
   takes 0.16 s at level 1. A move into a cell the tail is about to leave is allowed.
 - **Modes:** CLASSIC wraps around the edges; WALLS kills on the red border and doubles all points
-  (`PlayScene.ts:249`). The last mode played is remembered for the session (module variable
+  (`PlayScene.ts:276`). The last mode played is remembered for the session (module variable
   `lastMode`, not saved to storage).
 - **Fruit:** one at a time on a random free cell more than 3 cells (Manhattan) from the head, drawn
   from five onebit food frames (apple, pear, carrot, meat, cheese). Eating it adds 2 segments.
 - **Golden crown (bonus):** spawns after every 5th fruit if none is on the board
-  (`PlayScene.ts:259`), never on the outer ring, and lives 7 s (`PlayScene.ts:169`). A HUD chip in the
+  (`PlayScene.ts:286`), never on the outer ring, and lives 7 s (`PlayScene.ts:169`). A HUD chip in the
   top right shows a shrinking bar that turns red and the crown blinks in the last 2 s. Eating it
   adds 3 segments, flashes the screen and pops "BONUS!".
-- **Levels:** every 6th fruit (`PlayScene.ts:260`) raises the level; the step time becomes
-  `max(0.06, 0.16 − (level − 1) × 0.012)` s (`PlayScene.ts:277`), so it bottoms out at level 10.
-- **Rocks:** from level 3 each level-up drops 2 rocks, from level 6 on 3 rocks (`PlayScene.ts:281`),
-  never on the outer ring and re-rolled (up to 20 times) when they fall on the six cells straight
-  ahead of the head. Rocks stay for the rest of the round.
+- **Levels:** every 6th fruit (`PlayScene.ts:287`) raises the level; the step time becomes
+  `max(0.06, 0.16 − (level − 1) × 0.012)` s (`PlayScene.ts:304`), so it bottoms out at level 10.
+- **Rocks:** from level 3 each level-up drops 2 rocks, from level 6 on 3 rocks (`PlayScene.ts:308`),
+  never on the outer ring and never on the cells the head is about to cross: the six cells straight
+  ahead and the six along any turns already queued, wrapping in CLASSIC (`pathAhead()`,
+  `PlayScene.ts:213`). A rock is re-rolled up to 20 times, then taken from the cells that are still
+  safe; when none is left it is not dropped (`addRocks()`, `PlayScene.ts:185`). Rocks stay for the
+  rest of the round.
 - **Lives:** one. There is no shield, no continue and no power-up beyond the crown.
 
 ## How a round ends
 
 - **Loss (WALLS border):** the head leaves the field in WALLS mode → `die()`
-  (`PlayScene.ts:242`).
-- **Loss (body or rock):** the head enters a body cell or a rock (`PlayScene.ts:245`).
+  (`PlayScene.ts:269`).
+- **Loss (body or rock):** the head enters a body cell or a rock (`PlayScene.ts:272`).
 - Both go through `die()`, which crumbles the snake segment by segment and calls
-  `endGame({ delay })` at `games/retro-snake/PlayScene.ts:299` with no `win` and no title: the result
+  `endGame({ delay })` at `games/retro-snake/PlayScene.ts:326` with no `win` and no title: the result
   screen shows **GAME OVER** / **OYUN BİTTİ**.
 - **Win:** none. The game is endless and has no win condition; `win: true` is never passed.
 - **Other:** Retry or Menu from the pause overlay abandon the round without a result screen or
@@ -118,8 +121,4 @@ segment crumble on death, an eating sound that climbs a major scale. Sounds are 
 
 ## Open questions and issues
 
-1. **A rock can land on the cell a queued turn leads into.** `addRocks()` only keeps rocks off the
-   six cells straight ahead in the current direction (`this.dir`, `PlayScene.ts:190`, `inFront` at
-   `PlayScene.ts:198`), not along a turn already waiting in `this.queue`; and after 20 failed re-rolls
-   the last candidate is used even if it is in front. The guide's FAQ says "a level-up never ends the
-   run by itself", which is not strictly true.
+None found.
