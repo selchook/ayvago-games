@@ -90,8 +90,8 @@
         "tr": "Puanlar nasıl kazanılır?"
       },
       "a": {
-        "en": "+40 per passenger, +150 for a PERFECT or +60 for a GOOD docking, 5 per second left at a trip's end, +100 per gold star, +300 per mission and +1000 for the whole shift.",
-        "tr": "Her yolcu +40, MÜKEMMEL yanaşma +150, İYİ yanaşma +60, seferin sonunda kalan her saniye 5, her altın yıldız +100, her görev +300, vardiyanın tamamı +1000 puan."
+        "en": "+40 per passenger, +150 for a PERFECT or +60 for a GOOD docking, 5 per second left at a trip's end (8 with the time bonus card), +100 per gold star, +300 per mission and +1000 for the whole shift.",
+        "tr": "Her yolcu +40, MÜKEMMEL yanaşma +150, İYİ yanaşma +60, seferin sonunda kalan her saniye 5 (süre bonusu kartıyla 8), her altın yıldız +100, her görev +300, vardiyanın tamamı +1000 puan."
       }
     },
     {

@@ -183,22 +183,49 @@ export class PlayScene extends ArcadeScene {
   }
 
   private addRocks(n: number): void {
+    let added = 0;
     for (let i = 0; i < n; i++) {
+      // never drop a rock on the cells the head is about to cross, turns already queued included
+      const path = this.pathAhead();
+      const clear = (c: { x: number; y: number }) => !path.has(c.x + ',' + c.y);
       let c = this.freeCell(1);
-      // never drop a rock right in front of the head
-      const h = this.snake[0];
-      for (let k = 0; k < 20 && this.inFront(h, c); k++) c = this.freeCell(1);
+      for (let k = 0; k < 20 && !clear(c); k++) c = this.freeCell(1);
+      if (!clear(c) || this.occupied(c.x, c.y)) {
+        // the random tries ran out: pick from every cell that is still safe, or drop no rock at all
+        const h = this.snake[0], safe: { x: number; y: number }[] = [];
+        for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) {
+          if (!this.occupied(x, y) && Math.abs(x - h.x) + Math.abs(y - h.y) > 3 && clear({ x, y })) safe.push({ x, y });
+        }
+        if (!safe.length) continue;
+        c = rng.pick(safe);
+      }
       this.rocks.push(c);
+      added++;
       const p = this.cellPos(c);
       burst(this, p.x, p.y, [0x8a8a8a, 0xc9b28a], 10, 160);
     }
     this.drawRocks();
-    if (n > 0) this.sfx('rock', { volume: 0.5 });
+    if (added > 0) this.sfx('rock', { volume: 0.5 });
   }
 
-  private inFront(h: { x: number; y: number }, c: { x: number; y: number }): boolean {
-    for (let i = 1; i <= 6; i++) if (h.x + this.dir.x * i === c.x && h.y + this.dir.y * i === c.y) return true;
-    return false;
+  /** The next six cells the head will enter, following the queued turns (wrapping in CLASSIC),
+   *  plus the six cells straight ahead in the current direction. */
+  private pathAhead(): Set<string> {
+    const cells = new Set<string>();
+    const walk = (dirs: Dir[]) => {
+      let { x, y } = this.snake[0];
+      let d = this.dir;
+      for (let i = 0; i < 6; i++) {
+        d = dirs[i] ?? d;
+        x += d.x; y += d.y;
+        if (this.mode === 'classic') { x = (x + COLS) % COLS; y = (y + ROWS) % ROWS; }
+        else if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
+        cells.add(x + ',' + y);
+      }
+    };
+    walk([]);
+    walk(this.queue);
+    return cells;
   }
 
   private drawRocks(): void {

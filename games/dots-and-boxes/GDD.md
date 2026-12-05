@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 5 AI rivals (3 on Easy), the last repeats endlessly
 session: 6–12 min solo (2 min a round, three lives); about 2 min online
 score: Solo, 10 per box (+5 per earlier closing line in the turn) plus a win bonus per round; online, 10 per box.
-issues: 2
+issues: 1
 ---
 
 # Dots and Boxes — game design document
@@ -60,14 +60,15 @@ high score. Online: take more of the 25 boxes than a friend.
 
 ## How a round ends
 
-- **Solo, loss:** `games/dots-and-boxes/PlayScene.ts:346` — `endGame({ delay: 2000 })` when lives reach
+- **Solo, loss:** `games/dots-and-boxes/PlayScene.ts:347` — `endGame({ delay: 2000 })` when lives reach
   0 after a lost round. No `win`, default title **GAME OVER / OYUN BİTTİ**. This is the only way a
   solo run ends: a won round raises the rival and continues, so solo has no win. The in-game banner
-  after every round shows YOU WIN! / YOU LOSE (`PlayScene.ts:326-333`), but the result screen does not.
-- **Online:** `PlayScene.ts:337` — `endGame({ win, title, draw, delay: 2000 })` after the single round:
+  after every round shows YOU WIN! / YOU LOSE (`PlayScene.ts:327-334`), but the result screen does not.
+- **Online:** `PlayScene.ts:338` — `endGame({ win, title, delay: 2000 })` after the single round:
   `win: true` with **YOU WIN! / KAZANDIN!** when the player has more boxes, otherwise **YOU LOSE /
-  KAYBETTİN** (a **DRAW** branch exists but cannot happen, see issues). The online result screen offers
-  a rematch.
+  KAYBETTİN**. The online result screen offers a rematch.
+- **No draws:** the board has 25 boxes (`ai.ts:5`), an odd number, so one side always has more and a
+  round never ends level; the game has no draw banner or draw result.
 - **Online, opponent leaves:** core `src/core/ArcadeScene.ts:77` — `endGame({ win: true, title: 'Your
   opponent left' })`.
 - **Other:** pause menu RETRY / MENU in solo (no result screen).
@@ -77,7 +78,7 @@ The won flag is reachable only online.
 
 ## Progression and difficulty
 
-Each won round moves to the next rival (`PlayScene.ts:343`); after Master (or Apprentice on Easy)
+Each won round moves to the next rival (`PlayScene.ts:344`); after Master (or Apprentice on Easy)
 the last rival repeats. Losses do not lower the rival. The menu's Easy / Normal switch
 (`difficulty: true`, `main.ts:9`) picks the ladder; Easy runs are practice (no best, off the board).
 
@@ -86,8 +87,8 @@ the last rival repeats. Losses do not lower the rival. The menu's Easy / Normal 
 - Solo, per box claimed by the player: `10 + 5 × (closing lines earlier in the same turn)`
   (`PlayScene.ts:307`), so a chain scores 10, 15, 20 ...
 - Solo, per won round: `100 × rival level (1–5) + 10 × box margin + 25 × win streak`
-  (`PlayScene.ts:342`). The streak resets on a lost round; drawn rounds are impossible.
-- Online: score = 10 × the player's boxes (`PlayScene.ts:336`).
+  (`PlayScene.ts:343`). The streak resets on a lost round; drawn rounds cannot happen (25 boxes).
+- Online: score = 10 × the player's boxes (`PlayScene.ts:337`).
 - The run total is the GHA_END score and the best. Higher is better.
 
 ## Modes
@@ -116,9 +117,6 @@ platform character.
 
 ## Open questions and issues
 
-1. **Draws cannot happen.** The board has 25 boxes (`ai.ts:7`), an odd number, so `me === them` is
-   impossible: the DRAW banner (`PlayScene.ts:333`), the online `draw` result (`PlayScene.ts:337`) and
-   the guide's "a draw costs nothing" (guide.json `about`) describe a case the game never reaches.
-2. **Solo never reports a win.** A solo run always ends with GAME OVER (`PlayScene.ts:346`), even after
+1. **Solo never reports a win.** A solo run always ends with GAME OVER (`PlayScene.ts:347`), even after
    beating Master many times; the ladder has no final rival to beat, so the player cannot "finish" the
    game. Decide whether beating Master should be a win.
