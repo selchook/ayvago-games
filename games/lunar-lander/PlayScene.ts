@@ -13,6 +13,13 @@ const FUEL_MAX = 1000;
 // The widest (x2) pad's floor in 24 px cells: 96 px, so the module's centre may land within ±21 px of
 // the pad's centre (feet ±35 px, 8 px of grace a side). The x4 / x6 pads still go down to 3 cells.
 const MIN_SAFE_PAD = 4;
+// Fuel back from a clean landing, scaled with the level's gravity so it pays for a competent descent at
+// any level: 300 on levels 1–2 (gravity 57–62), 360 at level 5 (77), 450 from level 9 (95, where an
+// autopilot's landing costs about 400 on average). A PERFECT adds PERFECT_FUEL on top.
+const refuelFor = (gravity: number): number => Math.max(300, Math.round(gravity * 0.47) * 10);
+const PERFECT_FUEL = 150;
+// After a crash the tank is topped up to at least this much: 400 on levels 1–3, 570 from level 9.
+const crashFuelFor = (gravity: number): number => Math.max(400, Math.round(gravity * 0.6) * 10);
 
 /** Retro lunar module drawn once with Graphics (64x64, feet at y=59). */
 export function makeLanderTexture(scene: Phaser.Scene): void {
@@ -239,7 +246,7 @@ export class PlayScene extends ArcadeScene {
     const perfect = this.vy < 25 && Math.abs(this.ang) < 4 && Math.abs(this.vx) < 12;
     const pts = 50 * pad.mult * (perfect ? 2 : 1) + this.level * 25;
     this.addScore(pts, x, y - 70);
-    const refuel = perfect ? 450 : 300;
+    const refuel = refuelFor(this.gravity) + (perfect ? PERFECT_FUEL : 0);
     this.time.delayedCall(500, () => { popup(this, x, y - 120, `+${refuel} ${t('fuelBonus')}`, '#3ee6ff', 20); this.sfxAt('refuel', x, { volume: 0.45 }); });
     this.fuel = Math.min(FUEL_MAX, this.fuel + refuel);
     burst(this, x, pad.y, [0x5dff7a, 0xffd23f, 0xffffff, 0x3ee6ff], 40, 300);
@@ -266,7 +273,7 @@ export class PlayScene extends ArcadeScene {
     this.updateLives();
     this.banner(t('crashed'), '#ec3013', reason);
     if (this.lives <= 0) { this.endGame({ delay: 1600 }); return; }
-    this.fuel = Math.max(this.fuel, 400);
+    this.fuel = Math.max(this.fuel, crashFuelFor(this.gravity));
     this.time.delayedCall(2100, () => { if (!this.isOver) this.spawn(); });
   }
 

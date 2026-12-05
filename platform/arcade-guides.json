@@ -4840,8 +4840,8 @@
           "tr": "Yana kaymayı yüksekteyken sıfırla. Kaymanın tersine eğil, kısa bir ateşle, sonra düzel; hızı ve açıyı son saniyede düzeltmeye çalışmak genelde EĞİK ya da ÇOK HIZLI ile biter."
         },
         {
-          "en": "A PERFECT landing (vertical speed about 12 or less, horizontal 6 or less, almost exactly upright) doubles the pad points and refuels 450 instead of 300. A calm x3 landing can beat a rushed x5.",
-          "tr": "MÜKEMMEL iniş (dikey hız yaklaşık 12 ya da altı, yatay 6 ya da altı, neredeyse tam dik) pist puanını ikiye katlar ve depoya 300 yerine 450 yakıt koyar. Sakin bir x3 inişi aceleyle yapılmış bir x5'i geçebilir."
+          "en": "A PERFECT landing (vertical speed about 12 or less, horizontal 6 or less, almost exactly upright) doubles the pad points and adds 150 fuel to the refill (300 to 450, growing with gravity). A calm x3 landing can beat a rushed x5.",
+          "tr": "MÜKEMMEL iniş (dikey hız yaklaşık 12 ya da altı, yatay 6 ya da altı, neredeyse tam dik) pist puanını ikiye katlar ve iniş yakıtına (yerçekimiyle artarak 300 ile 450 arası) 150 birim ekler. Sakin bir x3 inişi aceleyle yapılmış bir x5'i geçebilir."
         },
         {
           "en": "From level 3, check the WIND chip at the bottom before you descend. It pushes all the time, so keep a slight tilt into it.",
@@ -4897,8 +4897,8 @@
             "tr": "Yakıt bitince ne oluyor?"
           },
           "a": {
-            "en": "OUT OF FUEL appears and the engine stops; you can still rotate but not slow down. After a crash the tank is topped up to at least 400 units for the next try.",
-            "tr": "YAKIT BİTTİ yazar ve motor susar; modülü hâlâ döndürebilirsin ama yavaşlayamazsın. Kazadan sonra depo, yeni deneme için en az 400 birime tamamlanır."
+            "en": "OUT OF FUEL appears and the engine stops; you can still rotate but not slow down. After a crash the tank is topped up to at least 400 units (570 at full gravity) for the next try.",
+            "tr": "YAKIT BİTTİ yazar ve motor susar; modülü hâlâ döndürebilirsin ama yavaşlayamazsın. Kazadan sonra depo, yeni deneme için en az 400 birime (yerçekimi en güçlüyken 570) tamamlanır."
           }
         }
       ]

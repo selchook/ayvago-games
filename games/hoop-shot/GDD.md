@@ -11,7 +11,7 @@ won_flag: never
 levels: endless rounds of 25 balls (5 racks of 5); the rules stop tightening at round 8
 session: 3–6 min (a round is 46–62 s plus banners; most players reach rounds 4–6, a good shooter keeps going)
 score: 100 per basket (200 money ball), +50 swish, streak and perfect-rack bonuses, 20 per second left on a passed round.
-issues: 1
+issues: 0
 ---
 
 # Hoop Shot — game design document
@@ -47,9 +47,14 @@ the shot clock runs out. The run is endless; the aim over runs is a higher score
 
 - **Spots** (`games/hoop-shot/sim.ts:32-40`): left corner, left wing, top of the key, right wing, right
   corner; 5 balls each; the 5th ball of every rack is a money ball worth 2 target points.
-- **Shot:** launch at 52° with 13 rad/s backspin; speed = ideal speed × (1 + (meter − 0.7) × spread)
-  (`sim.ts:155-165`). The meter is a triangle wave 0 → 1 → 0; the green band is ±`0.034 × 0.12 / spread`
-  around 0.7 (`PlayScene.ts:481-483`). A 3D ball sim handles rim, backboard, net and floor bounces.
+- **Shot:** launch at 52° with 13 rad/s backspin; speed = ideal speed × (1 + 0.0045 + (meter − 0.7) ×
+  spread) (`sim.ts:155-174`), where the ideal speed carries the ball through the ring's centre. With the
+  aim on the ring a ball goes in from about 0.3 % under to 1.2 % over that speed at every spot (a
+  shorter one catches the front rim, a longer one still drops or banks in), so `MAKE_CENTRE` = 0.45 %
+  (`sim.ts:162`) puts a meter of 0.7 in the middle of that window: it scores from about −0.75 % to
+  +0.75 % around a perfect release. The meter is a triangle wave 0 → 1 → 0; the green band is
+  ±`0.034 × 0.12 / spread` around 0.7 (`PlayScene.ts:481-483`), ±0.41 % of the speed, so all of it
+  scores with the aim on. A 3D ball sim handles rim, backboard, net and floor bounces.
 - **Round rules** (`PlayScene.ts:42-57`), round n, k = n − 1. Rounds 1–3 tighten fast; from round 4
   the clock, target and meter move one notch a round until round 8, then hold:
   - clock `k ≤ 2 ? 62 − 6k : max(46, 50 − (k − 2))` s: 62, 56, 50, 49, 48, 47, then 46 from round 7
@@ -84,10 +89,14 @@ a second, the target gains a point and the meter gets 0.02 s faster each round u
 and 19 of 30 points from round 7, a 0.72 s meter from round 8, after which every round is the same.
 
 The caps keep that round clearable (checked by playing whole rounds through `sim.ts` with the game's
-clock, pickup and camera times, the meter, frame steps and the sway): a near-perfect shooter (8 ms
-timing error, waits for a green moment when the sway is small) averages 28.2 of 30 and always passes;
-a skilled one (16 ms) averages 23 and passes 95 %; a competent one (25 ms, aims at the green middle)
-averages 14 and passes about 9 %. The green band is ±17 ms at the cap. The old caps (36 s, 26 points,
+clock, pickup and camera times, the meter, frame steps and the sway; every shooter aims at the green
+middle, which is the middle of the make window): a near-perfect shooter (8 ms timing error, waits for a
+green moment when the sway is small) averages 28.8 of 30 and always passes; a skilled one (16 ms)
+averages 24 and passes 98 %; a competent one (25 ms) averages 17.5 and passes about 37 %. Rounds 4–7
+pass 90 %, 71 %, 60 % and 35 % of the time for the competent shooter, rounds 1–3 100 %, 100 % and 96 %.
+The green band is ±17 ms at the cap, inside a make window of about ±32 ms. Before the band was centred
+(it sat on the short edge of the window, so its lowest part hit the front rim) the same shooters,
+the competent one aiming at the green middle, passed the cap 100 %, 95 % and 9 %. The old caps (36 s, 26 points,
 0.55 s meter, ±10 ms band, 2.2° sway, reached by rounds 5–7) left a perfect shooter about 13 of 30
 points, so rounds 5+ could not be passed. Nothing carries over between runs; no Easy mode.
 
@@ -121,9 +130,4 @@ impact sounds and `oga/junkala-sfx`. No platform character.
 
 ## Open questions and issues
 
-1. **The green band sits at the short edge of the make window.** With the aim dead on, `sim.ts` puts
-   the ball in for launch speeds from 0.3 % under to 1.2 % over the ideal speed (shorter balls catch
-   the front rim; longer ones still drop or bank in), while the green band is ±0.41 % around the ideal
-   (`PlayScene.ts:481-483`, `sim.ts:155-158`). So the lowest part of the green misses and a release
-   just above the green still scores. Centring the band (about +0.45 % on the ideal speed) would make
-   it honest but every round easier; left to the owner.
+None found.
