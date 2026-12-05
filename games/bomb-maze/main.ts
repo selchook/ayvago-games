@@ -41,10 +41,10 @@ launch({
   scenes: [PlayScene],
   strings: {
     tr: {
-      bombBtn: 'BOMBA', bots: 'ROBOT', pu_range: 'MENZİL+', pu_bomb: 'BOMBA+', pu_speed: 'HIZ+',
+      bots: 'ROBOT', pu_range: 'MENZİL+', pu_bomb: 'BOMBA+', pu_speed: 'HIZ+',
     },
     en: {
-      bombBtn: 'BOMB', bots: 'BOTS', pu_range: 'RANGE+', pu_bomb: 'BOMB+', pu_speed: 'SPEED+',
+      bots: 'BOTS', pu_range: 'RANGE+', pu_bomb: 'BOMB+', pu_speed: 'SPEED+',
     },
   },
 });

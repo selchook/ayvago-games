@@ -36,6 +36,8 @@ namespace Ayvago
         Manual,
         Stun,
         Drop,
+        Launch,
+        Nudge,
     }
 
     /// <summary>
@@ -72,7 +74,7 @@ namespace Ayvago
         /// The button colour for an icon: green drives, red stops, orange boosts, amber lights, blue
         /// shows the way and moves (jump, left, right), violet picks up and drops, teal resets, slate
         /// for the camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special,
-        /// lime stuns.
+        /// lime stuns, orange-red launches, purple nudges.
         /// </summary>
         public static Color Color(AyvagoTouchIcon icon)
         {
@@ -103,6 +105,8 @@ namespace Ayvago
                 case AyvagoTouchIcon.Manual: return AyvagoUI.Hex("#8a5cf0");
                 case AyvagoTouchIcon.Stun: return AyvagoUI.Hex("#78b82a");
                 case AyvagoTouchIcon.Drop: return AyvagoUI.Hex("#a06cd8");
+                case AyvagoTouchIcon.Launch: return AyvagoUI.Hex("#f0602a");
+                case AyvagoTouchIcon.Nudge: return AyvagoUI.Hex("#9a4ad8");
                 default: return AyvagoUI.Hex("#4a5a78");
             }
         }

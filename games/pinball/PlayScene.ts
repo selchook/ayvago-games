@@ -1,17 +1,17 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, rng, loc, getLang, COLORS, hudChip, TouchFace } from '@core';
 import {
   World, Hit, Seg, Pt, BALL_R, W, TH, LANE_X, PLUNGER_Y, DRAIN_Y, LANES, LANE_Y, PIVOT_Y,
   SLING_L, SLING_R, ORBIT_L, ORBIT_R, ORBIT_BOT, step,
 } from './table';
 import { TABLES, TableDef, HoleDef, Mission, CATCH_SPEED, buildTable, bankTargets, targetOf, tuning } from './tables';
-import { makeTextures, paintTable, paintApron, paintRamps, paintCard, makeButton, css, insertsOf, PROGRESS, APRON_Y } from './art';
+import { makeTextures, paintTable, paintApron, paintRamps, paintCard, css, insertsOf, PROGRESS, APRON_Y } from './art';
 
 const BALLS = 3;
 const LETTERS = ['A', 'Y', 'V', 'A'];
 const MAX_MULT = 5;
 const TILT_AT = 2.4;          // three quick nudges (the meter drains slowly)
-const BTN_Y = 1232, BTN_H = 84, BTN_W = 164;
+const BTN_Y = 1232, BTN_H = 84, BTN_W = 164, BTN_R = 46;
 const NUDGE_X = 92, LAUNCH_X = 628;
 const DMD_X = 298, DMD_Y = 58;
 const BAR_TOP = 1180;
@@ -73,9 +73,8 @@ export class PlayScene extends ArcadeScene {
   private launchHint!: Phaser.GameObjects.Text;
   private barGfx!: Phaser.GameObjects.Graphics;
   private rows: Row[] = [];
-  private btnImgs: Phaser.GameObjects.Image[] = [];
+  private btnFaces: TouchFace[] = [];
   private btnGfx!: Phaser.GameObjects.Graphics;
-  private btnLabels: Phaser.GameObjects.Text[] = [];
   private dmdScore!: Phaser.GameObjects.Text;
   private dmdInfo!: Phaser.GameObjects.Text;
   private dmdMsg!: Phaser.GameObjects.Text;
@@ -133,7 +132,7 @@ export class PlayScene extends ArcadeScene {
 
   createGame(): void {
     makeTextures(this);
-    this.keys = {}; this.rows = []; this.btnImgs = []; this.btnLabels = []; this.picker = null; this.pickCards = [];
+    this.keys = {}; this.rows = []; this.btnFaces = []; this.picker = null; this.pickCards = [];
     this.balls = BALLS; this.ballNo = 1; this.extra = 0; this.mult = 1; this.round = 1; this.stage = 0; this.tableScore = 0;
     this.clearing = false; this.charge = 0; this.charging = false; this.plungerLock = false;
     this.nudgeCd = 0; this.tiltWarn = 0; this.tilted = false; this.waiting = 0; this.inPlay = false;
@@ -309,10 +308,9 @@ export class PlayScene extends ArcadeScene {
       const value = fix(txt(this, 518, 0, '', { title: true, size: 12, color: '#ffffff', strokeThickness: 3 }).setOrigin(1, 0.5), 52);
       this.rows.push({ label, value, y: 0 });
     }
-    const bk = makeButton(this, BTN_W, BTN_H);
-    for (const [x, tint, key] of [[NUDGE_X, COLORS.purple, 'nudge'], [LAUNCH_X, COLORS.red, 'launch']] as const) {
-      this.btnImgs.push(fix(this.add.image(x, BTN_Y + 4, bk).setTint(tint), 51));
-      this.btnLabels.push(fix(txt(this, x, BTN_Y, t(key), { title: true, size: 17, color: '#ffffff', strokeThickness: 5 }), 53));
+    // the house touch faces (icons, not words); their touch areas stay the wider BTN_W x BTN_H zones
+    for (const [x, icon] of [[NUDGE_X, 'nudge'], [LAUNCH_X, 'launch']] as const) {
+      this.btnFaces.push(new TouchFace(this, x, BTN_Y, { icon, radius: BTN_R, depth: 51 }));
     }
     this.btnGfx = fix(this.add.graphics(), 52);
   }
@@ -1136,21 +1134,23 @@ export class PlayScene extends ArcadeScene {
     this.drawButtons();
   }
 
+  /** The buttons light up while held; the tilt meter and the plunger charge are rings on them. */
   private drawButtons(): void {
     const g = this.btnGfx;
     g.clear();
-    const [nudge, launch] = this.btnImgs;
-    const top = (img: Phaser.GameObjects.Image) => img.y - BTN_H / 2 - 4;
-    nudge.setTint(this.tilted ? 0x4a3a3a : COLORS.purple);
+    const [nudge, launch] = this.btnFaces;
+    const touchN = this.input.manager.pointers.some((p) => p?.isDown && this.zoneAt(p.x, p.y) === 'N');
+    nudge.setAvailable(!this.tilted).setHeld(touchN || this.nudgeCd > 0.3);
+    launch.setHeld(this.charging);
+    const ring = (face: TouchFace, f: number, color: number) => {
+      const r = face.radius * face.root.scale - 6;
+      g.lineStyle(8, color, 0.9).beginPath()
+        .arc(face.x, face.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).strokePath();
+    };
     if (this.tiltWarn > 0.05) {
       const f = Math.min(1, this.tiltWarn / TILT_AT);
-      g.fillStyle(f > 0.6 ? COLORS.red : 0xffd23f, 0.55).fillRoundedRect(NUDGE_X - BTN_W / 2 + 4, top(nudge) + BTN_H * (1 - f), BTN_W - 8, BTN_H * f - 4, 12);
+      ring(nudge, f, f > 0.6 ? COLORS.red : 0xffd23f);
     }
-    launch.setY(BTN_Y + 4 + (this.charging ? 4 : 0));
-    this.btnLabels[1].setY(BTN_Y + (this.charging ? 4 : 0));
-    if (this.charging) {
-      const f = Math.max(0.08, this.charge);
-      g.fillStyle(0xffd23f, 0.6).fillRoundedRect(LAUNCH_X - BTN_W / 2 + 4, top(launch) + BTN_H * (1 - f), BTN_W - 8, BTN_H * f - 4, 12);
-    }
+    if (this.charging) ring(launch, Math.max(0.08, this.charge), 0xffd23f);
   }
 }

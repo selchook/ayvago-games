@@ -10,12 +10,14 @@ export type TouchIcon =
   | 'gas' | 'brake' | 'boost' | 'lights' | 'map' | 'collect'
   | 'recover' | 'camera' | 'jump' | 'fire' | 'horn'
   | 'attack' | 'dodge' | 'dash' | 'slide' | 'special' | 'bomb' | 'swap' | 'use'
-  | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop';
+  | 'ally' | 'left' | 'right' | 'breathe' | 'stroke' | 'manual' | 'stun' | 'drop'
+  | 'launch' | 'nudge';
 
 export const TOUCH_ICONS: readonly TouchIcon[] = [
   'gas', 'brake', 'boost', 'lights', 'map', 'collect', 'recover', 'camera', 'jump', 'fire', 'horn',
   'attack', 'dodge', 'dash', 'slide', 'special', 'bomb', 'swap', 'use',
   'ally', 'left', 'right', 'breathe', 'stroke', 'manual', 'stun', 'drop',
+  'launch', 'nudge',
 ];
 
 /** A touch button's opacity at rest; it is solid (1) while held. */
@@ -24,7 +26,8 @@ export const TOUCH_REST_ALPHA = 0.7;
 /**
  * Each icon's button colour: green drives, red stops, orange boosts, amber lights, blue shows
  * the way and moves (jump, left, right), violet picks up and drops, teal resets, slate for the
- * camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special, lime stuns.
+ * camera and the horn; crimson hits, cyan dodges, indigo dashes, gold for a special, lime stuns;
+ * orange-red launches (a plunger), purple nudges.
  */
 export const TOUCH_COLORS: Record<TouchIcon, number> = {
   gas: 0x2fae5a,
@@ -54,6 +57,8 @@ export const TOUCH_COLORS: Record<TouchIcon, number> = {
   manual: 0x8a5cf0,
   stun: 0x78b82a,
   drop: 0xa06cd8,
+  launch: 0xf0602a,
+  nudge: 0x9a4ad8,
 };
 
 export function isTouchIcon(v: unknown): v is TouchIcon {
@@ -324,6 +329,35 @@ const GLYPHS: Record<TouchIcon, Glyph> = {
     rr(g, 42 * u, 34 * u, 16 * u, 26 * u, 4 * u);
     poly(g, u, [[24, 56], [76, 56], [50, 84]]);
     for (const x of [14, 86]) line(g, u, 7, [[x, 70], [x, 88]]);
+  },
+  // launch, plunger: a spring that shoots up
+  launch: (g, u) => {
+    poly(g, u, [[50, 6], [76, 32], [24, 32]]);
+    rr(g, 20 * u, 38 * u, 60 * u, 10 * u, 5 * u);
+    g.strokeStyle = '#ffffff';
+    line(g, u, 6, [[50, 48], [32, 55], [68, 62], [32, 69], [68, 76], [50, 82]]);
+    rr(g, 26 * u, 82 * u, 48 * u, 10 * u, 5 * u);
+  },
+  // nudge, shake the table: the machine knocked aslant, shake marks on both sides
+  nudge: (g, u) => {
+    g.save();
+    g.translate(50 * u, 52 * u);
+    g.rotate(-0.2);
+    rr(g, -19 * u, -36 * u, 38 * u, 72 * u, 9 * u);
+    cut(g, () => {
+      g.beginPath(); g.arc(0, -14 * u, 7 * u, 0, Math.PI * 2); g.fill();
+      for (const k of [-1, 1]) {
+        g.save();
+        g.translate(k * 8 * u, 18 * u);
+        g.rotate(k * -0.45);
+        rr(g, -7 * u, -2.5 * u, 14 * u, 5 * u, 2.5 * u);
+        g.restore();
+      }
+    });
+    g.restore();
+    g.strokeStyle = '#ffffff';
+    line(g, u, 6, [[18, 28], [10, 38], [18, 48], [10, 58], [18, 68]]);
+    line(g, u, 6, [[82, 32], [90, 42], [82, 52], [90, 62], [82, 72]]);
   },
 };
 

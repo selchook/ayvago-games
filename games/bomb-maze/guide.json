@@ -27,8 +27,8 @@
       "tr": "Ok tuşları ya da W A S D ile yürürsün; Boşluk, Z ya da Enter bomba bırakır. Esc ya da P duraklatır."
     },
     "touch": {
-      "en": "Touch the left half and drag to walk with the stick that appears there. The BOMB button on the right drops a bomb.",
-      "tr": "Sol yarıya bas ve sürükle; orada beliren çubukla yürürsün. Sağdaki BOMBA düğmesi bomba bırakır."
+      "en": "Touch the left half and drag to walk with the stick that appears there. The bomb button on the right drops a bomb.",
+      "tr": "Sol yarıya bas ve sürükle; orada beliren çubukla yürürsün. Sağdaki bomba düğmesi bomba bırakır."
     }
   },
   "tips": [
