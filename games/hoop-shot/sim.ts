@@ -152,10 +152,19 @@ export function idealSpeed(from: V3, to: V3, angleDeg: number): number {
 
 export interface ShotParams { power: number; ideal: number; spread: number; aimDeg: number; angleDeg: number; spin: number }
 
+/**
+ * Where the meter's ideal value lands in the make window. With the aim on the ring, a ball goes in
+ * from about 0.3 % under to 1.2 % over the speed that carries it through the ring's centre at every
+ * spot (a shorter one catches the front rim, a longer one still drops or banks in), so a perfect
+ * release is launched 0.45 % over that speed, the middle of the window, and the green band (centred
+ * on the ideal value) covers the speeds that score.
+ */
+export const MAKE_CENTRE = 0.0045;
+
 /** A new ball released at `from`: power on the meter (ideal = perfect), aim in degrees off the rim. */
 export function launch(from: V3, sp: ShotParams, money: boolean): Ball {
   const to = aimPoint();
-  const v0 = idealSpeed(from, to, sp.angleDeg) * (1 + (sp.power - sp.ideal) * sp.spread);
+  const v0 = idealSpeed(from, to, sp.angleDeg) * (1 + MAKE_CENTRE + (sp.power - sp.ideal) * sp.spread);
   const yaw = Math.atan2(to.x - from.x, to.z - from.z) + (sp.aimDeg * Math.PI) / 180;
   const th = (sp.angleDeg * Math.PI) / 180;
   const dir = v3(Math.sin(yaw), 0, Math.cos(yaw));
