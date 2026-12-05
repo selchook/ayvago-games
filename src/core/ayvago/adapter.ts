@@ -5,7 +5,10 @@
  * character, 2.3 tables of up to four seats, 2.4 the player's server best (`config.best`), 2.5 the
  * game's own sound switch reported to the platform (`reportMute`, GHA_MUTE_STATE), 2.6 the run's
  * difficulty in GHA_END (`difficulty: 'easy'` runs are practice and stay off the leaderboards),
- * 2.7 table settings and the host's seat (`config.table`) and host hand-over (GHA_HOST_CHANGE).
+ * 2.7 table settings and the host's seat (`config.table`) and host hand-over (GHA_HOST_CHANGE),
+ * 2.8 one rewarded-ad continue in GHA_END (`continues: 1`), 2.9 mode boards: the board a run
+ * belongs to in GHA_END (`board`, one of the ids the game's manifest lists under `boards`) and
+ * the player's best on every board in GHA_START (`config.bests`).
  *
  * A single, dependency-free file that games vendor (copy) into their own repository. At runtime
  * it decides whether the game runs inside Ayvago (embedded in an iframe on an allowed platform
@@ -16,7 +19,7 @@
  * Update vendored copies by copying this file; do not edit them in place.
  */
 
-export const ADAPTER_VERSION = '2.8.0';
+export const ADAPTER_VERSION = '2.9.0';
 export const PROTOCOL_VERSION = 2;
 
 /** Origins allowed to host games. "*" matches one DNS label segment (letters, digits, "-"). */
@@ -97,6 +100,13 @@ export type StartConfig = ThemeInfo & {
    * Firebase, slow or failed read); the game keeps its own stored best.
    */
   best?: number | null;
+  /**
+   * Protocol 2.9, games with mode boards (`boards` in the manifest) only: the player's best on
+   * each board, keyed by board id, `null` for a board without a score from them. The default
+   * board's value is also `best`. Absent when the platform does not know them (as `best`) and
+   * for games without boards.
+   */
+  bests?: Record<string, number | null>;
   locale: string;
   adsEnabled: boolean;
   protocol: number;
@@ -115,7 +125,16 @@ export type GameResult = {
    * one score session. Anything else is sent as nothing.
    */
   continues?: 0 | 1;
+  /**
+   * Protocol 2.9: the mode board this run's score goes to, one of the ids under `boards` in the
+   * game's manifest (`[a-z0-9-]{1,24}`). Left out, or an id the platform does not know: the
+   * game's default board (its first). Games without boards leave it out.
+   */
+  board?: string;
 };
+
+/** Protocol 2.9: the form of a mode board id (`boards[].id` in the manifest). */
+const BOARD_ID = /^[a-z0-9-]{1,24}$/;
 
 /** Largest move payload (serialized JSON, in characters); larger moves are dropped. */
 export const MAX_MOVE_SIZE = 16_000;
@@ -548,6 +567,7 @@ class AyvagoAdapter implements PlatformAdapter {
     if (result.difficulty === 'easy' || result.difficulty === 'normal')
       end.difficulty = result.difficulty;
     if (result.continues === 1) end.continues = 1;
+    if (typeof result.board === 'string' && BOARD_ID.test(result.board)) end.board = result.board;
     this.send('GHA_END', end);
   }
 
@@ -611,12 +631,26 @@ function isTokenMap(value: unknown): value is Record<string, string> {
   );
 }
 
-/** Protocol 2.4: keeps `best` only as a finite number or null; anything else means unknown. */
+function isBestValue(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+/**
+ * Protocol 2.4: keeps `best` only as a finite number or null; anything else means unknown.
+ * Protocol 2.9: keeps the `bests` entries with a board id and such a value; no usable entry
+ * leaves `bests` out.
+ */
 function withBest(config: StartConfig): StartConfig {
-  const best: unknown = config.best;
-  if (best === null || (typeof best === 'number' && Number.isFinite(best))) return config;
   const rest = { ...config };
-  delete rest.best;
+  if (!isBestValue(config.best)) delete rest.best;
+  const bests: unknown = config.bests;
+  delete rest.bests;
+  if (typeof bests === 'object' && bests !== null && !Array.isArray(bests)) {
+    const kept = Object.entries(bests as Record<string, unknown>).filter(
+      (entry): entry is [string, number | null] => BOARD_ID.test(entry[0]) && isBestValue(entry[1]),
+    );
+    if (kept.length > 0) rest.bests = Object.fromEntries(kept);
+  }
   return rest;
 }
 
