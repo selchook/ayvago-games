@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 5 events in a fixed order (sprint, hurdles, long jump, 50 m freestyle, archery)
 session: 4–6 min (five events of 10–60 s each, plus cards, result boards and the ceremony)
 score: The player's cup total, points per mark on a fixed curve plus 200/120/60 medal bonus and 150 per cup record.
-issues: 1
+issues: 0
 ---
 
 # Golden Podium — game design document
@@ -133,7 +133,4 @@ impacts. Uses the player's platform character in 3D.
 
 ## Open questions and issues
 
-1. **The guide says phones play it sideways.** The FAQ in `games/golden-podium/guide.json` answers "Can I
-   play on a phone?" with "Yes, held sideways" (`guide.json:101`, TR "telefonu yan tutarak" at `:102`), but
-   the game is adaptive (`game.json` `"orientation": "adaptive"`): phones get the 720×1280 portrait layout
-   (`games/golden-podium/layout.ts:42`, used by the portrait branches at `PlayScene.ts:191` and `:433`).
+None found.

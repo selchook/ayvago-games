@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (days with a rising coin goal; the menu is complete from day 7)
 session: 8–15 min (days of 80–120 s plus draft, summary and shop; most runs end on day 5–8)
 score: Coins earned in the run (dish prices plus tips, minus 3 per wrong dish).
-issues: 1
+issues: 0
 ---
 
 # Sushi Rush — game design document
@@ -133,7 +133,4 @@ Junkala and Kenney sounds. The chef is a kit character, not the player's platfor
 
 ## Open questions and issues
 
-1. The guide's FAQ says "Hold the phone sideways, because the bar is laid out in landscape"
-   (`guide.json`, "Can I play it on a phone?"), but the game is adaptive (`game.json`) and plays in
-   portrait on phones with its own two-row tray and floor menu (`PlayScene.ts:34-38`,
-   `PlayScene.ts:514-525`). The guide describes a different layout from the one phone players get.
+None found.
