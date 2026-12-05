@@ -85,6 +85,7 @@ const S: Record<string, Pair> = {
   loseHearts: ['CANIN BİTTİ', 'OUT OF HEARTS'],
   runDone: ['MACERA BİTTİ', 'RUN OVER'],
   winAll: ['BÜTÜN HARABELER!', 'EVERY RUIN EXPLORED!'],
+  finalDone: ['SON HARABE GEÇİLDİ!', 'FINAL RUIN CLEARED!'],
   ready: ['HAZIR?', 'READY?'],
   // powers
   p_flare: ['FİŞEK', 'FLARE'],
@@ -131,6 +132,7 @@ const S: Record<string, Pair> = {
   sumNoHit: ['Hasarsız: {n}', 'Unharmed: {n}'],
   sumScore: ['Puan', 'Score'],
   sumCounted: ['En iyi sonuç sayılır · maceraya +{n}', 'Best result counts · run +{n}'],
+  sumFullRun: ['Zafer için 20 harabenin hepsini tek macerada geç', 'Clear all 20 ruins in one run to win'],
   star1: ['Eser', 'Relic'],
   star2: ['Mücevherler', 'All gems'],
   star3: ['Hedef süre', 'Under par'],

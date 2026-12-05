@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Strike Alley is 3D ten-pin bowling: one full game of ten frames on lane 7 of a neon alley, scored by the real rules up to the perfect 300. There is no power bar. You aim like a bowler: the lane is 39 boards wide, numbered from the right gutter, and you choose the board where the ball touches down at the foul line and a target board at the seven arrows 15 feet down the lane. The ball's line runs through both.\n\nThe ball skids through the oil on the first 12 metres, then grips the dry back end and hooks. Speed runs from about 19 to 35 km/h, and spin goes from a big left hook to a backup ball. The pins knock into each other with real physics, so the same hit can leave different pins.\n\nThe oil wears shorter every frame, so the ball hooks a little earlier as the game goes on; the game warns you in frames 4 and 7.",
-    "tr": "Strike Salonu, üç boyutlu bowling: neon ışıklı bir salonun 7. pistinde on frame'lik tam bir oyun, gerçek kurallarla 300'lük kusursuz oyuna kadar puanlanır. Güç çubuğu yoktur. Bowlingci gibi nişan alırsın: pist sağ kanaldan başlayarak numaralanan 39 tahta genişliğindedir; topun faul çizgisinde yere değeceği tahtayı ve 15 fit ilerideki yedi okun hizasında bir hedef tahtayı seçersin. Topun çizgisi ikisinden de geçer.\n\nTop ilk 12 metredeki yağda kayar, sonra kuru bölüme tutunup döner. Hız yaklaşık 19 ile 35 km/sa arasındadır; falso sola sert dönüşten ters falsoya kadar ayarlanır. Lobutlar gerçek fizikle birbirine çarpar, aynı vuruş farklı lobutlar bırakabilir.\n\nYağ her frame'de biraz kısalır; oyun ilerledikçe top daha erken döner, oyun da seni 4. ve 7. frame'de uyarır."
+    "en": "Strike Alley is 3D ten-pin bowling: one full game of ten frames on lane 7 of a neon alley, scored by the real rules up to the perfect 300; 150 or more makes the game a win. There is no power bar. You aim like a bowler: the lane is 39 boards wide, numbered from the right gutter, and you choose the board where the ball touches down at the foul line and a target board at the seven arrows 15 feet down the lane. The ball's line runs through both.\n\nThe ball skids through the oil on the first 12 metres, then grips the dry back end and hooks. Speed runs from about 19 to 35 km/h, and spin goes from a big left hook to a backup ball. The pins knock into each other with real physics, so the same hit can leave different pins.\n\nThe oil wears shorter every frame, so the ball hooks a little earlier as the game goes on; the game warns you in frames 4 and 7.",
+    "tr": "Strike Salonu, üç boyutlu bowling: neon ışıklı bir salonun 7. pistinde on frame'lik tam bir oyun, gerçek kurallarla 300'lük kusursuz oyuna kadar puanlanır; 150 ve üzeri oyunu kazandırır. Güç çubuğu yoktur. Bowlingci gibi nişan alırsın: pist sağ kanaldan başlayarak numaralanan 39 tahta genişliğindedir; topun faul çizgisinde yere değeceği tahtayı ve 15 fit ilerideki yedi okun hizasında bir hedef tahtayı seçersin. Topun çizgisi ikisinden de geçer.\n\nTop ilk 12 metredeki yağda kayar, sonra kuru bölüme tutunup döner. Hız yaklaşık 19 ile 35 km/sa arasındadır; falso sola sert dönüşten ters falsoya kadar ayarlanır. Lobutlar gerçek fizikle birbirine çarpar, aynı vuruş farklı lobutlar bırakabilir.\n\nYağ her frame'de biraz kısalır; oyun ilerledikçe top daha erken döner, oyun da seni 4. ve 7. frame'de uyarır."
   },
   "howToPlay": [
     {
@@ -76,6 +76,16 @@
       "a": {
         "en": "A strike counts 10 plus the next two balls, a spare 10 plus the next ball, any other frame the pins knocked down. A strike or spare in the tenth frame earns bonus balls, so twelve strikes make 300.",
         "tr": "Strike, 10 artı sonraki iki atışı; spare, 10 artı sonraki atışı sayar; diğer frame'ler devrilen lobut kadardır. Onuncu frame'de strike ya da spare bonus atış getirir; on iki strike 300 eder."
+      }
+    },
+    {
+      "q": {
+        "en": "When does a game count as a win?",
+        "tr": "Bir oyun ne zaman galibiyet sayılır?"
+      },
+      "a": {
+        "en": "A finished game of 150 pins or more, a solid amateur score, is a win: GREAT GAME! A game under 150 still keeps its score as GAME COMPLETE, but it is not a win.",
+        "tr": "150 ve üzeri lobutla biten oyun, iyi bir amatör skoru, galibiyettir: HARİKA OYUN! 150'nin altında biten oyun OYUN TAMAMLANDI olarak skorunu korur ama galibiyet sayılmaz."
       }
     },
     {

@@ -365,11 +365,12 @@ holds.
     bar for SLIDE, a sparkle for SPECIAL / SKILL, a bomb for BOMB / KEG / THROW, two arrows for
     SWAP / RELOAD, a hand for USE (interact), two figures for ALLY (crew, companion), arrows for
     LEFT and RIGHT, bubbles for BREATHE, an arm over waves for STROKE, a tipped skateboard for
-    MANUAL, a burst for STUN and an arrow let go for DROP. The symbol sits on a solid disc (or a
+    MANUAL, a burst for STUN, an arrow let go for DROP, a spring under an up arrow for LAUNCH (plunger)
+    and a knocked machine with shake marks for NUDGE. The symbol sits on a solid disc (or a
     rounded pedal) in the colour that says what the button does: green drives, red stops, orange
     boosts, amber lights, blue shows the way and moves, violet picks up and drops, teal resets,
     slate for the camera and the horn, crimson hits, cyan dodges, indigo dashes, gold for a
-    special, lime stuns.
+    special, lime stuns, orange-red launches, purple nudges.
   - Use `AyvagoTouchButton.Create(parent, AyvagoTouchIcon.Gas, size, position)`: it draws exactly
     that, at **70% opacity at rest** (`AyvagoTouchIcons.RestAlpha`) and solid, slightly smaller,
     while held, with multi-touch and thumb sliding. The icons are the same drawings as the Phaser

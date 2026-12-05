@@ -413,6 +413,8 @@ export interface SummaryData {
   score: number;
   /** A replay of a level already counted in this run: what it added to the run (its best counts once). */
   counted?: number;
+  /** The last level cleared without the rest of the campaign in this run: why it is not a win. */
+  note?: string;
 }
 
 export class SummaryScreen extends Panel {
@@ -452,6 +454,7 @@ export class SummaryScreen extends Panel {
     this.counters.push(tw);
     s.tweens.add({ targets: tw, v: d.score, duration: 900, delay: 900, ease: 'Cubic.easeOut', onUpdate: () => { if (!this.closed) sc.setText(String(Math.round(tw.v))); } });
     if (d.counted !== undefined) this.content.add(fitWidth(labelAt(s, lx, top + (land ? 450 : 692), t('sumCounted').replace('{n}', String(d.counted)), S_DESC), land ? 400 : 560));
+    if (d.note) this.content.add(fitWidth(labelAt(s, lx, top + (land ? 450 : 692) + (d.counted !== undefined ? 28 : 0), d.note, S_DESC), land ? 400 : 560));
     this.button(W / 2, cy + SUM_H / 2 + 6, 240, 66, CRIMSON, t('nextBtn'), () => { this.close(); onNext(); });
     this.fi = 0;
     this.showFocus();

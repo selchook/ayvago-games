@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 4–8 min (three lives, about 1–2 min per level, most runs end on level 3–5)
 score: 10 per crate and 25 per power-up, 200 × level per bot caught in the player's fire, 500 × level per cleared level.
-issues: 1
+issues: 0
 ---
 
 # Bomb Maze — game design document
@@ -37,8 +37,9 @@ Over many rounds: a higher best score.
 ## Controls
 
 - **Touch:** the house floating stick on the left half walks (via `StickDir`, with dead zone and axis
-  lock); the round red **A** button on the right drops a bomb. A "BOMB" text label sits beside it
-  and a "Touch and drag: walk" hint near the stick (`PlayScene.ts:96-100`).
+  lock); the round bomb button on the right (the house `bomb` icon through `buttonIcons`, no word; 70%
+  opaque at rest, solid while held) drops a bomb (`PlayScene.ts:92-96`). A "Touch and drag: walk"
+  hint sits near the stick (`PlayScene.ts:97-100`).
 - **Keyboard:** arrow keys or W A S D walk; Space, Z or Enter drops a bomb; Esc or P pauses.
 - **Gamepad:** the house mapping (stick / d-pad walk, A bombs, Start pauses).
 
@@ -126,6 +127,4 @@ death scream and fanfare.
 
 ## Open questions and issues
 
-1. The touch bomb button is the plain lettered "A" disc with a word label "BOMB" next to it
-   (`PlayScene.ts:94`, `PlayScene.ts:97`), not the house BOMB icon (`buttonIcons`); the guide calls it
-   "the BOMB button". The house rule lets older games switch only with the owner's approval.
+None found.

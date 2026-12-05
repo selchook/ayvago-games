@@ -202,6 +202,12 @@ export const SCORE = {
   good: 40,
   /** Points per second in the air for a landing that is not a flip. */
   airSecond: 60,
+  /**
+   * The most landing + airtime points one mission can pay. The autopilot's runs inside par earn at
+   * most 2,839 (mission 20, Easy, with hover jets) and 1,300–2,100 on the other stunt-heavy missions
+   * (2, 10, 17, 19), so a good run never meets it; only circling a ramp for minutes does.
+   */
+  stuntCap: 5000,
   generator: 250,
   clear: 1000,
   perRegion: 250,

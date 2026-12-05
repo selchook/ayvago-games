@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, burst, shake, flash, popup, t, txt, hudChip, HudChip } from '@core';
+import { ArcadeScene, burst, shake, flash, popup, t, txt, hudChip, HudChip, touchIconTexture, TOUCH_REST_ALPHA } from '@core';
 import { THEMES, makeBackdrop, makeButton, makeFx, makeGlass, makeRim, makeWell } from './art';
 
 const W = 10, H = 22, HIDDEN = 2;            // 20 visible rows + 2 spawn rows
@@ -179,14 +179,20 @@ export class PlayScene extends ArcadeScene {
       if (s.icon === 'down') ic.fillTriangle(0, 22, -24, -16, 24, -16);
       if (s.icon === 'drop') { ic.fillTriangle(0, 14, -24, -20, 24, -20); ic.fillRect(-24, 20, 48, 7); }
       if (s.icon === 'rot') { ic.beginPath(); ic.arc(0, 2, 20, Phaser.Math.DegToRad(-60), Phaser.Math.DegToRad(220)); ic.strokePath(); ic.fillTriangle(6, -30, 24, -16, 4, -6); }
-      if (s.icon === 'hold') txt(this, x, y, t('hold'), { title: true, size: 15, strokeThickness: 0, shadow: false });
+      // HOLD swaps the falling piece with the stored one: the house swap icon, not a word
+      const glyph = s.icon === 'hold' ? this.add.image(x, y, touchIconTexture(this, 'swap', 72)) : null;
+      // like every house touch button: 70% opaque at rest, solid while held
+      const face = glyph ? [bg, ic, glyph] : [bg, ic];
+      for (const o of face) o.setAlpha(TOUCH_REST_ALPHA);
       const press = () => {
         lit.setAlpha(0.45); bg.setScale(0.95);
-        this.tweens.add({ targets: ic, scale: 0.85, duration: 60, yoyo: true });
+        for (const o of face) o.setAlpha(1);
+        this.tweens.add({ targets: glyph ? [ic, glyph] : ic, scale: 0.85, duration: 60, yoyo: true });
         if (s.act) { this.touchHeld[s.act] = true; this.held[s.act] = null; } else s.down?.();
       };
       const release = () => {
         bg.setScale(1);
+        for (const o of face) o.setAlpha(TOUCH_REST_ALPHA);
         this.tweens.add({ targets: lit, alpha: 0, duration: 160 });
         if (s.act) this.touchHeld[s.act] = false;
       };

@@ -94,6 +94,7 @@ const S: Record<string, Pair> = {
   loseHearts: ['Canların bitti', 'Out of hearts'],
   winAll: ['Zindan boşaldı!', 'The dungeon is empty!'],
   runDone: ['Görev bitti', 'Run over'],
+  finalDone: ['Son bölüm geçildi!', 'Final level cleared!'],
   loading: ['Hazırlanıyor…', 'Getting ready…'],
   chiefName: ['ZİNDANCIBAŞI', 'THE JAILER CHIEF'],
   chiefBar: ['Dikkati', 'Alertness'],
@@ -226,6 +227,7 @@ const S: Record<string, Pair> = {
   sumChief: ['Zindancıbaşı alt edildi: +{n}', 'Jailer Chief outwitted: +{n}'],
   sumScore: ['Puan', 'Score'],
   sumCounted: ['En iyi sonuç sayılır · koşuya +{n}', 'Best result counts · run +{n}'],
+  sumFullRun: ['Zafer için 20 bölümün hepsini tek koşuda geç', 'Clear all 20 levels in one run to win'],
   sumNew: ['YENİ REKOR', 'NEW BEST'],
   nextBtn: ['İLERİ', 'NEXT'],
   // the keyboard key help (desktop)

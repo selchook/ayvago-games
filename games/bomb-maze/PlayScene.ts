@@ -90,11 +90,11 @@ export class PlayScene extends ArcadeScene {
     this.stats = [sb, sr, ss];
     this.botChip = hudChip(this, 720 - HUD_MARGIN, row, { align: 'right', label: t('bots'), text: '0', color: '#ff8ac0' });
 
-    // touch: the standard floating stick on the left half walks, the A button drops a bomb
-    this.controls = new Controls(this, { joystick: true, buttons: ['A'] });
+    // touch: the standard floating stick on the left half walks, the A button (the house bomb
+    // icon) drops a bomb
+    this.controls = new Controls(this, { joystick: true, buttons: ['A'], buttonIcons: { A: 'bomb' } });
     this.stick = new StickDir(this.controls);
     if (this.controls.touchUi) {
-      txt(this, 610, 1048, t('bombBtn'), { title: true, size: 18, color: '#ffb199' }).setDepth(9002);
       txt(this, 200, 1150, loc({ tr: 'Bas ve sürükle: yürü', en: 'Touch and drag: walk' }), { size: 26, color: '#c9c3e6' })
         .setAlpha(0.7).setDepth(9002);
     }

@@ -771,7 +771,7 @@ export class DraftScreen extends Panel {
 
 // ------------------------------------------------------------------ the summary
 
-export interface Summary { n: number; stars: boolean[]; kills: number; time: number; runover: number; armor: number; scrap: number; supplies: number; score: number; join?: HeroId; pug?: boolean }
+export interface Summary { n: number; stars: boolean[]; kills: number; time: number; runover: number; armor: number; scrap: number; supplies: number; score: number; join?: HeroId; pug?: boolean; note?: string }
 
 export class SummaryScreen extends Panel {
   constructor(scene: Phaser.Scene, host: ScreenHost, o: Summary, onDone: () => void) {
@@ -800,6 +800,7 @@ export class SummaryScreen extends Panel {
     s.tweens.add({ targets: c, v: o.score, duration: 900, delay: 900, ease: 'Cubic.easeOut', onUpdate: () => score.setText(String(Math.round(c.v))) });
     if (o.join) this.content.add(labelAt(s, cx, top + 446, t('sumJoin', { name: t('h_' + o.join) }), S_TAG));
     else if (o.pug) this.content.add(labelAt(s, cx, top + 446, t('sumPug'), S_TAG));
+    else if (o.note) this.content.add(fitWidth(labelAt(s, cx, top + 446, o.note, S_TAG), SUM_W - 60));
     this.button(cx, cy + SUM_H / 2 + 4, 230, 56, ORANGE, t('cont'), () => { this.close(); onDone(); }, { sfx: 'ui-click' });
     this.fi = 0;
     this.showFocus();

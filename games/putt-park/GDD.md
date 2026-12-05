@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: levels
 modes: [solo]
-win: Finish the chosen round (9 or 18 holes); every finished round reports a win.
+win: Finish the chosen round (9 or 18 holes) in its total par or fewer strokes. A finished round over par is banked (the points count, win = false).
 ends_when: The last hole of the chosen course is finished (holed or stopped at the stroke limit) and its scorecard closed.
-won_flag: always
+won_flag: sometimes
 levels: 18 holes in 2 courses (Meadow 1–9, par 25; Castle 10–18, par 28), playable as 9 or 18
 session: 6–9 min for 9 holes, 12–18 min for 18 (about 40–60 s per hole)
 score: Points per hole from strokes against par (300 hole in one … 100 par … 10 worse, 0 at the stroke limit), summed over the round.
-issues: 2
+issues: 1
 ---
 
 # Putt Park — game design document
@@ -24,7 +24,8 @@ and eagles, and go for the hole in one.
 
 ## Goal
 
-Play a 9- or 18-hole round for the most points (strokes against par, golf names). Over many rounds:
+Play a 9- or 18-hole round for the most points (strokes against par, golf names); finishing at or
+under the round's par makes it a win. Over many rounds:
 a higher best round on the ayvago.com leaderboard.
 
 ## Core loop
@@ -56,20 +57,26 @@ a higher best round on the ayvago.com leaderboard.
 - **Stroke limit:** `par + 4` strokes on Normal, `par + 6` on Easy (`strokeLimit()`, `scoring.ts`).
   Stopping at the limit without holing out ends the hole as "picked up" (0 points).
 - **Penalties:** water or off the course: +1 stroke, the ball returns to where it was last hit
-  (`onOut()`, `PlayScene.ts:854`). A penalty that reaches the limit ends the hole.
+  (`onOut()`, `PlayScene.ts:865`). A penalty that reaches the limit ends the hole.
 - **Easy** (`TUNING`, `scoring.ts`): cup ×1.3, a cup magnet for slow balls, the aim line traces the
   real path to the first bounce, +6 strokes.
 
 ## How a round ends
 
-- **Win (every finished round):** after the last hole's scorecard is closed, `endGame({ win: true,
-  title: t('roundOver'), delay: 300 })` at `games/putt-park/PlayScene.ts:354`. The result screen shows
-  **ROUND OVER** / **TUR BİTTİ** in the win colour and plays the win jingle. Every finished round sends
-  `win: true`, whatever the score (even 0 points). Reachable by every player: a hole always ends,
-  holed or at the stroke limit.
+After the last hole's scorecard is closed, `games/putt-park/PlayScene.ts:355-356`:
+`endGame({ win: won, banked: !won, title: t('roundOver'), delay: 300 })` with
+`won = roundStrokes() <= roundPar()` (`PlayScene.ts:366-374`): the strokes of every hole, a picked-up
+hole counting its stroke limit, against the round's total par (Meadow 25, Castle 28, all 18 53). Both
+outcomes show **ROUND OVER** / **TUR BİTTİ**, a neutral title. A round always ends: every hole ends,
+holed or at the stroke limit.
+
+- **Win, at or under par:** `win: true`; the result screen shows the title in the win colour and plays
+  the win jingle; GHA_END sends `won: true`.
+- **Banked, over par:** `banked: true`; the points count and the result screen is dressed like a win,
+  but GHA_END sends `won: false` and no continue is offered.
 - **Loss:** none. There is no failure state.
-- **Hole ends** (not round ends): holed (`onSunk()` → `finishHole(true)`, `PlayScene.ts:850`), stroke
-  limit after a stop (`PlayScene.ts:825`) or after a penalty (`PlayScene.ts:878`).
+- **Hole ends** (not round ends): holed (`onSunk()` → `finishHole(true)`, `PlayScene.ts:862`), stroke
+  limit after a stop (`PlayScene.ts:836`) or after a penalty (`PlayScene.ts:889`).
 - **Other:** Retry / Menu from the pause overlay abandon the round without GHA_END.
 - **Ads:** `main.ts` has no `ads` block: no continue, no 2× reward.
 
@@ -85,8 +92,9 @@ preview and limit; Easy rounds stay off the best and the leaderboard. Nothing el
 
 Per hole (`POINTS`, `scoring.ts`): hole in one 300, albatross 250, eagle 200, birdie 150, par 100,
 bogey 60, double bogey 30, worse 10, picked up 0. The round's total is the GHA_END score and the best;
-higher is better. `game.json` declares `maxScore: 5400` (18 × 300) and `minDurationMs: 30000` for the
-platform.
+higher is better. Whether the round is a win depends on strokes, not points: at or under the round's
+par (see How a round ends). `game.json` declares `maxScore: 5400` (18 × 300) and
+`minDurationMs: 30000` for the platform.
 
 ## Modes
 
@@ -112,10 +120,7 @@ Kenney Impact / Interface sounds plus `oga/junkala-sfx`. Adaptive layout; no pla
 
 ## Open questions and issues
 
-1. **`win: true` on every finished round.** `PlayScene.ts:354` always passes `win: true`, even for a
-   round of all picked-up holes and 0 points, so the platform's won flag says nothing about how the
-   round went. A rule such as "at or under par" would give it meaning.
-2. **9- and 18-hole rounds share one leaderboard.** The score is a sum of per-hole points, so any
+1. **9- and 18-hole rounds share one leaderboard.** The score is a sum of per-hole points, so any
    18-hole round (max 5400) outscores a perfect nine (max 2700), and Meadow and Castle nines compete on
    the same board despite different difficulty (`ROUNDS`, `PlayScene.ts:36-40`). Only the All 18
    Holes choice can reach the top of the leaderboard.
