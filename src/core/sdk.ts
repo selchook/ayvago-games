@@ -12,8 +12,8 @@ let runContinues: 0 | 1 = 0;
 
 /**
  * GHA_END payload. `continues` is the platform's finishSession({ continues: 0 | 1 }): a run that
- * went on after a rewarded ad. The vendored adapter (2.7.0) builds GHA_END from score, won,
- * message and difficulty only, so the field reaches the platform once the adapter forwards it.
+ * went on after a rewarded ad (forwarded since adapter 2.8); `board` is the run's mode board
+ * (adapter 2.9, docs/adr/0032-mode-boards.md in the platform repo).
  */
 export type RunResult = GameResult & { continues?: 0 | 1 };
 
@@ -57,11 +57,13 @@ export const sdk = {
   /**
    * End of a run: the platform validates and records the score. `difficulty` (protocol 2.6):
    * easy runs are practice and stay off the leaderboards. A run that used a rewarded continue
-   * carries `continues: 1`.
+   * carries `continues: 1`. `board` (protocol 2.9): a non-default mode board's id (registry
+   * `modeBoard`); left out, the run goes to the game's default board.
    */
-  end(score: number, won: boolean, difficulty?: Difficulty): void {
+  end(score: number, won: boolean, difficulty?: Difficulty, board?: string): void {
     const result: RunResult = { score, won, difficulty };
     if (runContinues) result.continues = runContinues;
+    if (board) result.board = board;
     adapter?.endGame(result);
   },
   celebrate(): void {

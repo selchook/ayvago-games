@@ -9,7 +9,7 @@ import { addCrt, burst } from './fx';
 import { sdk } from './sdk';
 import { keyNav } from './keynav';
 import { net } from './net';
-import { currentGame, isLandscape } from './registry';
+import { currentGame, isLandscape, modeBoard } from './registry';
 import { asset, kenney, loadSfx } from './assets';
 import { isModern } from './style';
 import { difficulty, isEasy, offersDifficulty, setDifficulty, type Difficulty } from './difficulty';
@@ -492,6 +492,8 @@ export interface ResultData {
   /** A run the player banked on purpose (EndOptions.banked): looks like a win, reports won: false. */
   banked?: boolean;
   title?: string;
+  /** EndOptions.board: the run's mode board (protocol 2.9). */
+  board?: string;
 }
 
 export class GameOverScene extends Phaser.Scene {
@@ -528,18 +530,20 @@ export class GameOverScene extends Phaser.Scene {
     const offerDouble = !offerContinue && !!def.ads?.double && (def.ads.double.show?.(run) ?? true) && adsAvailable();
     // Easy runs are practice: the best (like the platform's leaderboard) counts Normal runs only.
     const easy = isEasy();
-    const newBest = !easy && (offerContinue ? score > getBest(def.meta.id) : submitBest(def.meta.id, score));
-    const best = offerContinue && newBest ? score : getBest(def.meta.id);
+    // a mode board (protocol 2.9) keeps its own best; the default board the game's old one
+    const board = modeBoard(def.meta, data.board);
+    const newBest = !easy && (offerContinue ? score > getBest(def.meta.id, board) : submitBest(def.meta.id, score, board));
+    const best = offerContinue && newBest ? score : getBest(def.meta.id, board);
     let ended = false;
     const finish = () => {
       if (ended) return;
       ended = true;
-      if (offerContinue && !easy) submitBest(def.meta.id, score);
-      sdk.end(score, !!data.win, difficulty());
+      if (offerContinue && !easy) submitBest(def.meta.id, score, board);
+      sdk.end(score, !!data.win, difficulty(), board);
       if (newBest && score > 0) sdk.celebrate();
     };
     if (!offerContinue) finish();
-    sdk.emit('gameOver', { score, best, win: !!data.win, banked: !!data.banked, newBest, difficulty: difficulty(), continueOffered: offerContinue, continues: sdk.continues });
+    sdk.emit('gameOver', { score, best, win: !!data.win, banked: !!data.banked, newBest, difficulty: difficulty(), continueOffered: offerContinue, continues: sdk.continues, board });
 
     const theme = overlayTheme();
     if (theme) {
@@ -749,8 +753,9 @@ export class GameOverScene extends Phaser.Scene {
     const def = currentGame();
     const { width, height } = this.scale;
     const land = isLandscape();
-    sdk.end(data.score ?? 0, !!data.win, difficulty());
-    sdk.emit('gameOver', { score: data.score ?? 0, win: !!data.win, online: true, difficulty: difficulty() });
+    const board = modeBoard(def.meta, data.board);
+    sdk.end(data.score ?? 0, !!data.win, difficulty(), board);
+    sdk.emit('gameOver', { score: data.score ?? 0, win: !!data.win, online: true, difficulty: difficulty(), board });
     backdrop(this, 0.78);
     if (land) overlayCard(this, 0.1, 0.92, 760);
     else overlayCard(this, 0.17, 0.8);

@@ -28,7 +28,7 @@ type ArcadeEntry = Pick<
   GameManifestInput,
   'title' | 'description' | 'category' | 'categories' | 'tags' | 'orientation' | 'input'
 > &
-  Partial<Pick<GameManifestInput, 'ageRating' | 'scoring' | 'version'>> & {
+  Partial<Pick<GameManifestInput, 'ageRating' | 'scoring' | 'version' | 'boards'>> & {
     slug: string;
     addedAt?: string;
     featured?: boolean;
@@ -716,7 +716,11 @@ export const ARCADE_GAMES: SeedGame[] = [
     tags: ['last', 'convoy', 'retro'],
     orientation: 'any',
     input: ['touch', 'keyboard', 'gamepad', 'mouse'],
-    version: '1.0.5',
+    boards: [
+      { id: 'campaign', title: { en: 'Campaign', tr: 'Kampanya' } },
+      { id: 'laststand', title: { en: 'Last Stand', tr: 'Son Savunma' } },
+    ],
+    version: '1.0.6',
     addedAt: '2026-11-22',
     portraitCards: true,
   }),
@@ -1186,7 +1190,12 @@ export const ARCADE_GAMES: SeedGame[] = [
       maxPerSecond: 1000,
       maxScore: 5400,
     },
-    version: '1.0.4',
+    boards: [
+      { id: 'all18', title: { en: 'All 18 Holes', tr: '18 Delik' } },
+      { id: 'meadow', title: { en: 'Meadow Course', tr: 'Çayır Parkuru' } },
+      { id: 'castle', title: { en: 'Castle Course', tr: 'Kale Parkuru' } },
+    ],
+    version: '1.0.5',
     addedAt: '2026-11-10',
     portraitCards: true,
   }),

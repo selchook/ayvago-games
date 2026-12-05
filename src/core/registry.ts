@@ -30,6 +30,30 @@ export interface GameMeta {
    * still plays in rooms reached through an old room link.
    */
   multiplayer?: boolean | number;
+  /**
+   * Platform overrides (scripts/gen-platform.mjs). `boards` (protocol 2.9): one leaderboard per game
+   * mode whose scores do not compare, 2 to 4 in display order; the first is the default board.
+   */
+  platform?: { boards?: ModeBoard[]; [key: string]: unknown };
+}
+
+/** A mode board (game.json `platform.boards`, docs/adr/0032-mode-boards.md in the platform repo). */
+export interface ModeBoard {
+  /** `[a-z0-9-]{1,24}`, sent in GHA_END `board`; never renamed once shipped. */
+  id: string;
+  title: Localized;
+}
+
+/**
+ * The board a run's `board` (EndOptions.board) stands for, as the platform resolves it: the id of
+ * one of the game's other boards, or undefined for the default board (the first one, a missing or
+ * an unknown id, and every run of a game without boards). The default board keeps the old
+ * storage key and the plain GHA_END.
+ */
+export function modeBoard(meta: GameMeta, board?: string): string | undefined {
+  const boards = meta.platform?.boards;
+  if (!board || !boards?.length || board === boards[0].id) return undefined;
+  return boards.some((b) => b.id === board) ? board : undefined;
 }
 
 export interface GameDefinition {

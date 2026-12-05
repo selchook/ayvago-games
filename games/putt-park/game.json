@@ -6,7 +6,15 @@
   "genres": ["sports", "casual", "puzzle"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.0.4",
+  "version": "1.0.5",
   "credits": ["3D models: Kenney Minigolf Kit and Nature Kit (CC0) — kenney.nl", "Sound effects: Kenney Impact and Interface Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org"],
-  "platform": { "addedAt": "2026-11-10", "scoring": { "maxScore": 5400, "minDurationMs": 30000 } }
+  "platform": {
+    "addedAt": "2026-11-10",
+    "scoring": { "maxScore": 5400, "minDurationMs": 30000 },
+    "boards": [
+      { "id": "all18", "title": { "en": "All 18 Holes", "tr": "18 Delik" } },
+      { "id": "meadow", "title": { "en": "Meadow Course", "tr": "Çayır Parkuru" } },
+      { "id": "castle", "title": { "en": "Castle Course", "tr": "Kale Parkuru" } }
+    ]
+  }
 }

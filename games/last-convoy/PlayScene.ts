@@ -16,7 +16,7 @@
 import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, CarSteering, t, isEasy, isLandscape, hudChip, HUD_ROW_Y, HUD_ROW2_Y, HUD_MARGIN, HUD_GAP, hudRightEdge, labelAt, labelTexture, fitWidth,
-  FmtLine, GlyphText, isModalOpen, upper, playerCharacter, showKeyHelp, TOUCH_COLORS, type HudChip, type LabelStyle, type KeyHelpHint,
+  FmtLine, GlyphText, isModalOpen, upper, playerCharacter, showKeyHelp, TOUCH_COLORS, type HudChip, type LabelStyle, type KeyHelpHint, type EndOptions,
 } from '@core';
 import { THREE, type World3D } from '@core/three';
 import { View } from './view';
@@ -125,6 +125,14 @@ export class PlayScene extends ArcadeScene {
   private hinted = new Set<string>();
   private driveKeys!: { left: Phaser.Input.Keyboard.Key[]; right: Phaser.Input.Keyboard.Key[]; up: Phaser.Input.Keyboard.Key[]; down: Phaser.Input.Keyboard.Key[]; nitro: Phaser.Input.Keyboard.Key[] };
   perf = { frames: 0 };
+
+  /**
+   * Every run ends on its mode's leaderboard (game.json `platform.boards`): Last Stand on its own
+   * board, the campaign (and a single mission) on the default one.
+   */
+  override endGame(o: EndOptions = {}): void {
+    super.endGame({ ...o, board: this.run?.kind === 'stand' ? 'laststand' : 'campaign' });
+  }
 
   createGame(): void {
     this.meta = loadMeta();

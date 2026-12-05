@@ -20,6 +20,12 @@ export interface EndOptions {
   banked?: boolean;
   /** Override the title shown on the result screen (already translated). */
   title?: string;
+  /**
+   * Protocol 2.9: the mode board this run belongs to, one of the ids under `platform.boards` in
+   * game.json (the default board's own id, or none, is the default board). It picks the run's
+   * local best and goes to the platform in GHA_END.
+   */
+  board?: string;
   /** Online: the round ended level (decides who starts the next round). */
   draw?: boolean;
   delay?: number;
@@ -201,7 +207,7 @@ export abstract class ArcadeScene extends Phaser.Scene {
     this.physics?.world?.pause();
     this.time.delayedCall(o.delay ?? 600, () => {
       this.scene.pause();
-      this.scene.launch('GameOver', { score: this.score, win: !!o.win, banked: !o.win && !!o.banked, title: o.title });
+      this.scene.launch('GameOver', { score: this.score, win: !!o.win, banked: !o.win && !!o.banked, title: o.title, board: o.board });
     });
   }
 }

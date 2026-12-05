@@ -92,6 +92,9 @@ for (const slug of readdirSync(join(root, 'games')).sort()) {
     // three or four seats).
     players: { min: 1, max: typeof m.multiplayer === 'number' ? m.multiplayer : m.multiplayer ? 2 : 1 },
     scoring: { ...DEFAULT_SCORING, ...(m.platform?.scoring ?? {}) },
+    // game.json `platform.boards` → mode boards (protocol 2.9): one leaderboard per mode whose
+    // scores do not compare, the first the default board; the game sends the others' ids in GHA_END.
+    ...(m.platform?.boards ? { boards: m.platform.boards.map((b) => ({ id: b.id, title: { en: b.title.en, tr: b.title.tr } })) } : {}),
     ads: { rewarded: [], interstitial: [] },
     ageRating: m.platform?.ageRating ?? '3+',
     sdkVersion: 2,
@@ -130,6 +133,7 @@ const entries = games.map(({ slug, manifest: m }) => {
   const e = { slug, title: m.title, description: m.description, category: m.category, categories: m.categories, tags: m.tags, orientation: m.orientation, input: m.input };
   if (m.ageRating !== '3+') e.ageRating = m.ageRating;
   if (JSON.stringify(m.scoring) !== DEFAULT_TEXT) e.scoring = m.scoring;
+  if (m.boards) e.boards = m.boards;
   if (m.version !== '1.0.0') e.version = m.version;
   const p = platformOf(slug);
   if (p.addedAt && p.addedAt !== ADDED_AT) e.addedAt = p.addedAt;
@@ -163,7 +167,7 @@ type ArcadeEntry = Pick<
   GameManifestInput,
   'title' | 'description' | 'category' | 'categories' | 'tags' | 'orientation' | 'input'
 > &
-  Partial<Pick<GameManifestInput, 'ageRating' | 'scoring' | 'version'>> & {
+  Partial<Pick<GameManifestInput, 'ageRating' | 'scoring' | 'version' | 'boards'>> & {
     slug: string;
     addedAt?: string;
     featured?: boolean;

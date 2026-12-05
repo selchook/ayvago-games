@@ -43,6 +43,22 @@
     "maxPerSecond": 1000,
     "maxScore": 10000000
   },
+  "boards": [
+    {
+      "id": "campaign",
+      "title": {
+        "en": "Campaign",
+        "tr": "Kampanya"
+      }
+    },
+    {
+      "id": "laststand",
+      "title": {
+        "en": "Last Stand",
+        "tr": "Son Savunma"
+      }
+    }
+  ],
   "ads": {
     "rewarded": [],
     "interstitial": []
@@ -74,5 +90,5 @@
       "tr": "/games/last-convoy/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.5"
+  "version": "1.0.6"
 }
