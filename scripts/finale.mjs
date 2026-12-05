@@ -18,7 +18,8 @@
 //     start?: async (t) => {},                   Menu -> Play (default: press Enter)
 //     cases: [{
 //       id: 'win' | 'lose' | 'draw' | '<name>',  the ending this case reaches
-//       expect: 'win' | 'lose',                  whether the result screen must say win
+//       expect: 'win' | 'lose' | 'banked',       the result: a win, a loss, or a run the player banked
+//                                                (endGame({ banked: true }): won false, dressed like a win)
 //       note: 'Level 10 cleared: ...',           one line: what the ending is (from the GDD)
 //       timeout?: 60000,                         ms for the round to end after run()
 //       run: async (t) => {},                    bring the game to the edge of the ending
@@ -123,11 +124,12 @@ async function runCase(slug, recipe, c, lang, meta) {
     res.resultFrame = await shot('result');
     const data = await page.evaluate(() => {
       const d = window.__ayvago.game.scene.getScene('GameOver').scene.settings.data ?? {};
-      return { score: d.score ?? null, win: !!d.win, title: d.title ?? null };
+      return { score: d.score ?? null, win: !!d.win, banked: !!d.banked, title: d.title ?? null };
     });
     Object.assign(res, data, { reached: true });
-    res.ok = errors.length === 0 && data.win === (c.expect === 'win');
-    if (data.win !== (c.expect === 'win')) errors.push(`result screen says win=${data.win}, expected ${c.expect}`);
+    const got = data.win ? 'win' : data.banked ? 'banked' : 'lose';
+    res.ok = errors.length === 0 && got === c.expect;
+    if (got !== c.expect) errors.push(`result screen says ${got}, expected ${c.expect}`);
   } catch (e) {
     errors.push('flow: ' + String(e.message).split('\n')[0]);
     res.stuckFrame = await shot('stuck').catch(() => null);

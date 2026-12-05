@@ -110,8 +110,8 @@
         "tr": "Puan nasıl hesaplanır?"
       },
       "a": {
-        "en": "Coins, gems, pots and the relic score as you play. A cleared ruin adds a realm bonus, 300 points per star, a time bonus under par and a no-damage bonus.",
-        "tr": "Altınlar, mücevherler, kırılan çömlekler ve eser oynarken puan getirir. Biten bir harabe her diyarda büyüyen bir bitiş bonusu, yıldız başına 300 puan, hedef süre altında süre bonusu ve hiç hasar almazsan ayrıca bonus ekler."
+        "en": "Coins, gems, pots and the relic score as you play. A cleared ruin adds a realm bonus, 300 points per star, a time bonus under par and a no-damage bonus. Within one run each ruin counts once, at your best result: replaying it adds only what beats that.",
+        "tr": "Altınlar, mücevherler, kırılan çömlekler ve eser oynarken puan getirir. Biten bir harabe her diyarda büyüyen bir bitiş bonusu, yıldız başına 300 puan, hedef süre altında süre bonusu ve hiç hasar almazsan ayrıca bonus ekler. Bir macerada her harabe bir kez, en iyi sonucunla sayılır: tekrar oynadığında yalnızca o sonucu aşan puan eklenir."
       }
     },
     {

@@ -379,6 +379,8 @@ export interface SummaryData {
   bonus: number;
   noHit: number;
   score: number;
+  /** A replay of a stage already counted in this run: what it added to the run (its best counts once). */
+  counted?: number;
 }
 
 export class SummaryScreen extends Panel {
@@ -412,6 +414,8 @@ export class SummaryScreen extends Panel {
     const tw = { v: 0 };
     this.counters.push(tw);
     s.tweens.add({ targets: tw, v: d.score, duration: 900, delay: 900, ease: 'Cubic.easeOut', onUpdate: () => { if (!this.closed) sc.setText(String(Math.round(tw.v))); } });
+    // beside the score: a replayed stage only adds what beats its best in this run
+    if (d.counted !== undefined) this.content.add(fitWidth(labelAt(s, W / 2 + 112, top + 486, t('sumCounted').replace('{n}', String(d.counted)), S_DESC, 0), 196));
     this.button(W / 2, cy + SUM_H / 2 + 6, 230, 62, ORANGE, t('nextBtn'), () => { this.close(); onNext(); });
     this.fi = 0;
     this.showFocus();

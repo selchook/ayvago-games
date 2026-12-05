@@ -110,8 +110,8 @@
         "tr": "Puan nasıl kazanılır?"
       },
       "a": {
-        "en": "Coins are worth 10 points, gems 100 to 500 and beaten enemies 150 to 250. A cleared stage adds 500 plus 250 per world after the first, 300 per star, 25 per second under the par time and 750 for taking no hits.",
-        "tr": "Altın 10 puan, mücevherler 100 ile 500, yenilen düşmanlar 150 ile 250 puandır. Geçilen bölüm 500 artı ilk dünyadan sonraki her dünya için 250, yıldız başına 300, hedef sürenin altındaki her saniye için 25 ve hasar almadıysan 750 puan ekler."
+        "en": "Coins are worth 10 points, gems 100 to 500 and beaten enemies 150 to 250. A cleared stage adds 500 plus 250 per world after the first, 300 per star, 25 per second under the par time and 750 for taking no hits. Within one run each stage counts once, at your best result: replaying it adds only what beats that.",
+        "tr": "Altın 10 puan, mücevherler 100 ile 500, yenilen düşmanlar 150 ile 250 puandır. Geçilen bölüm 500 artı ilk dünyadan sonraki her dünya için 250, yıldız başına 300, hedef sürenin altındaki her saniye için 25 ve hasar almadıysan 750 puan ekler. Bir turda her bölüm bir kez, en iyi sonucunla sayılır: tekrar oynadığında yalnızca o sonucu aşan puan eklenir."
       }
     },
     {

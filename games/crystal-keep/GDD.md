@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear at least one map and press FINISH on its map-clear card (the last map offers only FINISH).
-ends_when: FINISH after a cleared map (win), or the keep's lives run out on a map (loss).
+win: Clear the last map, Frozen Pass, and press FINISH on its map-clear card; FINISH after an earlier map banks the run (not a win).
+ends_when: FINISH after the last map (win), FINISH after an earlier map (banked, won = false), or the keep's lives run out on a map (loss).
 won_flag: sometimes
 levels: 3 maps of 12, 14 and 15 waves
 session: 8–12 min per map; a full three-map run about 30–40 min
 score: Kills, wave-clear bonuses, early wave calls and a clear bonus per map, summed over the run.
-issues: 3
+issues: 2
 ---
 
 # Crystal Keep — game design document
@@ -24,7 +24,8 @@ powers, and spend Crystal Shards from cleared maps on a permanent Talent board.
 
 ## Goal
 
-In one round: clear maps in order (up to three) without the keep falling, and bank the run's total.
+In one round: clear maps in order (up to three) without the keep falling; clearing the last map wins,
+FINISH earlier banks the run's total.
 Over many rounds: unlock the later maps (a star on the previous one), earn more stars, Shards and
 talents, and beat the best score (Normal only).
 
@@ -83,13 +84,18 @@ The rules are the pure simulation `sim.ts`, shared with the autopilot bot (`bot.
 
 ## How a round ends
 
-- **Win:** on the map-clear card, FINISH (or the only button after the third map) ends the round with
-  `win: true` and the title "THE CRYSTAL IS SAFE!" / "KRİSTAL GÜVENDE!"
-  (`games/crystal-keep/PlayScene.ts:1877`, buttons at `PlayScene.ts:1852` and `1859`). Reachable after
-  clearing a single map. Per `docs/GAMES.md` the balance bot always clears Green Valley and River
-  Crossing on Normal and loses about four in ten Frozen Pass runs.
+- **Win:** FINISH, the only button on the map-clear card of the last map (Frozen Pass), ends the round
+  with `win: true` and the title "THE CRYSTAL IS SAFE!" / "KRİSTAL GÜVENDE!"
+  (`finishRun()`, `games/crystal-keep/PlayScene.ts:1879`; button at `PlayScene.ts:1852`). A run may start
+  on any unlocked map, so a run that starts on Frozen Pass and clears it wins too. Per `docs/GAMES.md`
+  the balance bot always clears Green Valley and River Crossing on Normal and loses about four in ten
+  Frozen Pass runs.
+- **Banked (not a win):** FINISH on the map-clear card of Green Valley or River Crossing
+  (`PlayScene.ts:1859`) ends the round through the same line with `banked: true` and the same title: the
+  run's total is sent with `won: false`, no continue is offered, the result screen is dressed like a
+  win.
 - **Loss:** the keep's lives reach zero (`sim.ts:1103-1106`); the keep explodes and the round ends with
-  "THE KEEP HAS FALLEN" / "KALE DÜŞTÜ", `win: false` (`games/crystal-keep/PlayScene.ts:1889`). The score
+  "THE KEEP HAS FALLEN" / "KALE DÜŞTÜ", `win: false` (`games/crystal-keep/PlayScene.ts:1891`). The score
   includes the maps already cleared in the run.
 - **Other:** NEXT MAP returns to the map select inside the same round (only the next map can start,
   `PlayScene.ts:317`). Quitting from the pause menu ends without a result.
@@ -116,7 +122,9 @@ The rules are the pure simulation `sim.ts`, shared with the autopilot bot (`bot.
 Kills score 10 / 8 / 25 / 15 / 30 / 300 / 400 (zombie, runner, brute, UFO, gunship, giant,
 mothership); a cleared wave `50 + 10 × wave`; an early call 5 points per bonus gold; a cleared map
 `20 × lives left + 250 × stars` (`sim.ts:941`, `986`, `848`, `1297-1299`). Maps add up in `runBase`
-(`PlayScene.ts:1773-1775`). The total is sent in GHA_END; Easy runs are not ranked. Higher is better.
+(`PlayScene.ts:1773-1775`). Within a run only the next map can start (`PlayScene.ts:317`), so each map
+counts once. The total is sent in GHA_END whether the run is won, banked or lost; Easy runs are not
+ranked. Higher is better.
 
 ## Modes
 
@@ -144,12 +152,8 @@ sounds; the core's `stage1` play track plus select and boss music. No platform c
 
 ## Open questions and issues
 
-1. FINISH is offered after every cleared map, not only the third (`games/crystal-keep/PlayScene.ts:1859`),
-   and a run can start on any unlocked map (`PlayScene.ts:311-318`). So "THE CRYSTAL IS SAFE!" with
-   `win: true` (`PlayScene.ts:1877`) can mean one cleared map, and leaderboard totals mix one-map and
-   three-map runs.
-2. The Focus talent says "Power cooldowns −10%" (`games/crystal-keep/strings.ts:179`, `377`), but the
+1. The Focus talent says "Power cooldowns −10%" (`games/crystal-keep/strings.ts:179`, `377`), but the
    code applies ×0.92, an 8% cut (`games/crystal-keep/meta.ts:132`).
-3. The guide calls the third map "Snowy Pass" (`games/crystal-keep/guide.json`, about), while the game
+2. The guide calls the third map "Snowy Pass" (`games/crystal-keep/guide.json`, about), while the game
    shows "Frozen Pass" (`games/crystal-keep/strings.ts:230`). `docs/GAMES.md:30` also still describes the
    game as portrait, but `game.json` is adaptive.

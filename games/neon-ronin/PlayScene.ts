@@ -496,7 +496,7 @@ export class PlayScene extends ArcadeScene {
       this.panel = null;
       entry.to = 'map';
       this.phase = 'end';
-      this.endGame({ win: true, title: t('runBanked'), delay: 200 });
+      this.endGame({ banked: true, title: t('runBanked'), delay: 200 });
     }, () => this.pickAtResults(rs));
     this.panel = rs;
   }

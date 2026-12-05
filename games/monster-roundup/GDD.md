@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Clear level 20 (the Big Alien boss) — or end the run on the map, which also counts as a win.
+win: Clear level 20 (the Big Alien boss). END RUN on the map banks the run's score with win = false.
 ends_when: The mech's hull hearts run out in a level, the player presses END RUN on the map, or level 20 is cleared.
 won_flag: sometimes
 levels: 20 handcrafted levels in 4 sectors of 5 (a three-phase boss ends each sector)
 session: 10–20 min a sitting (a level takes 1.5–4 min against a par of 75–240 s; the full campaign about 1 h)
-score: Captures × combo (up to ×4), snacks, crates and bosses in a level, plus par, unharmed, star, clear and sector bonuses, summed over the run.
-issues: 3
+score: Captures × combo (up to ×4), snacks, crates and bosses in a level, plus par, unharmed, star, clear and sector bonuses; each level counts once per run, at its best (a replay adds only what beats that best).
+issues: 1
 ---
 
 # Monster Roundup — game design document
@@ -79,17 +79,19 @@ From `games/monster-roundup/sim.ts` (60 Hz) and `defs.ts`:
 
 A "round" is a run: mech select, the map, any number of levels, and the end.
 
-- **Loss:** `games/monster-roundup/PlayScene.ts:540` — `endGame({ title: t('loseHull'), delay: 1600 })`
+- **Loss:** `games/monster-roundup/PlayScene.ts:545` — `endGame({ title: t('loseHull'), delay: 1600 })`
   when the hull reaches 0 (`die()`). Title **MECH DOWN / ROBOT DÜŞTÜ**, `win` false.
-- **Win (campaign):** `PlayScene.ts:592` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
+- **Win (campaign):** `PlayScene.ts:598` — `endGame({ win: true, title: t('winAll'), delay: 200 })` after
   the summary of level 20. Title **STATION SECURE / İSTASYON GÜVENDE**.
-- **Win (end run):** `PlayScene.ts:217` — `endGame({ win: true, title: t('runDone'), delay: 150 })` from
-  the map's END RUN button (`screens.ts:459`). Title **RUN OVER / TUR BİTTİ**, `win: true`.
+- **Banked (end run):** `PlayScene.ts:221` — `endGame({ banked: true, title: t('runDone'), delay: 150 })`
+  from the map's END RUN button (`screens.ts:459`). Title **RUN OVER / TUR BİTTİ**: the player keeps the
+  run's score, GHA_END sends `won: false`, no continue is offered and the result screen is dressed like
+  a win.
 - **Other:** pause menu RETRY / MENU (no result screen).
 - **Ads** (`main.ts:145-149`): `continue` once per run, full hearts where the mech fell
-  (`PlayScene.ts:600-613`); `double` doubles the run's credits (never the score) when it earned some.
+  (`PlayScene.ts:607-620`); `double` doubles the run's credits (never the score) when it earned some.
 
-A win is reachable by clearing level 20, or at any time by ending the run on the map.
+A win is reachable only by clearing level 20.
 
 ## Progression and difficulty
 
@@ -105,10 +107,12 @@ A win is reachable by clearing level 20, or at any time by ending the run on the
 
 Per capture: the monster's points (×2.5 when evolved, ×0.6 for a split half) × combo; captures
 within 6 s raise the combo to ×4 (`sim.ts:1604-1609`). Boss 2500 × combo, snack 20, crate 15. On a clear
-(`PlayScene.ts:557-562`): 10 per second under par, 400 unharmed, 300 per star (all banked, no damage,
-par), 500 clear, 150 × sector index. The run score is the sum over every level played in the run and is
-sent in GHA_END; higher is better. Credits (5 / 12 / 80 per capture, 30 + 12 × sector per clear, 15 per
-new star) buy upgrades only.
+(`PlayScene.ts:575-580`): 10 per second under par, 400 unharmed, 300 per star (all banked, no damage,
+par), 500 clear, 150 × sector index. Within one run each level counts once, at the player's best result
+for it (`runscore.ts`, used at `PlayScene.ts:325` and `:580`): a replay adds only the points that
+beat the level's earlier best in this run, and its level card says "Best result counts · run +N". The
+run score is the sum of those per-level bests and is sent in GHA_END; higher is better. Credits
+(5 / 12 / 80 per capture, 30 + 12 × sector per clear, 15 per new star) buy upgrades only.
 
 ## Modes
 
@@ -134,11 +138,6 @@ The mechs are the pack's robots, not the player's platform character.
 
 ## Open questions and issues
 
-1. **END RUN reports a win.** `PlayScene.ts:217` ends a run stopped on the map with `win: true` and
-   "RUN OVER", so a run ended at once with 0 points sends `won: true` to ayvago.com.
-2. **Level 20 alone wins.** The map lets a run start at any unlocked level (`screens.ts:468-496`) and
-   clearing level 20 always ends with STATION SECURE and `win: true` (`PlayScene.ts:592`), so a returning
+1. **Level 20 alone wins.** The map lets a run start at any unlocked level (`screens.ts:468-496`) and
+   clearing level 20 always ends with STATION SECURE and `win: true` (`PlayScene.ts:598`), so a returning
    player can win by replaying only the last level.
-3. **Run score rewards replaying.** Unlocked levels persist and every level played adds to the run's
-   score (`PlayScene.ts:557-562`), so the best scores come from long runs of replayed levels rather than
-   from progress; decide whether that is what the leaderboard should measure.

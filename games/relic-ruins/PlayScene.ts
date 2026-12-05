@@ -18,6 +18,7 @@ import { MapScreen, SummaryScreen, ShopScreen, type Panel, type ScreenHost } fro
 import { PlayHud, ActionButton, S_BANNER, S_BIG, S_SUBBANNER, S_TOAST, S_WARN, S_POWER, S_HINT, S_PROMPT, levelLabel } from './hud';
 import { VERDIGRIS } from './paint';
 import { makeArt } from './art';
+import { RunScore } from './runscore';
 
 type Phase = 'map' | 'intro' | 'play' | 'clear' | 'summary' | 'shop' | 'dead' | 'end';
 
@@ -49,6 +50,8 @@ export class PlayScene extends ArcadeScene {
   private revived = false;
   private banked = 0;
   private scored = 0;
+  /** Each ruin counts once per run, at its best (a replay adds only what beats that best). */
+  private runScore = new RunScore();
   get runCoins(): number { return runCoinsNow; }
   set runCoins(n: number) { runCoinsNow = n; }
   private toastImg: Phaser.GameObjects.Image | null = null;
@@ -80,6 +83,7 @@ export class PlayScene extends ArcadeScene {
     this.phaseT = 0;
     this.hitStop = 0;
     this.revived = false;
+    this.runScore.reset();
     this.banked = 0;
     this.scored = 0;
     this.runCoins = 0;
@@ -167,7 +171,7 @@ export class PlayScene extends ArcadeScene {
   private endRun(): void {
     this.closePanel();
     this.phase = 'end';
-    this.endGame({ win: true, title: t('runDone'), delay: 150 });
+    this.endGame({ banked: true, title: t('runDone'), delay: 150 });
   }
 
   // ---------------------------------------------------------------- a level
@@ -184,6 +188,7 @@ export class PlayScene extends ArcadeScene {
     this.view.warm();
     this.banked = 0;
     this.scored = 0;
+    this.runScore.begin(n);
     this.bot = null;
     this.phase = 'intro';
     this.phaseT = 0;
@@ -245,7 +250,7 @@ export class PlayScene extends ArcadeScene {
     // the run's score follows the level's points
     if (this.phase === 'play' || this.phase === 'clear' || this.phase === 'dead') {
       const more = s.points - this.scored;
-      if (more > 0) { this.addScore(more); this.scored = s.points; }
+      if (more > 0) { this.addScore(this.runScore.add(more)); this.scored = s.points; }
     }
     const mode = this.phase === 'map' || this.phase === 'shop' ? 'preview' : this.phase === 'intro' ? 'intro' : 'follow';
     this.view.sync(s, dt, { camera: mode, introT: this.phaseT / INTRO_TIME });
@@ -456,7 +461,7 @@ export class PlayScene extends ArcadeScene {
     const b = clearBonus(s);
     const starPts = stars.filter(Boolean).length * SCORE.star;
     const extra = b.time + b.noHit + starPts + SCORE.clear + SCORE.perWorld * w;
-    this.addScore(extra);
+    this.addScore(this.runScore.add(extra));
     this.bank(s);
     const prize = CLEAR_COINS(w) + newStars.filter(Boolean).length * STAR_COINS;
     this.meta.coins += prize;
@@ -470,6 +475,7 @@ export class PlayScene extends ArcadeScene {
     saveMeta(this.meta);
     this.panel = new SummaryScreen(this, this.host, {
       n, stars, newStars, coins: st.coins + prize, gems: `${st.gems}/${s.c.gems}`, time: st.time, newBest, bonus: b.time, noHit: b.noHit, score: s.points + extra,
+      counted: this.runScore.replay ? this.runScore.gained : undefined,
     }, () => {
       this.panel = null;
       if (n === LEVEL_COUNT) { this.phase = 'end'; this.endGame({ win: true, title: t('winAll'), delay: 200 }); return; }

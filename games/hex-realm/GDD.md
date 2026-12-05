@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Beat a chapter boss (Grukk the troll, Morvane the mage, Lord Varek) or end the day at the inn; Lord Varek ends the campaign.
-ends_when: A session (journey) ends when the hero falls, a boss is beaten, or the player chooses END THE DAY at the inn.
+win: Beat a chapter boss (Grukk the troll, Morvane the mage, Lord Varek); Lord Varek ends the campaign. END THE DAY at the inn banks the journey (not a win).
+ends_when: A session (journey) ends when the hero falls (loss), a boss is beaten (win), or the player chooses END THE DAY at the inn (banked, won = false).
 won_flag: sometimes
 levels: 6 quests on one hand-made 11 x 17 hex map, then the endless rift and New Game+ cycles
 session: 6–12 min per journey (one boss chapter); the whole campaign about 20–35 min on Normal
-score: The campaign's renown (saved, growing across journeys): battle XP + half the gold, quests 200–1500, bosses 400 x (1 + cycle), camps 80, rift floors.
-issues: 2
+score: The renown this journey earned (the campaign's saved renown grows across journeys; only this session's part is sent): battle XP + half the gold, quests 200–1500, bosses 400 x (1 + cycle), camps 80, rift floors.
+issues: 1
 ---
 
 # Hex Realm — game design document
@@ -26,7 +26,7 @@ on the way from a bandit chief to the dark castle's lord.
 
 Over a campaign: finish the six quests and defeat Lord Varek, then push the endless rift and New Game+
 cycles. Within a session ("journey"): get as far as possible before falling, beating a boss or
-resting. Over many sessions: grow the realm's renown, which is the score.
+resting. Over many sessions: grow the realm's renown; each session's score is the renown that journey earned.
 
 ## Core loop
 
@@ -89,17 +89,19 @@ resting. Over many sessions: grow the realm's renown, which is the score.
 
 ## How a round ends
 
-A round is one journey. Every end goes through `summary()` (`PlayScene.ts:1367-1406`), a card with
-the renown, level, kills and gold, and then `finishSession()`, which sets the score to the total
-renown and calls `endGame({ win: this.summaryWin, title })` at `PlayScene.ts:1416`.
+A round is one journey. Every end goes through `summary()` (`PlayScene.ts:1368-1408`), a card with
+the renown this journey earned, the level, kills and gold, and then `finishSession()`, which sets the
+score to the journey's renown and calls `endGame({ win: this.summaryWin, banked: this.summaryBanked,
+title })` at `games/hex-realm/PlayScene.ts:1419`.
 
-- **Win, chapter:** a won fight in which Grukk or Morvane died (`PlayScene.ts:1334`); title
+- **Win, chapter:** a won fight in which Grukk or Morvane died (`PlayScene.ts:1335`); title
   CHAPTER COMPLETE! (BÖLÜM TAMAM!), `win: true`.
 - **Win, campaign:** a won fight in which Lord Varek died; title THE REALM IS SAVED! (DİYAR
   KURTULDU!), `win: true`. The same titles follow the troll, mage and lord on rift boss floors.
-- **Win, rest:** END THE DAY at the inn (`PlayScene.ts:992`); title JOURNEY SAVED (YOLCULUK
-  KAYDEDİLDİ), `win: true`.
-- **Loss:** a lost fight (`PlayScene.ts:1324`); title FALLEN IN BATTLE (SAVAŞTA DÜŞTÜN),
+- **Banked, rest (not a win):** END THE DAY at the inn (`PlayScene.ts:993`, `summary('restTitle',
+  true, undefined, true)`); title JOURNEY SAVED (YOLCULUK KAYDEDİLDİ), `banked: true`: the journey's
+  renown is sent with `won: false`, the result screen is dressed like a win (colour, jingle).
+- **Loss:** a lost fight (`PlayScene.ts:1325`); title FALLEN IN BATTLE (SAVAŞTA DÜŞTÜN),
   `win: false`.
 - **Other:** quitting from the pause menu; progress is saved after every fight anyway.
 
@@ -118,11 +120,14 @@ win and 95% of the gold kept on a fall; Easy runs are practice.
 
 ## Scoring and records
 
-The score is the campaign's renown (`PlayScene.ts:1415`), which never goes down
-(`campaign.ts:576-640`): won battles add XP + half the gold (x1.2 with the Glory card), a lost fight
-its XP, quests 200 / 600 / 300 / 300 / 900 / 1500, each boss 400 x (1 + cycle), each camp 80, each
-rift floor 120 x ceil(floor / 2). Higher is better; the platform keeps the best, which is the latest
-total.
+The campaign's renown is saved and never goes down (`campaign.ts:576-640`): won battles add XP + half
+the gold (x1.2 with the Glory card), a lost fight its XP, quests 200 / 600 / 300 / 300 / 900 / 1500,
+each boss 400 x (1 + cycle), each camp 80, each rift floor 120 x ceil(floor / 2). The score of a
+session is the renown **this journey** earned: the saved renown minus what it held when the journey
+began (`journeyRenown()`, `PlayScene.ts:1426-1428`; the HUD, the summary's "Renown earned" line and
+GHA_END all show it), so a session never re-sends the renown of earlier sessions. Quests, camps and
+bosses pay once per cycle and a cleared place cannot be entered again (`campaign.ts:513-520`); rift
+floors only go up. Higher is better.
 
 ## Modes
 
@@ -151,12 +156,7 @@ Quaternius model).
 
 ## Open questions and issues
 
-1. END THE DAY counts as a win. `endDay` (`PlayScene.ts:992`) calls `summary('restTitle', true)`, and
-   the hero starts each session on the village hex (`hexmap.ts:53-56`), so a session can be "won" in
-   seconds. Because the score sent is the campaign's whole saved renown, such a short session also
-   reports a large total over a few seconds of play, which the platform's `maxPerSecond` check (1000,
-   `public/games/hex-realm/ayvago.json`) can reject once the renown is large.
-2. The rift's own ending is dead. `riftTitle` (THE RIFT CLOSES / YARIK KAPANDI, `strings.ts:126`,
+1. The rift's own ending is dead. `riftTitle` (THE RIFT CLOSES / YARIK KAPANDI, `strings.ts:126`,
    `:361`) is only baked (`PlayScene.ts:129`) and never shown; rift boss floors set `out.boss`
    (`campaign.ts:627-629`) and end with CHAPTER COMPLETE! or a second THE REALM IS SAVED!
-   (`PlayScene.ts:1334`).
+   (`PlayScene.ts:1335`).

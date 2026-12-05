@@ -273,7 +273,7 @@ export class PlayScene extends ArcadeScene {
     this.fade = this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x06040c, 1).setOrigin(0).setScrollFactor(0).setDepth(9300);
     this.tweens.add({ targets: this.fade, alpha: 0, duration: 500 });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.view.dispose());
-    this.setScore(this.camp.s.renown);
+    this.setScore(this.journeyRenown());
 
     if (!this.camp.s.chosen) this.openClassSelect(false);
     else this.enterMap(true);
@@ -606,7 +606,7 @@ export class PlayScene extends ArcadeScene {
 
   private updateHud(dt: number): void {
     const c = this.camp, s = c.s;
-    if (this.score !== s.renown) this.setScore(s.renown);
+    if (this.score !== this.journeyRenown()) this.setScore(this.journeyRenown());
     if (this.shown.level !== s.level) { this.shown.level = s.level; this.hud.setLevel(s.level); }
     const b = this.battle;
     const gold = s.gold + (b && this.phase === 'battle' ? b.gold : 0);
@@ -989,7 +989,8 @@ export class PlayScene extends ArcadeScene {
     this.camp.save();
     this.s('door', 0.4, 0.2);
     this.openPanel(new VillageScreen(this, this.camp, this.host(), {
-      endDay: () => { this.panel?.close(); this.summary('restTitle', true); },
+      // a rest the player chose: the journey's renown is banked, not a victory
+      endDay: () => { this.panel?.close(); this.summary('restTitle', true, undefined, true); },
       newGamePlus: () => { this.camp.newGamePlus(); this.camp.save(); this.view.placeParty(this.camp); this.s('fanfare', 0.5); },
       chooseClass: () => { this.panel?.close(); this.openClassSelect(true); },
       newCampaign: () => {
@@ -1029,7 +1030,7 @@ export class PlayScene extends ArcadeScene {
     this.switchHud();
     const pick = (cls: ClassId) => {
       this.camp.setClass(cls);
-      if (!this.camp.s.chosen) { this.camp.reset(cls); this.camp.s.chosen = true; }
+      if (!this.camp.s.chosen) { this.camp.reset(cls); this.camp.s.chosen = true; this.session = { renown: 0, kills: 0, gold: 0, level: 1 }; }
       this.camp.save();
       this.s('fanfare', 0.45);
       this.panel?.close();
@@ -1364,7 +1365,7 @@ export class PlayScene extends ArcadeScene {
   // ------------------------------------------------------------------ the end of a session
 
   /** The journey's summary card; then the result screen. */
-  private summary(titleKey: string, win: boolean, sp?: Spoils): void {
+  private summary(titleKey: string, win: boolean, sp?: Spoils, banked = false): void {
     if (this.phase === 'summary') return;
     this.keyHint?.close();
     this.keyHint = null;
@@ -1374,7 +1375,8 @@ export class PlayScene extends ArcadeScene {
     this.closePlacePrompt();
     this.switchHud();
     this.camp.save();
-    this.summaryWin = win;
+    this.summaryWin = win && !banked;
+    this.summaryBanked = banked;
     this.summaryTitle = titleKey;
     const { width, height } = this.scale;
     const root = this.add.container(0, 0).setScrollFactor(0).setDepth(OVERLAY_DEPTH);
@@ -1385,7 +1387,7 @@ export class PlayScene extends ArcadeScene {
     root.add(fitWidth(labelAt(this, width / 2, y, t(titleKey), overlayHeadingStyle(win)), SUMMARY_W - 70, 0.62));
     y += 76;
     const s = this.camp.s;
-    root.add(new FmtLine(this, width / 2, y, S_SUM, 0.5).set('sumRenown', { n: s.renown }));
+    root.add(new FmtLine(this, width / 2, y, S_SUM, 0.5).set('sumRenown', { n: this.journeyRenown() }));
     y += 50;
     root.add(new FmtLine(this, width / 2, y, S_SUM_SMALL, 0.5).set('sumLevel', { n: s.level }));
     y += 38;
@@ -1406,14 +1408,23 @@ export class PlayScene extends ArcadeScene {
   }
 
   private summaryWin = false;
+  private summaryBanked = false;
   /** Where the last foe fell (the spoils drop there). */
   private lastKill: { x: number; z: number } | null = null;
   private summaryTitle = '';
 
   private finishSession(): void {
     if (this.isOver) return;
-    this.setScore(this.camp.s.renown);
-    this.endGame({ win: this.summaryWin, title: t(this.summaryTitle), delay: 100 });
+    this.setScore(this.journeyRenown());
+    this.endGame({ win: this.summaryWin, banked: this.summaryBanked, title: t(this.summaryTitle), delay: 100 });
+  }
+
+  /**
+   * The score: the renown this journey earned (the campaign's saved renown minus what it held when
+   * the journey began), so a session never re-sends the renown of earlier sessions.
+   */
+  private journeyRenown(): number {
+    return Math.max(0, this.camp.s.renown - this.session.renown);
   }
 
   // ------------------------------------------------------------------ the training and the hints

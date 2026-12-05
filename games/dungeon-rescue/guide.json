@@ -112,8 +112,8 @@
         "tr": "Puan nasıl hesaplanır?"
       },
       "a": {
-        "en": "Rescues, coins, the gold chest, stars, clearing unseen, time under par and outwitting the Chief, added up over the run.",
-        "tr": "Kurtarmalar, paralar, altın sandık, yıldızlar, görülmeden bitirmek, hedef süreden artan zaman ve Zindancıbaşı'nı alt etmek; hepsi koşu boyunca toplanır."
+        "en": "Rescues, coins, the gold chest, stars, clearing unseen, time under par and outwitting the Chief, added up over the run. Within one run each level counts once, at your best result: replaying it adds only what beats that.",
+        "tr": "Kurtarmalar, paralar, altın sandık, yıldızlar, görülmeden bitirmek, hedef süreden artan zaman ve Zindancıbaşı'nı alt etmek; hepsi koşu boyunca toplanır. Bir koşuda her bölüm bir kez, en iyi sonucunla sayılır: tekrar oynadığında yalnızca o sonucu aşan puan eklenir."
       }
     }
   ]

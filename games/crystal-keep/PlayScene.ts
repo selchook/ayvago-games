@@ -1874,7 +1874,9 @@ export class PlayScene extends ArcadeScene {
 
   private finishRun(): void {
     if (this.isOver) return;
-    this.endGame({ win: true, title: t('victory'), delay: 200 });
+    // a win only once the last map is cleared; FINISH after an earlier map banks the run's score
+    const last = this.mapIx >= MAPS.length - 1;
+    this.endGame({ win: last, banked: !last, title: t('victory'), delay: 200 });
   }
 
   private mapLost(): void {

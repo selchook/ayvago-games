@@ -78,6 +78,7 @@ const S: Record<string, Pair> = {
   sumNoHit: ['Hasarsız: {n}', 'No hits: {n}'],
   sumStars: ['Yıldızlar: {n}', 'Stars: {n}'],
   sumScore: ['Puan', 'Score'],
+  sumCounted: ['En iyi sonuç sayılır · tura +{n}', 'Best result counts · run +{n}'],
   sumNew: ['YENİ REKOR SÜRE!', 'NEW BEST TIME!'],
   nextBtn: ['DEVAM', 'NEXT'],
   // the shop

@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: levels
 modes: [solo]
-win: Press FINISH on the level select after clearing at least one level, or clear the last level (ALL CLEAR!); both send win = true.
-ends_when: The last marble falls (OUT OF MARBLES), FINISH is pressed on the level select (RUN COMPLETE), or level 24 is cleared (ALL CLEAR!).
+win: Clear level 24 in the run (ALL CLEAR!); FINISH on the level select before that banks the run (not a win).
+ends_when: The last marble falls (OUT OF MARBLES, loss), FINISH is pressed on the level select (RUN COMPLETE: banked, won = false; a win if this run cleared level 24), or NEXT on level 24's clear card (ALL CLEAR!, win).
 won_flag: sometimes
 levels: 24 handcrafted levels in 4 worlds of 6
 session: 5–15 min (levels take 20–80 s par time; a full 24-level run is 20–30 min)
 score: The sum over the run of each played level's best result (100 per star, 25 per gem, a time bonus and 10 × level number).
-issues: 2
+issues: 1
 ---
 
 # Marble Maze — game design document
@@ -24,8 +24,8 @@ three stars each.
 
 ## Goal
 
-One run: clear levels (new or replayed) for points while keeping marbles; end it with FINISH or by
-clearing the last level. Over many runs: three stars on every level (saved) and a higher best score.
+One run: clear levels (new or replayed) for points while keeping marbles; bank it with FINISH or win
+it by clearing the last level. Over many runs: three stars on every level (saved) and a higher best score.
 
 ## Core loop
 
@@ -73,14 +73,17 @@ Units are board cells.
 - **Loss, out of marbles:** `games/marble-maze/PlayScene.ts:792`,
   `endGame({ win: false, title: t('noMarbles'), delay: 300 })`: "OUT OF MARBLES" / "BİLYE KALMADI".
   The run's score so far is still submitted.
-- **Win, FINISH:** the level select shows a "FINISH · score" button once the run has any points
-  (`PlayScene.ts:268`); it calls `finishRun()` → `games/marble-maze/PlayScene.ts:958`,
-  `endGame({ win: true, title: t('runDone') })`: "RUN COMPLETE" / "TUR BİTTİ".
+- **Banked, FINISH (not a win):** the level select shows a "FINISH · score" button once the run has
+  any points (`PlayScene.ts:269`); it calls `finishRun()` → `games/marble-maze/PlayScene.ts:960`,
+  `endGame({ win: won, banked: !won, title: t('runDone') })`: "RUN COMPLETE" / "TUR BİTTİ". The run's
+  score is sent with `won: false`, no continue, the result screen dressed like a win. If this run has
+  already cleared level 24 (`runBest` holds it, `PlayScene.ts:959`), FINISH is a win instead.
 - **Win, last level:** NEXT on level 24's clear card (labelled ALL CLEAR!) calls `finishRun(true)`
-  (`PlayScene.ts:925`) → same line, title "ALL CLEAR!" / "HEPSİ BİTTİ!".
+  (`PlayScene.ts:925`) → same line with `win: true`, title "ALL CLEAR!" / "HEPSİ BİTTİ!".
 - **Other:** quitting from the pause menu. A level has no time limit, so a level never ends by
   itself.
-- A win is reachable after clearing a single level. **Ads:** no `ads` entry in `main.ts`; no
+- A win needs level 24 cleared; a run may start on any unlocked level, so a player with level 24
+  unlocked can go straight to it. **Ads:** no `ads` entry in `main.ts`; no
   continue and no doubled reward.
 
 ## Progression and difficulty
@@ -102,7 +105,9 @@ practice and stay off the leaderboard. Saved progress: stars and best time per l
 
 Per clear (`PlayScene.ts:858`): `100 × stars + 25 × gems + 5 × max(0, ceil(1.5 × par − time)) +
 10 × level number`. The run keeps each level's best result, and the score is their sum
-(`PlayScene.ts:863`), so replaying never lowers it and each level counts once. Higher is better. The
+(`PlayScene.ts:863`), so replaying never lowers it and each level counts once: a better replay adds
+only the difference, and the score's maximum is 24 levels' best. It is sent whether the run is won,
+banked or lost. Higher is better. The
 HUD shows score, marbles, the level as "world-level", gems, keys (when the level has any), the time
 and the par.
 
@@ -132,9 +137,5 @@ water splashes in the garden. Kenney impact sounds and `oga/junkala-sfx`. No pla
 
 ## Open questions and issues
 
-1. The win flag carries little meaning: FINISH on the level select ends any run that has cleared at
-   least one level with `win: true` (`games/marble-maze/PlayScene.ts:268`, `:958`), while losing the
-   last marble sends the same accumulated score with `win: false` (`PlayScene.ts:792`). A player low
-   on marbles can bank the run as a "win" from the level select at any time.
-2. `docs/GAMES.md:24` describes Marble Maze as portrait; `game.json` is `"orientation": "adaptive"`
+1. `docs/GAMES.md:24` describes Marble Maze as portrait; `game.json` is `"orientation": "adaptive"`
    and the code lays out both shapes (`isLandscape()` throughout `PlayScene.ts`).

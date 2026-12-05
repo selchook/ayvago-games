@@ -87,7 +87,10 @@ What the base class gives you:
   - Transient text (banners, "+50" popups, hints, turn prompts) is not a readout and stays free.
 - **Typing games.** Esc and P pause the game; a game where the player types words sets `protected pauseOnP = false` so P is a letter (Esc still pauses).
 - **Round state.** `this.elapsed` (seconds in round), `this.isOver`.
-- **Ending.** `endGame({ win?, title?, delay? })` shows the result overlay, saves the best score and emits SDK `gameOver`.
+- **Ending.** `endGame({ win?, banked?, title?, delay? })` shows the result overlay, saves the best score and emits SDK `gameOver`.
+  - `win: true` only for a real victory: the game's final goal (last level, mission, boss or map; a match won).
+  - `banked: true` when the player ends a run on purpose and keeps its score (END RUN, FINISH, banking a campaign run). It reports `won: false` and offers no continue, but the result screen dresses it like a win.
+  - A run's score is earned once: replaying a stage already counted in the run adds only the improvement on its best, so the score has a finite maximum.
 - **Sound.** `this.sfx(key, config?)` plays a sound and respects mute. The core mixes for you:
   - Every play gets a slight random pitch (±4%) and level variation, so repeated hits never sound
     identical. Pass `exact: true` for jingles and anything musical; a sound with an explicit

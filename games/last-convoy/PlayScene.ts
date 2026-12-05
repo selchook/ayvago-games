@@ -23,6 +23,7 @@ import { View } from './view';
 import { DriveView } from './driveview';
 import { Mission, newRun, mulberry, NO_INPUT, type RunState, type SimEvent, type Input, type DogKind } from './sim';
 import { Drive, NO_DRIVE, type DriveEvent, type DriveInput } from './drive';
+import { bankMission, countedScore } from './runscore';
 import { Bot, SKILL, driveBot, botPick } from './bot';
 import { DT, HERO, MISSIONS, GUN, STAND, START_HERO, scrapFor, suppliesFor, RESCUE_MISSIONS, type HeroId, type MissionDef } from './defs';
 import { rollCards, CARD, type CardId } from './powers';
@@ -75,6 +76,8 @@ export class PlayScene extends ArcadeScene {
   private mapSel = 0;
   private lostIn: 'foot' | 'drive' | null = null;
   private revived = false;
+  /** The run score when the current mission started (a replayed mission counts once, runscore.ts). */
+  private missionBase = 0;
   // HUD
   private hpChip!: HudChip; private hpBar!: Phaser.GameObjects.Graphics;
   private ammoChip!: HudChip;
@@ -317,7 +320,7 @@ export class PlayScene extends ArcadeScene {
     const s = this.sim;
     if (!s) return;
     const h = s.hero, time = this.time.now / 1000;
-    this.setScore(this.run.score);
+    this.setScore(this.counted(this.run.score));
     // health
     const k = Math.max(0, h.hp / h.max);
     const low = k < 0.3;
@@ -689,6 +692,7 @@ export class PlayScene extends ArcadeScene {
   private startMission(): void {
     const s = this.sim!;
     this.phase = 'play';
+    this.missionBase = this.run.score;
     this.revived = false;
     this.hpShown = -1;
     this.atkLatch = true;
@@ -825,7 +829,7 @@ export class PlayScene extends ArcadeScene {
 
   private driveHud(dt: number): void {
     const d = this.drive!;
-    this.setScore(this.run.score + d.stats.pts);
+    this.setScore(this.counted(this.run.score + d.stats.pts));
     const k = d.armor / d.maxArmor;
     this.drawBar(this.armorBar, 150, k, k < 0.3 ? (Math.floor(this.time.now / 160) % 2 ? 0xff3b3b : 0xff7a5a) : k < 0.6 ? 0xffc23f : 0x4fe07a);
     this.armorChip.setText(String(Math.ceil(k * 100)));
@@ -856,6 +860,10 @@ export class PlayScene extends ArcadeScene {
       const stars = [true, s.sideGoal(), armor >= 0.6];
       const nStars = stars.filter(Boolean).length;
       this.run.score += d.stats.pts + d.bonus() + 400 * def.n + nStars * 250;
+      // a mission already won in this run adds only what beats its best
+      this.run.score = bankMission(this.missionBase, this.run.score, this.run.missions, def.n);
+      this.missionBase = this.run.score;
+      this.setScore(this.run.score);
       const i = def.n - 1;
       const scrap = this.run.scrap + d.stats.scrap + Math.round(scrapFor(def.n, nStars) * s.m.scrap);
       const supplies = this.run.supplies + suppliesFor(def.n, def.stages.some((st) => st.kind === 'boss')) + (stars[1] ? 1 : 0);
@@ -908,6 +916,12 @@ export class PlayScene extends ArcadeScene {
   private openGarage(): void {
     this.phase = 'garage';
     this.panel = new GarageScreen(this, this.host, this.meta, () => { this.run.ranks = this.meta.ranks; }, () => { this.panel = null; this.openMap(); });
+  }
+
+  /** The run score to show and send: a campaign mission replayed in this run counts once, at its best. */
+  private counted(live: number): number {
+    if (this.run.kind !== 'campaign' || !this.mission) return live;
+    return countedScore(this.missionBase, live, this.run.missions, this.mission.n);
   }
 
   /** A rewarded continue: the survivor back up (or the convoy patched) and the mission goes on. */
@@ -1140,7 +1154,7 @@ export class PlayScene extends ArcadeScene {
         this.showPlayUi('none');
         const title = s.run.kind === 'stand' ? 'standOver' : ev.why === 'surv' ? 'loseSurv' : ev.why === 'truck' ? 'loseTruck' : 'loseHero';
         if (s.run.kind === 'stand') { this.meta.bestWave = Math.max(this.meta.bestWave, s.wave.n); this.meta.scrap += this.run.scrap; this.meta.supplies += this.run.supplies; this.run.scrap = 0; this.run.supplies = 0; saveMeta(this.meta); }
-        this.setScore(this.run.score);
+        this.setScore(this.counted(this.run.score));
         this.endGame({ title: t(title), delay: 1600 });
         break;
       }
@@ -1167,7 +1181,7 @@ export class PlayScene extends ArcadeScene {
         this.sfx('explode', { volume: 0.7 });
         this.cameras.main.shake(500, 0.015);
         this.showPlayUi('none');
-        this.setScore(this.run.score + d.stats.pts);
+        this.setScore(this.counted(this.run.score + d.stats.pts));
         this.endGame({ title: t('loseDrive'), delay: 1500 });
         break;
       }
