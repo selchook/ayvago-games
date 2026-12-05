@@ -12,7 +12,7 @@ game's rules updates its GDD in the same change. Regenerate this index with `nod
 
 - **110 games.** 55 endless, 16 levels, 16 campaign, 16 match, 4 puzzle-set, 3 timed.
 - **52 can be won** (the result screen says so at least sometimes); 58 only end in a loss or a score.
-- **81 open questions and issues** across 61 games, listed in each GDD's last section.
+- **79 open questions and issues** across 59 games, listed in each GDD's last section.
 
 ## Games
 
