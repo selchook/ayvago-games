@@ -181,6 +181,7 @@ Other helpers from `@core`:
 11. **Store art.** `node scripts/gen-store-assets.mjs <slug>` passes, the catalog cards (`card-640x360.webp`, Turkish `card-tr-640x360.webp`: the same frame) show real play with the logo clear of the action and the Turkish logo fits, and the logos (`logo-en.png`, `logo-tr.png`) read right in both languages (§8). An adaptive game also has its portrait cards (`card-portrait-360x640.webp`, `card-portrait-tr-360x640.webp`, from the phone run) showing real play with no void at any edge (§7j).
 12. **Game guide.** `games/<slug>/guide.json` is written from the game's real code in English and Turkish, has no TODO left and `npm run validate:platform` passes it (§7i).
 13. **Key help (every 3D game).** The game lists its real keyboard controls in `keyHelp` (TR + EN labels) and calls `showKeyHelp(this)` when play first starts. The screenshots (desktop, `?keyhelp`) show the keys in the menu's HOW TO PLAY box, along the bottom of the first play and in the pause strip, covering nothing important (§7h, "Keyboard key help").
+14. **Design document and finale.** `games/<slug>/GDD.md` describes the finished game from its code, every way a round ends with its `file:line`, and `node scripts/gen-gdd-index.mjs` lists it in `docs/gdd/README.md`; `scripts/finale/<slug>.mjs` reaches every one of those endings and `node scripts/finale.mjs --dev <slug>` passes (§7l).
 
 ## 7. Verify
 
@@ -891,13 +892,41 @@ Every studio script handles it:
 
 `npm run test:unity` tests the package and the pipeline without Unity, on a fixture.
 
+## 7l. Design document (required)
+
+Every game keeps a game design document at `games/<slug>/GDD.md`: what the game is, its goal, core
+loop, controls, rules, **every way a round ends** (win, loss, time up, draw, an opponent leaving),
+progression, scoring, modes, content, a typical session and open questions. It is written for the
+owner and for the next developer, in English, and describes the game **as its code builds it**, not
+as it was planned.
+
+- **Start:** `npm run new-game` copies `docs/gdd/TEMPLATE.md` into the game folder. Keep the front
+  matter keys and their allowed values (one line each; the index reads them) and the sections in order.
+- **Accurate:** every rule traceable to the code; each end condition with its `file:line` and
+  whether it passes `win: true` to `endGame`. Say plainly when a game cannot be won (an endless game
+  that only ends in a loss). Anything a designer should look at goes under "Open questions and
+  issues" with its `file:line`, and `issues:` in the front matter counts them.
+- **Kept current:** a change to a game's rules, levels, scoring or end conditions updates its GDD in
+  the same change.
+- **Index:** `node scripts/gen-gdd-index.mjs` rebuilds `docs/gdd/README.md`, the table of
+  every game's structure, modes, win, end condition, session length and issue count. CI runs it with
+  `--check` and fails when a game has no GDD, its front matter is invalid, it is still the template,
+  or the index is stale. A GDD change alone tests no game (`scripts/changed-games.mjs`).
+- **Finale recipe:** `scripts/finale/<slug>.mjs` (format in `scripts/finale.mjs`'s header) has one case
+  per ending the GDD lists (the loss, the win, any other): it sets the round just before that ending
+  and lets the game's own update, input or methods end it, never `endGame()`. `node scripts/finale.mjs
+  --dev <slug>` must print PASS for every case, and its frames (`reports/finale/<slug>/`) show the real
+  final moment and the right result screen. A finale case that cannot pass means the ending is
+  unreachable: fix the game or drop the ending.
+
 ## 8. Ship
 
 - Run `npm run registry` (validates `game.json`).
 - Run `npm run build`.
+- Write `games/<slug>/GDD.md` and `scripts/finale/<slug>.mjs` (§7l), run `node scripts/gen-gdd-index.mjs` and `node scripts/finale.mjs --dev <slug>`.
 - Write `games/<slug>/guide.json` (§7i), then run `npm run platform` (writes `public/games/<slug>/ayvago.json`, the platform catalog and `platform/arcade-guides.json`).
 - Run `node scripts/gen-store-assets.mjs <slug>` (platform cover, icon, screenshot, catalog card in two sizes and two languages, an adaptive game's portrait card in two sizes and two languages, the logos and portal thumbnail), then `npm run platform` again (an adaptive game's manifest lists its portrait cards once they exist) and `npm run validate:platform`.
 - Look at the logos `public/games/<slug>/ayvago/logo-en.png` and `logo-tr.png` (manifest `assets.logo`): the title art on a transparent background, which ayvago.com draws over a screenshot on the game page. A game with a menu theme gets its themed logo (emblem included), any other the card's plain title logo; the Turkish letters must be right. `--logo-only` redoes just them.
 - Look at the catalog cards `public/games/<slug>/ayvago/card-640x360.webp` and `card-tr-640x360.webp` (the same frame, the Turkish logo shrunk to fit at most two lines): they are what players see first in the ayvago.com catalog. They must show real play (not the menu, a round-start banner or an empty or black frame) and the logo must not hide the action. If it misses, add the game to the `CARD` table in `scripts/gen-store-assets.mjs` (`pick` another candidate frame, `wait` before the scripted play, or `accent` for the logo colour); `CARD_FRAMES=<dir>` keeps the candidate frames for a look and `--card-only --from-frames` re-composes from them without replaying.
 - Run `node scripts/platform-harness.mjs <slug>` (GHA_* protocol check, embedded like ayvago.com).
-- Commit `games/<slug>`, `public/games/<slug>/`, `public/thumbs/<slug>.png`, `platform/arcade-catalog.ts` and `platform/arcade-guides.json`. The platform pulls the catalog from `main` by itself (its "Sync arcade catalog" workflow opens the PR); never copy it by hand.
+- Commit `games/<slug>` (its `GDD.md` included), `docs/gdd/README.md`, `scripts/finale/<slug>.mjs`, `public/games/<slug>/`, `public/thumbs/<slug>.png`, `platform/arcade-catalog.ts` and `platform/arcade-guides.json`. The platform pulls the catalog from `main` by itself (its "Sync arcade catalog" workflow opens the PR); never copy it by hand.

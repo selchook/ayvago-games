@@ -20,6 +20,10 @@ if (existsSync(dest)) {
 }
 cpSync(join(root, 'templates', 'game'), dest, { recursive: true, filter: (src) => !unity || !/\.(ts|html)$/.test(src) });
 if (unity) cpSync(join(root, 'templates', 'unity', 'logo.ts'), join(dest, 'logo.ts'));
+// The design document starts as the template (docs/gdd/TEMPLATE.md); CI fails until it is written.
+writeFileSync(join(dest, 'GDD.md'), readFileSync(join(root, 'docs', 'gdd', 'TEMPLATE.md'), 'utf8')
+  .replace('slug: example-game', `slug: ${slug}`).replace('{ en: Example Game, tr: Örnek Oyun }', `{ en: ${title}, tr: ${title} }`)
+  .replace('engine: phaser ', unity ? 'engine: unity  ' : 'engine: phaser ').replace('# Example Game —', `# ${title} —`));
 for (const f of readdirSync(dest)) {
   const p = join(dest, f);
   let text = readFileSync(p, 'utf8').replaceAll('__SLUG__', slug).replaceAll('__TITLE__', title)

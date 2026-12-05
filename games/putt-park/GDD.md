@@ -1,0 +1,121 @@
+---
+slug: putt-park
+title: { en: Putt Park, tr: Golf Parkı }
+engine: phaser-3d
+orientation: adaptive
+structure: levels
+modes: [solo]
+win: Finish the chosen round (9 or 18 holes); every finished round reports a win.
+ends_when: The last hole of the chosen course is finished (holed or stopped at the stroke limit) and its scorecard closed.
+won_flag: always
+levels: 18 holes in 2 courses (Meadow 1–9, par 25; Castle 10–18, par 28), playable as 9 or 18
+session: 6–9 min for 9 holes, 12–18 min for 18 (about 40–60 s per hole)
+score: Points per hole from strokes against par (300 hole in one … 100 par … 10 worse, 0 at the stroke limit), summed over the round.
+issues: 2
+---
+
+# Putt Park — game design document
+
+## Pitch
+
+3D mini golf on two floating courses, Meadow and Castle: drag back from the ball and let go, bank
+off walls, climb ramps, jump gaps, thread tunnels and time the windmill's sails. Beat par for birdies
+and eagles, and go for the hole in one.
+
+## Goal
+
+Play a 9- or 18-hole round for the most points (strokes against par, golf names). Over many rounds:
+a higher best round on the ayvago.com leaderboard.
+
+## Core loop
+
+1. Pick a course (Meadow, Castle or All 18 Holes) on the in-scene course picker.
+2. Hole card (name, par, stroke limit, tip) while the camera flies from the cup to the tee.
+3. Look the hole over (orbit, zoom, overview), aim, set power, putt.
+4. Repeat until the ball drops or the stroke limit is reached; a call (BIRDIE!, PAR, …) and points.
+5. Scorecard; next hole. After the last hole the round ends.
+
+## Controls
+
+- **Touch:** drag back from the ball and release (the ball goes the opposite way; pull length =
+  power); drag empty space to orbit the camera; pinch to zoom; on-screen camera buttons (overview,
+  rotate). Tap skips the fly-over.
+- **Mouse:** the same drag; wheel zooms.
+- **Keyboard** (`keyHelp` in `main.ts`, shown on the first hole and on the pause screen): A / D or
+  ← → aim, W / S or ↑ ↓ power, Space (or Enter) putts, Shift for fine adjustment, Q / E or Z / X turn
+  the camera, V toggles the overview, Esc pauses.
+- **Gamepad:** house mapping.
+
+## Rules and mechanics
+
+- **Holes** (`holes.ts`): 18 handmade holes as tile maps of Kenney Minigolf Kit pieces (`kit.ts`), with
+  water rectangles, a windmill (holes 6 and 17), sliding gates, a sweeper and sliders (`movers.ts`).
+  Pars: Meadow 2, 3, 2, 3, 2, 3, 3, 3, 4 (25); Castle 2, 3, 3, 3, 3, 3, 3, 3, 5 (28).
+- **Physics** (`physics.ts`): rolling ball on slopes, walls, bumps and ramps with airborne jumps;
+  max putt speed 6.2 (`bot.ts`); lip-outs; moving obstacles knock the ball.
+- **Stroke limit:** `par + 4` strokes on Normal, `par + 6` on Easy (`strokeLimit()`, `scoring.ts`).
+  Stopping at the limit without holing out ends the hole as "picked up" (0 points).
+- **Penalties:** water or off the course: +1 stroke, the ball returns to where it was last hit
+  (`onOut()`, `PlayScene.ts:854`). A penalty that reaches the limit ends the hole.
+- **Easy** (`TUNING`, `scoring.ts`): cup ×1.3, a cup magnet for slow balls, the aim line traces the
+  real path to the first bounce, +6 strokes.
+
+## How a round ends
+
+- **Win (every finished round):** after the last hole's scorecard is closed, `endGame({ win: true,
+  title: t('roundOver'), delay: 300 })` at `games/putt-park/PlayScene.ts:354`. The result screen shows
+  **ROUND OVER** / **TUR BİTTİ** in the win colour and plays the win jingle. Every finished round sends
+  `win: true`, whatever the score (even 0 points). Reachable by every player: a hole always ends,
+  holed or at the stroke limit.
+- **Loss:** none. There is no failure state.
+- **Hole ends** (not round ends): holed (`onSunk()` → `finishHole(true)`, `PlayScene.ts:850`), stroke
+  limit after a stop (`PlayScene.ts:825`) or after a penalty (`PlayScene.ts:878`).
+- **Other:** Retry / Menu from the pause overlay abandon the round without GHA_END.
+- **Ads:** `main.ts` has no `ads` block: no continue, no 2× reward.
+
+## Progression and difficulty
+
+Each hole adds one idea (`holes.ts` comments): Meadow — straight lane, dogleg with water, bumps,
+ramp, island green, windmill, banked bend, gap jump, finale; Castle — gatehouse, twin tunnels, moat,
+sliding gates, sweeper, ramparts, diamond hall, castle mill, King's Court (par 5). The Castle course
+is the harder nine. The menu's Easy / Normal switch (`difficulty: true`) changes cup size, magnet,
+preview and limit; Easy rounds stay off the best and the leaderboard. Nothing else is saved.
+
+## Scoring and records
+
+Per hole (`POINTS`, `scoring.ts`): hole in one 300, albatross 250, eagle 200, birdie 150, par 100,
+bogey 60, double bogey 30, worse 10, picked up 0. The round's total is the GHA_END score and the best;
+higher is better. `game.json` declares `maxScore: 5400` (18 × 300) and `minDurationMs: 30000` for the
+platform.
+
+## Modes
+
+Solo only: Meadow Course (9), Castle Course (9) or All 18 Holes, chosen after PLAY in the Play scene.
+
+## Content
+
+18 handcrafted holes in `games/putt-park/holes.ts` (two nines), built from Kenney Minigolf Kit models
+and dressed with Nature Kit decor; two visual themes (meadow, castle) in `course3d.ts`.
+
+## Session length
+
+About 40–60 s per hole (fly-over, 2–4 putts with aiming, call and scorecard), so 6–9 minutes for a
+nine and 12–18 minutes for all 18.
+
+## Presentation
+
+3D (three.js through `@core/three`), Kenney Minigolf Kit and Nature Kit GLB models, clouds, shadows,
+a menu fly-over of the windmill hole and a putting-green menu theme (`theme.ts`). Juice: fly-over
+intro, aim dots and a power band, rolling sound, splashes and puffs, a cup ring, confetti, fanfare and
+applause for eagles and holes in one, calls and point pops, trees that step aside from the camera.
+Kenney Impact / Interface sounds plus `oga/junkala-sfx`. Adaptive layout; no platform character.
+
+## Open questions and issues
+
+1. **`win: true` on every finished round.** `PlayScene.ts:354` always passes `win: true`, even for a
+   round of all picked-up holes and 0 points, so the platform's won flag says nothing about how the
+   round went. A rule such as "at or under par" would give it meaning.
+2. **9- and 18-hole rounds share one leaderboard.** The score is a sum of per-hole points, so any
+   18-hole round (max 5400) outscores a perfect nine (max 2700), and Meadow and Castle nines compete on
+   the same board despite different difficulty (`ROUNDS`, `PlayScene.ts:36-40`). Only the All 18
+   Holes choice can reach the top of the leaderboard.

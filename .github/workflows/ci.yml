@@ -36,6 +36,9 @@ jobs:
             echo "::error::platform/arcade-catalog.ts, platform/arcade-guides.json or public/games/*/ayvago.json is stale. Run 'node scripts/gen-platform.mjs --live' and commit the result."
             exit 1
           fi
+      # Every game has a design document (games/<slug>/GDD.md) and docs/gdd/README.md indexes them.
+      - name: Game design documents and their index are up to date
+        run: node scripts/gen-gdd-index.mjs --check
       # The Unity WebGL template carries the adapter as plain JS (scripts/build-unity-adapter.mjs).
       - name: Unity template's adapter bundle is up to date
         run: node scripts/build-unity-adapter.mjs --check

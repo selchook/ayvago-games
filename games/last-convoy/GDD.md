@@ -1,0 +1,161 @@
+---
+slug: last-convoy
+title: { en: Last Convoy, tr: Son Konvoy }
+engine: phaser-3d
+orientation: adaptive
+structure: campaign
+modes: [solo]
+win: Win mission 12 (Water Tower Hill, the Titan and the last escape drive) within one run.
+ends_when: A mission is lost (survivor down, a freed survivor or the truck lost, convoy wrecked on the drive), Last Stand falls, or mission 12 is won.
+won_flag: sometimes
+levels: 12 missions in 4 districts, plus endless Last Stand waves
+session: 8–20 min per run (a mission is 4–7 min on foot plus a 30–60 s drive; most runs end in a loss after 1–3 missions)
+score: Kills, objectives (items 200, freed survivors 500, stages 300), drive points, and per won mission 400 × n + 250 per star + a drive bonus, summed over the run.
+issues: 2
+---
+
+# Last Convoy — game design document
+
+## Pitch
+
+A 3D rescue-and-escape action game in zombie-overrun Northdale: lead one of four survivors and a
+loyal dog through twelve missions, scavenge, free the trapped, hold out during repairs, topple each
+district's giant, then drive the convoy through the horde to the town sign.
+
+## Goal
+
+Within a run: win missions one after another and finally mission 12 to get out of Northdale. Across
+runs: free the other survivors, unlock missions and Last Stand, earn stars, buy garage upgrades with
+scrap and supplies, and push the best run score (and Last Stand's best wave).
+
+## Core loop
+
+1. Squad screen: pick the survivor and dog, then Campaign or Last Stand.
+2. Map: pick any unlocked mission; read the briefing.
+3. On foot: follow the objective arrows and minimap, fight (quiet melee or loud guns that fill the horde
+   meter), complete the stages while night falls.
+4. Board the convoy: the escape drive to the Northdale sign.
+5. Summary (stars, scrap, supplies, who joined), a power-card draft, back to the map (garage between
+   missions). Repeat until a loss or the campaign is won.
+
+## Controls
+
+- **Keyboard / mouse** (`keyHelp` in `main.ts`): WASD / arrows move, the mouse aims; attack with left
+  click, Space, J or Z; dodge Shift, K or X; Q swaps gun / melee; R reloads; E uses; C ability; F dog;
+  Esc or P pauses. Drive: ← / → steer, ↑ gas, ↓ brake, Space nitro.
+- **Touch:** stick on the left; icon buttons bottom right: ATTACK (crosshair or blade), DODGE, the
+  hero's ability, SWAP (round arrow reloads), DOG, and a USE hand when something is in reach. Drive:
+  the shared `CarSteering` pad (ARROWS / WHEEL / TILT from the menu's `steeringOption`) with gas, brake
+  and nitro.
+- **Gamepad:** left stick moves and steers, A / X / RT attack, B / Y dodge, LB swap, RB use, LT dog,
+  L3 ability, R3 reload, Start pauses.
+- **Combos** (`COMBO`, `FINISH`, `defs.ts:115-132`): three taps → finisher A (×1.9); tap-tap-hold
+  (0.35 s) → heavy finisher B (×2.8, breaks boss armour); attack within 0.4 s of a dodge → dash strike C
+  (×2.1).
+
+## Rules and mechanics
+
+- **Survivors** (`HERO`, `defs.ts:33`): Matt (140 hp, shotgun + axe, barricade), Sam (100 hp, rifle +
+  knife, flare that draws the horde), Shaun (110 hp, SMG + spear, heal pulse), Lis (125 hp, pistol +
+  guitar, war cry). The first survivor comes from the platform character (`START_HERO`); the others
+  are freed in missions 2, 8 and 11 and join as the AI buddy. The pug joins after mission 6.
+- **Weapons:** guns have magazines, reserves, reloads, spread and noise; melee is silent with reach,
+  arc and knockback per weapon feel.
+- **Zombies** (`ZOMBIE`, `defs.ts:162`): basic shamblers that grab, runners, crawlers hidden under
+  cars until the dog barks, long-arm pullers, chubby brutes that burst. Population cap 34 (24 on
+  Easy). Night falls over 190–260 s and raises spawns and their range; the horde meter (filled by gun
+  noise) calls a horde when full.
+- **Bosses** (`BOSS`): Butcher (mission 3), Hulk (6), Grease (9), Titan (12): charges, slam rings and
+  roars, armour broken by heavy finishers.
+- **Missions** (`MISSIONS`, `defs.ts:218-235`): stage lists of collect (fuel, parts, keys, batteries),
+  rescue (a hero or civilians to escort), clear, hold (repair 40 s, pump 30 s, radio 40 s), boss, and
+  return to the convoy; one side goal each (chests, quiet, melee kills, unhurt, fast).
+- **The drive** (`drive.ts`): `cells × 8 m` of road (60 → 110 cells) with zombies to run over,
+  barricades and pickups (nitro, repair, scrap); armour 100 / 130 / 90 per vehicle (×1.5 plated).
+- **Power cards** (`CARDS`, `powers.ts:58`): about 30 cards in four rarities (common to legendary, some
+  hero-only, e.g. Second Wind revives once) drafted after each won mission (every 2 waves in Last
+  Stand); they last for the run.
+- **Garage** (`UPGRADE`, `powers.ts:28`): 10 tracks × 3 ranks (guns, melee, pouch, vest, dog, convoy
+  and each hero's ability) paid in scrap and supplies, saved across runs (`meta.ts`).
+- **Run depth:** each won mission in a run adds 2 % zombies and 2.5 % ramp, up to 8 missions
+  (`sim.ts:298`, `sim.ts:376`).
+- **Last Stand** (`STAND`, `defs.ts:240`): opens after mission 2; the convoy (900 hp) parked in Main
+  Street's square, waves of `7 + 3.2 × w` zombies with a boss every 5 waves and 7 s breathers.
+
+## How a round ends
+
+A round is a **run**: one GHA_END when it ends, however many missions it contains.
+
+- **Win:** the summary of mission 12 is closed → `endGame({ win: true, title: t('winCampaign'),
+  delay: 200 })` at `games/last-convoy/PlayScene.ts:879`. Title **YOU GOT OUT OF NORTHDALE!** /
+  **NORTHDALE'DEN ÇIKTINIZ!**. Reachable after winning all 12 missions in order (they unlock one by
+  one); once mission 12 is unlocked, any new run can go straight to it.
+- **Loss on foot** (`sim` event `lose`, handled at `games/last-convoy/PlayScene.ts:1144`, no `win`):
+  the survivor dies (`sim.ts:1156`, **YOU FELL** / **DÜŞTÜN**), a following survivor dies
+  (`sim.ts:1426`, **A SURVIVOR WAS LOST** / **BİRİNİ KAYBETTİN**), the truck is destroyed during a hold
+  (`sim.ts:1165`, **THE TRUCK FELL** / **KAMYON DÜŞTÜ**), or in Last Stand any of these
+  (**STAND OVER** / **SAVUNMA BİTTİ**; Last Stand banks its scrap and best wave first).
+- **Loss on the drive:** convoy armour reaches 0 (`drive.ts:372`) → `endGame({ title:
+  t('loseDrive'), delay: 1500 })` at `games/last-convoy/PlayScene.ts:1171`, **CONVOY WRECKED** /
+  **KONVOY HURDA**.
+- **Continue:** `ads: { continue, canContinue }` (`main.ts`): once per run a lost mission (on foot or on
+  the drive) may go on after a rewarded ad (`revive()`, `PlayScene.ts:914`). The Second Wind card and
+  the medic card's self-revive can also save the survivor once per mission (`sim.ts:1150-1151`).
+- **Other:** Retry / Menu from the pause overlay, or simply leaving from the map, abandon the run
+  without GHA_END.
+
+## Progression and difficulty
+
+Missions 1–12 rise in starting zombies (14 → 28), trickle speed, mix (runners, arms, brutes), drive
+length and road density, and bring a boss every third mission. Within a run, depth adds up to 16 %
+more zombies. Across runs: survivors, the pug, mission unlocks, stars and garage ranks persist. The
+menu has Easy / Normal (`difficulty: true`, `TUNING`, `defs.ts:296`): Easy halves zombie damage, slows
+and weakens them, lowers counts and noise, gives more health and ammo, softer crashes and a stronger
+Last Stand truck; Easy runs stay off the best and the leaderboard.
+
+## Scoring and records
+
+`run.score` (`PlayScene.ts:320`, `sim.ts`): zombie kills (10–45, bosses 1500–4200), each stage done
++300, each item +200, each freed survivor +500, a barricade gate +400, Last Stand waves +100 × wave;
+per won mission the drive's points, the drive bonus (`600 + 500 × armour share`, `drive.ts:388`),
+`400 × mission number` and 250 per star (complete, side goal, armour ≥ 60 %). The run total is the
+GHA_END score and the best; higher is better. Campaign and Last Stand share it.
+
+## Modes
+
+Solo only (the squadmate and the dog are AI). Campaign (12 missions) or Last Stand (endless waves),
+chosen on the squad screen after PLAY.
+
+## Content
+
+12 handmade mission definitions over four procedurally laid-out districts (`town.ts`): Main Street,
+the docks, the gas station, Water Tower Hill; 4 survivors, 2 dogs, 10 weapons, 5 zombie kinds,
+4 bosses, about 30 power cards, 10 garage tracks. Quaternius Zombie Apocalypse Kit and Buildings Pack
+models.
+
+## Session length
+
+A mission takes 4–7 minutes on foot (night falls in 190–260 s) plus a 30–60 s drive and 1–2 minutes
+of summary, draft and map. Typical runs end after 1–3 missions (8–20 min); the whole campaign in one
+run is 70–100 minutes.
+
+## Presentation
+
+3D (three.js via `@core/three`) with Quaternius models, a night-falling lighting cycle, fog, decals;
+the menu runs a live fight with the autopilot (`bot.ts`). A themed convoy UI (`menu.ts`, `screens.ts`,
+Black Ops One logo font). Juice: hit-stop and shake on finishers, damage numbers, run-over splats,
+crash banners, horde and night warnings, tutorial on mission 1. Sounds from `oga/junkala-sfx` and
+Kenney audio packs. The player's platform character picks the starting survivor.
+
+## Open questions and issues
+
+1. **A campaign run has no length limit and can be farmed.** After each won mission the run returns to
+   the map with its score and cards (`openDraft(() => this.openMap())`, `PlayScene.ts:880`), and the
+   map offers any unlocked mission (`openMap()`, `PlayScene.ts:622-628`), so replaying an easy mission
+   adds `400 × n + stars × 250 + drive points` again and again to the same run score. The score is only
+   reported when the run is lost or mission 12 is won; leaving from the map loses it. A long, careful
+   run can therefore reach any score, and a fresh run that goes straight to mission 12 can report a
+   win with a small score.
+2. **Campaign and Last Stand share one score and leaderboard.** Both modes send `run.score`
+   (`PlayScene.ts:1143`), though Last Stand scores waves and endless kills while the campaign scores
+   missions; the board mixes two different games.
