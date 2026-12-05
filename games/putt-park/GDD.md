@@ -10,8 +10,8 @@ ends_when: The last hole of the chosen course is finished (holed or stopped at t
 won_flag: sometimes
 levels: 18 holes in 2 courses (Meadow 1–9, par 25; Castle 10–18, par 28), playable as 9 or 18
 session: 6–9 min for 9 holes, 12–18 min for 18 (about 40–60 s per hole)
-score: Points per hole from strokes against par (300 hole in one … 100 par … 10 worse, 0 at the stroke limit), summed over the round.
-issues: 1
+score: Points per hole from strokes against par (300 hole in one … 100 par … 10 worse, 0 at the stroke limit), summed over the round; each course choice has its own leaderboard (All 18 Holes, Meadow, Castle).
+issues: 0
 ---
 
 # Putt Park — game design document
@@ -26,7 +26,7 @@ and eagles, and go for the hole in one.
 
 Play a 9- or 18-hole round for the most points (strokes against par, golf names); finishing at or
 under the round's par makes it a win. Over many rounds:
-a higher best round on the ayvago.com leaderboard.
+a higher best round on the ayvago.com leaderboard of the chosen course (each choice has its own).
 
 ## Core loop
 
@@ -57,15 +57,15 @@ a higher best round on the ayvago.com leaderboard.
 - **Stroke limit:** `par + 4` strokes on Normal, `par + 6` on Easy (`strokeLimit()`, `scoring.ts`).
   Stopping at the limit without holing out ends the hole as "picked up" (0 points).
 - **Penalties:** water or off the course: +1 stroke, the ball returns to where it was last hit
-  (`onOut()`, `PlayScene.ts:865`). A penalty that reaches the limit ends the hole.
+  (`onOut()`, `PlayScene.ts:870`). A penalty that reaches the limit ends the hole.
 - **Easy** (`TUNING`, `scoring.ts`): cup ×1.3, a cup magnet for slow balls, the aim line traces the
   real path to the first bounce, +6 strokes.
 
 ## How a round ends
 
-After the last hole's scorecard is closed, `games/putt-park/PlayScene.ts:355-356`:
-`endGame({ win: won, banked: !won, title: t('roundOver'), delay: 300 })` with
-`won = roundStrokes() <= roundPar()` (`PlayScene.ts:366-374`): the strokes of every hole, a picked-up
+After the last hole's scorecard is closed, `games/putt-park/PlayScene.ts:360-361`:
+`endGame({ win: won, banked: !won, title: t('roundOver'), delay: 300, board: this.board })` with
+`won = roundStrokes() <= roundPar()` (`PlayScene.ts:370-378`): the strokes of every hole, a picked-up
 hole counting its stroke limit, against the round's total par (Meadow 25, Castle 28, all 18 53). Both
 outcomes show **ROUND OVER** / **TUR BİTTİ**, a neutral title. A round always ends: every hole ends,
 holed or at the stroke limit.
@@ -75,8 +75,8 @@ holed or at the stroke limit.
 - **Banked, over par:** `banked: true`; the points count and the result screen is dressed like a win,
   but GHA_END sends `won: false` and no continue is offered.
 - **Loss:** none. There is no failure state.
-- **Hole ends** (not round ends): holed (`onSunk()` → `finishHole(true)`, `PlayScene.ts:862`), stroke
-  limit after a stop (`PlayScene.ts:836`) or after a penalty (`PlayScene.ts:889`).
+- **Hole ends** (not round ends): holed (`onSunk()` → `finishHole(true)`, `PlayScene.ts:867`), stroke
+  limit after a stop (`PlayScene.ts:841`) or after a penalty (`PlayScene.ts:894`).
 - **Other:** Retry / Menu from the pause overlay abandon the round without GHA_END.
 - **Ads:** `main.ts` has no `ads` block: no continue, no 2× reward.
 
@@ -95,6 +95,15 @@ bogey 60, double bogey 30, worse 10, picked up 0. The round's total is the GHA_E
 higher is better. Whether the round is a win depends on strokes, not points: at or under the round's
 par (see How a round ends). `game.json` declares `maxScore: 5400` (18 × 300) and
 `minDurationMs: 30000` for the platform.
+
+**Three leaderboards** (mode boards, protocol 2.9; `game.json` `platform.boards`), since an 18-hole
+round (max 5400) always outscores a perfect nine (max 2700) and the Castle nine is harder than the
+Meadow nine: **All 18 Holes** / **18 Delik** (`all18`, the default board, which keeps the game's
+earlier leaderboard), **Meadow Course** / **Çayır Parkuru** (`meadow`) and **Castle Course** / **Kale
+Parkuru** (`castle`). `startRound()` sets the round's board from the choice (`BOARDS`,
+`PlayScene.ts:42`, `:222`) and the round ends with it (`PlayScene.ts:361`); GHA_END carries `meadow`
+or `castle`, an All 18 round sends no board. Each board keeps its own local best
+(`best:putt-park~meadow`, `best:putt-park~castle` beside `best:putt-park`); the menu shows All 18's.
 
 ## Modes
 
@@ -120,7 +129,4 @@ Kenney Impact / Interface sounds plus `oga/junkala-sfx`. Adaptive layout; no pla
 
 ## Open questions and issues
 
-1. **9- and 18-hole rounds share one leaderboard.** The score is a sum of per-hole points, so any
-   18-hole round (max 5400) outscores a perfect nine (max 2700), and Meadow and Castle nines compete on
-   the same board despite different difficulty (`ROUNDS`, `PlayScene.ts:36-40`). Only the All 18
-   Holes choice can reach the top of the leaderboard.
+None found.

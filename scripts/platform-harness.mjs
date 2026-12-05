@@ -9,6 +9,9 @@
 // Difficulty (protocol 2.6): a game with `difficulty: true` gets Easy picked on its menu toggle
 // before PLAY, and its GHA_END must carry difficulty 'easy'; every other game's GHA_END carries
 // 'normal' or no difficulty at all.
+// Mode boards (protocol 2.9): a game with `platform.boards` in game.json also gets `bests` (a
+// distinct record on every board); it must adopt each other board's record as that board's local
+// best, and a GHA_END `board` must be one of its other boards' ids (the default board sends none).
 // Ads: with adsEnabled false (the platform's default) no game sends GHA_AD_REQUEST and the result
 // screen offers no ad. Games that opt in to the rewarded continue (`ads.continue`) get a second
 // run with adsEnabled true, where the host answers ad requests like the platform's ad manager:
@@ -67,6 +70,17 @@ await new Promise((r) => { server.stdout.on('data', (d) => String(d).includes('L
 // GHA_END carries `continues` only once the vendored adapter forwards it (platform adapter > 2.7.0).
 const ADAPTER_FORWARDS_CONTINUES = /end\.continues|continues:/.test(readFileSync(join(root, 'src', 'core', 'ayvago', 'adapter.ts'), 'utf8'));
 
+/** game.json `platform.boards` (protocol 2.9 mode boards), [] for a game without them. */
+const boardsOf = (slug) => {
+  const path = join(root, 'games', slug, 'game.json');
+  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')).platform?.boards ?? []) : [];
+};
+/** GHA_START `bests` for a game with boards: the default board's is `best`, the others distinct. */
+const bestsOf = (slug) => {
+  const boards = boardsOf(slug);
+  return boards.length ? Object.fromEntries(boards.map((b, i) => [b.id, PLATFORM_BEST + i])) : null;
+};
+
 const hostPage = (slug, locale, ads, w, h) => `<!doctype html><html><body style="margin:0;background:#111">
 <iframe id="g" src="${GAME_ORIGIN}/games/${slug}/" style="width:${w}px;height:${h}px;border:0"
   sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
@@ -88,7 +102,7 @@ const hostPage = (slug, locale, ads, w, h) => `<!doctype html><html><body style=
     if (e.data && e.data.type === 'GHA_AD_REQUEST') window.adQueue.push(e.data);
     if (e.data && e.data.type === 'GHA_READY') send({ type: 'GHA_START', config: {
       mode: 'solo', isHost: true, playerIndex: 0, playerCount: 1, protocol: 2,
-      theme: 'retro', colorMode: 'dark', tokens: { '--accent': '#ec3013' }, locale: '${locale}', adsEnabled: ${ads ? 'true' : 'false'}, best: ${PLATFORM_BEST} } });
+      theme: 'retro', colorMode: 'dark', tokens: { '--accent': '#ec3013' }, locale: '${locale}', adsEnabled: ${ads ? 'true' : 'false'}, best: ${PLATFORM_BEST}${bestsOf(slug) ? `, bests: ${JSON.stringify(bestsOf(slug))}` : ''} } });
   });
 </script></body></html>`;
 const PLATFORM_BEST = 1000000;
@@ -135,6 +149,12 @@ async function check(run) {
     if (run.expect) step.orientation = await frame().evaluate(() => window.__ayvago.orientation);
     step.locale = await frame().evaluate(() => document.documentElement.lang);
     step.best = await frame().evaluate((id) => Number(localStorage.getItem(`ayvago:best:${id}`)), slug);
+    // protocol 2.9: every other mode board's record from `bests` is that board's own local best
+    const bests = bestsOf(slug);
+    if (bests) {
+      const kept = await frame().evaluate(([id, ids]) => ids.map((b) => Number(localStorage.getItem(`ayvago:best:${id}~${b}`))), [slug, Object.keys(bests).slice(1)]);
+      step.boardBests = kept.every((v, i) => v === Object.values(bests)[i + 1]);
+    }
     // the menu's own sound button: off and on again, both reported to the platform
     const box = await frame().locator('canvas').first().boundingBox();
     const [gw, gh] = await frame().evaluate(() => [window.__ayvago.game.scale.width, window.__ayvago.game.scale.height]);
@@ -181,6 +201,8 @@ async function check(run) {
     step.end = typeof end.score === 'number' && end.score >= 123;
     step.difficulty = end.difficulty ?? null;
     step.difficultyOk = step.offersDifficulty ? step.easyPicked && end.difficulty === 'easy' : end.difficulty === undefined || end.difficulty === 'normal';
+    step.board = end.board ?? null;
+    step.boardOk = end.board === undefined || boardsOf(slug).slice(1).some((b) => b.id === end.board);
     await page.waitForTimeout(300);
     step.noFalseBest = !(await page.evaluate(() => window.log.some((m) => m.type === 'GHA_HAPPY_TIME')));
     // ads off (the platform's default): no ad offer on the result screen, no ad request at all
@@ -191,7 +213,7 @@ async function check(run) {
     errors.push('flow: ' + String(e.message).split('\n')[0] + ' | messages=' + (await types().catch(() => '?')));
   }
   await page.close();
-  const ok = (!run.expect || step.orientation === run.expect) && step.ready && step.loading && step.locale === 'tr' && step.sessionStart && step.pause && step.mute && step.end && step.best === PLATFORM_BEST && step.noFalseBest && step.muteState && step.difficultyOk && step.noAds && errors.length === 0;
+  const ok = (!run.expect || step.orientation === run.expect) && step.ready && step.loading && step.locale === 'tr' && step.sessionStart && step.pause && step.mute && step.end && step.best === PLATFORM_BEST && step.noFalseBest && step.muteState && step.difficultyOk && step.noAds && step.boardOk && step.boardBests !== false && errors.length === 0;
   return { slug, label: run.label, ok: !!ok, step, errors: [...new Set(errors)].slice(0, 8) };
 }
 

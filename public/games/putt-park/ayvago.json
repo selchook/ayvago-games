@@ -43,6 +43,29 @@
     "maxPerSecond": 1000,
     "maxScore": 5400
   },
+  "boards": [
+    {
+      "id": "all18",
+      "title": {
+        "en": "All 18 Holes",
+        "tr": "18 Delik"
+      }
+    },
+    {
+      "id": "meadow",
+      "title": {
+        "en": "Meadow Course",
+        "tr": "Çayır Parkuru"
+      }
+    },
+    {
+      "id": "castle",
+      "title": {
+        "en": "Castle Course",
+        "tr": "Kale Parkuru"
+      }
+    }
+  ],
   "ads": {
     "rewarded": [],
     "interstitial": []
@@ -74,5 +97,5 @@
       "tr": "/games/putt-park/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.4"
+  "version": "1.0.5"
 }

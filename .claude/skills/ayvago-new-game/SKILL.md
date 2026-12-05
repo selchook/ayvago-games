@@ -87,10 +87,11 @@ What the base class gives you:
   - Transient text (banners, "+50" popups, hints, turn prompts) is not a readout and stays free.
 - **Typing games.** Esc and P pause the game; a game where the player types words sets `protected pauseOnP = false` so P is a letter (Esc still pauses).
 - **Round state.** `this.elapsed` (seconds in round), `this.isOver`.
-- **Ending.** `endGame({ win?, banked?, title?, delay? })` shows the result overlay, saves the best score and emits SDK `gameOver`.
+- **Ending.** `endGame({ win?, banked?, title?, delay?, board? })` shows the result overlay, saves the best score and emits SDK `gameOver`.
   - `win: true` only for a real victory: the game's final goal (last level, mission, boss or map; a match won).
   - `banked: true` when the player ends a run on purpose and keeps its score (END RUN, FINISH, banking a campaign run). It reports `won: false` and offers no continue, but the result screen dresses it like a win.
   - A run's score is earned once: replaying a stage already counted in the run adds only the improvement on its best, so the score has a finite maximum.
+  - `board: '<id>'` (protocol 2.9 mode boards) when the game has modes whose scores don't compare (a campaign and an endless mode, a 9-hole and an 18-hole round). List 2–4 boards in `game.json` `platform.boards` (`[{ "id": "campaign", "title": { "en": "Campaign", "tr": "Kampanya" } }, ...]`, ids `[a-z0-9-]{1,24}`); the first is the default board, which keeps the game's old leaderboard, so it stays first and no id is ever renamed. Every run ends with its mode's id: the core sends any other board's id in GHA_END (the default board's, a missing or an unknown id, sends none), keeps a separate local best per board (`best:<game>~<board>`; the default keeps `best:<game>`, which the menu shows) and adopts GHA_START `bests`. One `scoring` block covers every board. References: `games/last-convoy` (an `endGame` override), `games/putt-park`.
 - **Sound.** `this.sfx(key, config?)` plays a sound and respects mute. The core mixes for you:
   - Every play gets a slight random pitch (±4%) and level variation, so repeated hits never sound
     identical. Pass `exact: true` for jingles and anything musical; a sound with an explicit

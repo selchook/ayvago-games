@@ -137,6 +137,11 @@ export async function launch(def: GameDefinition): Promise<Phaser.Game> {
   // The platform's record wins over this browser's (absent = the platform does not know).
   const platformBest = adapter.config?.best;
   if (platformBest !== undefined) adoptPlatformBest(def.meta.id, platformBest);
+  // Protocol 2.9: each other mode board's record (`bests`) replaces that board's stored best.
+  const platformBests = adapter.config?.bests;
+  for (const b of def.meta.platform?.boards?.slice(1) ?? []) {
+    if (platformBests && b.id in platformBests) adoptPlatformBest(def.meta.id, platformBests[b.id], b.id);
+  }
   wireNet();
   document.documentElement.lang = getLang();
   document.title = `${loc(def.meta.title)} · Ayvago Games`;

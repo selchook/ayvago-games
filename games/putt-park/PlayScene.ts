@@ -38,12 +38,16 @@ const ROUNDS: number[][] = [
   [9, 10, 11, 12, 13, 14, 15, 16, 17],
   [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
 ].map((r) => r.filter((i) => i < HOLES.length));
+/** Each choice's leaderboard (game.json `platform.boards`; `all18` is the default board). */
+const BOARDS = ['meadow', 'castle', 'all18'];
 
 export class PlayScene extends ArcadeScene {
   private world!: World3D;
   private fx!: Particles;
   private phase: Phase = 'pick';
   private round: number[] = [];
+  /** The round's mode board (BOARDS). */
+  private board = 'all18';
   private hi = 0;
   private rows: CardRow[] = [];
   private total = 0;
@@ -215,6 +219,7 @@ export class PlayScene extends ArcadeScene {
   // ---------------------------------------------------------------- round flow
 
   private startRound(choice: number): void {
+    this.board = BOARDS[choice];
     this.round = ROUNDS[choice];
     this.rows = this.round.map((i, k) => ({ n: choice === 1 ? i + 1 : k + 1, par: HOLES[i].par, strokes: null, holed: false, points: 0 }));
     // the card numbers holes as on the course: 1–9 meadow, 10–18 castle
@@ -353,7 +358,7 @@ export class PlayScene extends ArcadeScene {
           this.phase = 'over';
           // a round at or under its par is a win; over par it is banked: kept, but not won
           const won = this.roundStrokes() <= this.roundPar();
-          this.endGame({ win: won, banked: !won, title: t('roundOver'), delay: 300 });
+          this.endGame({ win: won, banked: !won, title: t('roundOver'), delay: 300, board: this.board });
         } else {
           this.hi++;
           this.startHole();
