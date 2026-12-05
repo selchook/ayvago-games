@@ -155,14 +155,17 @@ export class PlayScene extends ArcadeScene {
     const r = this.round;
     this.arrowsLeft = ARROWS;
     this.roundScore = 0;
-    // +3 a round while the target is still, +2 once it moves; capped at 40 of 50 (an 8 average)
-    this.need = Math.min(40, r <= 4 ? 20 + r * 3 : 32 + (r - 4) * 2);
+    // +3 a round while the target is still, +2 once it moves; from round 7 it creeps up one point
+    // every three rounds to a cap of 38 of 50 (a 7.6 average), so a good archer can keep clearing
+    this.need = r <= 4 ? 20 + r * 3 : r <= 6 ? 32 + (r - 4) * 2 : Math.min(38, 36 + Math.floor((r - 4) / 3));
     for (const s of this.stuck) s.img.destroy();
     this.stuck = [];
     this.tx = Math.min(1150, 600 + (r - 1) * 80);
-    this.tr = Math.max(34, 64 - (r - 1) * 4);
+    // the face shrinks 4 px a round to round 6, then 2 px a round to its smallest, 38 px, in round 9
+    this.tr = r <= 6 ? 64 - (r - 1) * 4 : Math.max(38, 44 - (r - 6) * 2);
     this.amp = r >= 4 ? Math.min(130, (r - 3) * 34) : 0;
-    this.tspeed = r >= 4 ? Math.min(2.4, 0.9 + (r - 4) * 0.22) : 0;
+    // the swing speeds up 0.22 rad/s a round to round 6, then 0.11 to its fastest, 2.0, in round 12
+    this.tspeed = r < 4 ? 0 : r <= 6 ? 0.9 + (r - 4) * 0.22 : Math.min(2.0, 1.34 + (r - 6) * 0.11);
     this.tyBase = this.amp ? Math.max(this.tr + 150 + this.amp, 430) : GROUND - 150;
     this.tt = 0;
     this.windBase = r === 1 ? 0 : (rng.chance(0.5) ? 1 : -1) * Math.min(260, 30 + r * 28) * rng.int(60, 100) / 100;
@@ -499,7 +502,8 @@ export class PlayScene extends ArcadeScene {
   private drawPreview(): void {
     const show = this.phase === 'aim' && this.power > 0.05;
     const v = MIN_V + (MAX_V - MIN_V) * this.power;
-    const span = Math.max(0.16, 0.5 - this.round * 0.04);
+    // the guide shortens every round until round 7 and then keeps that length
+    const span = Math.max(0.22, 0.5 - this.round * 0.04);
     this.dots.forEach((d, i) => {
       if (!show) { d.setVisible(false); return; }
       const tt = ((i + 1) / this.dots.length) * span;

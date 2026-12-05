@@ -10,6 +10,9 @@ const FOOT_X = 27 * LS, FOOT_Y = 29 * LS; // feet offset from the lander centre
 const SAFE_VY = 60, SAFE_VX = 40, SAFE_ANGLE = 12;
 const GAUGE_W = 120;   // fuel gauge in its HUD chip
 const FUEL_MAX = 1000;
+// The widest (x2) pad's floor in 24 px cells: 96 px, so the module's centre may land within ±21 px of
+// the pad's centre (feet ±35 px, 8 px of grace a side). The x4 / x6 pads still go down to 3 cells.
+const MIN_SAFE_PAD = 4;
 
 /** Retro lunar module drawn once with Graphics (64x64, feet at y=59). */
 export function makeLanderTexture(scene: Phaser.Scene): void {
@@ -118,12 +121,13 @@ export class PlayScene extends ArcadeScene {
 
   private buildTerrain(): void {
     const n = Math.ceil(W / this.STEP) + 1;
-    // pads: narrower = higher multiplier; later levels shrink every pad
+    // pads: narrower = higher multiplier; later levels shrink every pad. The x2 pad never goes under
+    // MIN_SAFE_PAD cells, so every level keeps a pad with real room for the 70 px feet.
     const shrink = Math.max(0.55, 1 - (this.level - 1) * 0.06);
     const defs = this.level <= 2 ? [{ w: 7, m: 2 }, { w: 5, m: 3 }, { w: 4, m: 5 }] : [{ w: 6, m: 2 }, { w: 4, m: 4 }, { w: 3, m: 6 }].slice(0, this.level >= 6 ? 2 : 3);
     const slots: Array<{ i: number; w: number; m: number }> = [];
     for (const d of rng.shuffle([...defs])) {
-      const w = Math.max(3, Math.round(d.w * shrink));
+      const w = Math.max(d.m === 2 ? MIN_SAFE_PAD : 3, Math.round(d.w * shrink));
       for (let tries = 0; tries < 40; tries++) {
         const i = rng.int(1, n - w - 2);
         if (slots.every((s) => i + w + 2 < s.i || i > s.i + s.w + 2)) { slots.push({ i, w, m: d.m }); break; }

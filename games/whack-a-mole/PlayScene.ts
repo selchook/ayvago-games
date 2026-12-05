@@ -22,6 +22,12 @@ const YS = [520, 760, 1000];
 const ROUND_TIME = 30;
 const MAX_LIVES = 3;
 const ANIMAL_W = 132;
+// The target rises by 4 a round up to round 8 (38), then by 2 a round up to QUOTA_CAP (round 14).
+// From round 8 the spawn rate is at its floor and about 75 animals pop up in a round, so the cap
+// leaves a third of them as room for misses and every round stays clearable.
+const QUOTA_CAP = 50;
+export const quotaFor = (round: number): number =>
+  round <= 8 ? 10 + (round - 1) * 4 : Math.min(QUOTA_CAP, 38 + (round - 8) * 2);
 
 // keyboard: three ways to reach each hole (index 0 = top-left)
 const KEYS_LETTERS = ['Q', 'W', 'E', 'A', 'S', 'D', 'Z', 'X', 'C'];
@@ -166,7 +172,7 @@ export class PlayScene extends ArcadeScene {
   private startRound(): void {
     const { width, height } = this.scale;
     this.round++;
-    this.quota = 10 + (this.round - 1) * 4;
+    this.quota = quotaFor(this.round);
     this.hits = 0;
     this.timeLeft = ROUND_TIME;
     this.playing = false;
