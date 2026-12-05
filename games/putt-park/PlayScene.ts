@@ -351,13 +351,25 @@ export class PlayScene extends ArcadeScene {
       new Scorecard(this, { rows: this.rows, current: this.round[this.hi], last, total: this.total }, () => {
         if (last) {
           this.phase = 'over';
-          this.endGame({ win: true, title: t('roundOver'), delay: 300 });
+          // a round at or under its par is a win; over par it is banked: kept, but not won
+          const won = this.roundStrokes() <= this.roundPar();
+          this.endGame({ win: won, banked: !won, title: t('roundOver'), delay: 300 });
         } else {
           this.hi++;
           this.startHole();
         }
       });
     });
+  }
+
+  /** The round's strokes so far (a picked-up hole counts its stroke limit). */
+  private roundStrokes(): number {
+    return this.rows.reduce((a, r) => a + (r.strokes ?? 0), 0);
+  }
+
+  /** The round's total par (25 for the Meadow nine, 28 for the Castle nine, 53 for all 18). */
+  private roundPar(): number {
+    return this.rows.reduce((a, r) => a + r.par, 0);
   }
 
   // ---------------------------------------------------------------- input

@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: match
 modes: [solo]
-win: Bowl all ten frames; the game always ends with win = true, whatever the score.
+win: Bowl all ten frames for 150 pins or more (Great game!). A finished game under 150 is banked (Game complete): the score counts, win = false.
 ends_when: The tenth frame (with its bonus balls) is finished and the player closes the summary.
-won_flag: always
+won_flag: sometimes
 levels: one game of 10 frames on one lane
 session: 4–7 min (12–21 balls at about 15–20 s each, with walk-back, roll and replays)
 score: The ten-pin total of the game (0–300): strikes 10 + next two balls, spares 10 + next ball.
-issues: 1
+issues: 0
 ---
 
 # Strike Alley — game design document
@@ -24,8 +24,8 @@ the dry back end into pins that fall with real physics. Ten frames, real scoring
 
 ## Goal
 
-Score as high as possible in one ten-frame game, ideally strikes all the way to 300. Across games:
-beat the best score (Normal games only).
+Score as high as possible in one ten-frame game, ideally strikes all the way to 300; 150 or more makes
+the game a win. Across games: beat the best score (Normal games only).
 
 ## Core loop
 
@@ -42,7 +42,7 @@ a tip for the next ball → sweep and next ball.
   tip chip applies the suggested move (`games/strike-alley/PlayScene.ts:32-37`, `controls.ts`).
 - **Keyboard:** ← → (or A / D) move the board, ↑ / W switch to the target, ↓ / S back to the stand,
   Shift for half boards; hold Space or Enter while the speed meter swings and release to bowl; Z / X
-  turn the spin; V lane view; H takes the tip; Esc pauses (`PlayScene.ts:1285-1330`). Space / Enter also
+  turn the spin; V lane view; H takes the tip; Esc pauses (`PlayScene.ts:1287-1332`). Space / Enter also
   skip replays. The keys are shown once on desktop and under the pause (`keyHelp`, `main.ts:113-120`).
 
 ## Rules and mechanics
@@ -58,9 +58,9 @@ a tip for the next ball → sweep and next ball.
   impulses at 1/120 s in three sub-steps (pin-pin, ball-pin, floor, kickbacks, pit, hood); still pins
   sleep (`sim.ts:15-21`). The same hit can leave different pins.
 - **Oil wear:** the oil line moves `oilWear` metres closer each frame (0.2 m Normal, 0.08 m Easy), so the
-  ball hooks earlier; a tip warns at the start of frames 4 and 7 (`PlayScene.ts:846-849`).
+  ball hooks earlier; a tip warns at the start of frames 4 and 7 (`PlayScene.ts:848-851`).
 - **Calls:** strike, spare, split (fresh rack only, `isSplit`), split converted, gutter, miss, count
-  (`PlayScene.ts:44, 1497-1511`); a rack view shows the standing pins.
+  (`PlayScene.ts:46, 1499-1513`); a rack view shows the standing pins.
 - **Tips:** after each ball a chip says how far the ball missed the pocket, or which pin to aim at for
   the spare; taking it moves the line. A fresh rack restores the line of the last first ball.
 - **Easy vs Normal** (`tuning.ts`): Easy shows the ball's whole path before bowling, steers a ball
@@ -69,14 +69,20 @@ a tip for the next ball → sweep and next ball.
 
 ## How a round ends
 
-- **Game complete:** when the score sheet is over (ten frames, with the tenth frame's bonus balls,
-  `scoring.ts`) the camera moves to the deck and a Summary panel shows the card; closing it calls
-  `this.endGame({ win: true, title: t('gameDone'), delay: 300 })`
-  (`games/strike-alley/PlayScene.ts:1774`). Title "GAME COMPLETE" / "OYUN BİTTİ". This is the only
-  `endGame` call, so every finished game is a win.
+When the score sheet is over (ten frames, with the tenth frame's bonus balls, `scoring.ts`) the camera
+moves to the deck and a Summary panel shows the card; closing it ends the round at
+`games/strike-alley/PlayScene.ts:1777-1778`, the only `endGame` call:
+`endGame({ win: won, banked: !won, title: t(won ? 'gameWon' : 'gameDone'), delay: 300 })` with
+`won = total >= WIN_PINS`. The line is `WIN_PINS = 150` (`PlayScene.ts:43`), a solid amateur game.
+
+- **Win, great game:** a total of 150 or more (`win: true`), title "GREAT GAME!" / "HARİKA OYUN!". GHA_END sends `won: true`. A 200+ game also plays a fanfare
+  when the summary opens (`PlayScene.ts:1780`).
+- **Banked, game complete:** a total under 150 (`banked: true`), title "GAME COMPLETE" / "OYUN TAMAMLANDI". The score counts and the result screen is
+  dressed like a win, but GHA_END sends `won: false` and no continue is offered.
 - **Loss:** none; there is no way to fail.
 - **Other:** quitting from the pause menu.
-- **Win reachable?** Always, by bowling the ten frames.
+- **Win reachable?** Yes: a spare in every frame with five pins or more on the first ball makes 150;
+  every strike adds to that.
 - **Ads:** no `ads` block in `main.ts`: no rewarded continue, no 2× reward.
 
 ## Progression and difficulty
@@ -89,7 +95,7 @@ beyond the best score.
 
 Standard ten-pin scoring (`scoring.ts:1-40`): a strike counts 10 plus the next two balls, a spare 10
 plus the next ball, any other frame its pins; a strike or spare in the tenth earns bonus balls. The
-running total (`setScore(this.sheet.total())`, `PlayScene.ts:1497, 2007`) is the round score in
+running total (`setScore(this.sheet.total())`, `PlayScene.ts:1499, 2011`) is the round score in
 GHA_END, 0–300; higher is better. `game.json` declares `scoring: { maxScore: 300, minDurationMs: 40000 }`
 for the platform's checks. Easy games do not set the best. A 200+ game plays a fanfare.
 
@@ -119,7 +125,4 @@ and pins, `oga/junkala-sfx` for calls and fanfare; the core's `level2` track dur
 
 ## Open questions and issues
 
-1. **Every game is reported as won.** The only end call passes `win: true` (`PlayScene.ts:1774`), so a
-   20-point gutter game sends `won: true` in GHA_END and shows the green win heading. The won flag carries
-   no information for this game; the Turkish title "OYUN BİTTİ" ("game over") also differs in tone from
-   the English "GAME COMPLETE" (`games/strike-alley/strings.ts:40, 108`).
+None found.

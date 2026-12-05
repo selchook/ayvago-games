@@ -96,8 +96,8 @@
         "tr": "Puan nasıl kazanılır?"
       },
       "a": {
-        "en": "Crystals, rescues, deliveries, the alien, generators, long jumps and clean landings score; each finished mission adds bonuses for stars, time and taking no damage. Within one run each mission counts once, at your best result: replaying it adds only what beats that.",
-        "tr": "Kristaller, kurtarmalar, teslimatlar, uzaylı, jeneratörler, uzun atlayışlar ve temiz inişler puan getirir; biten her görev yıldızlar, süre ve hasarsızlık için bonus ekler. Bir seferde her görev bir kez, en iyi sonucunla sayılır: tekrar oynadığında yalnızca o sonucu aşan puan eklenir."
+        "en": "Crystals, rescues, deliveries, the alien, generators, long jumps and clean landings score (jumps and landings up to 5,000 points per mission); each finished mission adds bonuses for stars, time and taking no damage. Within one run each mission counts once, at your best result: replaying it adds only what beats that.",
+        "tr": "Kristaller, kurtarmalar, teslimatlar, uzaylı, jeneratörler, uzun atlayışlar ve temiz inişler puan getirir (atlayış ve inişler görev başına en çok 5.000 puan); biten her görev yıldızlar, süre ve hasarsızlık için bonus ekler. Bir seferde her görev bir kez, en iyi sonucunla sayılır: tekrar oynadığında yalnızca o sonucu aşan puan eklenir."
       }
     },
     {

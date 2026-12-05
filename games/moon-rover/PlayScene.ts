@@ -512,8 +512,8 @@ export class PlayScene extends ArcadeScene {
       if (e.q === 'perfect') { this.banner(t('perfect'), S_LAND, 300, 700); this.sfx('perfect', { volume: 0.5, exact: true }); fx.sparks(v.x, v.y + 0.5, v.z, 18, [0x8ae8ff, 0xffffff], 4, 3, 0.08); }
       else if (e.q === 'rough') this.toast('rough', S_TOAST, 900);
       else if (e.air > 1.4) this.toast('good', S_TOAST, 900);
-      const pts = (e.q === 'perfect' ? SCORE.perfect : e.q === 'good' ? SCORE.good : 0) + Math.round(SCORE.airSecond * e.air);
-      if (pts > 0) { const p = this.view.screen(v.x, v.y + 3, v.z); this.popup(p.x, p.y, '+' + pts); }
+      // the points the sim actually added; once the mission's stunt cap is full, a MAX note instead
+      if (e.pts > 0 || e.capped) { const p = this.view.screen(v.x, v.y + 3, v.z); this.popup(p.x, p.y, e.pts > 0 ? '+' + e.pts : t('stuntMax')); }
     }
   }
 

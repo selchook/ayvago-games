@@ -371,7 +371,7 @@ export const ALLEY_THEME: MenuTheme = {
     lose: '#8a1c6a',
     win: '#ff4aa8',
     adColor: 0x2f8a6a,
-    titles: ['gameDone'],
+    titles: ['gameDone', 'gameWon'],
   },
   cards: [{ w: SUMMARY_W, h: SUMMARY_H }],
   prebake: (scene) => { prebakeSummary(scene); prebakeCalls(scene); },

@@ -37,7 +37,8 @@ export type SimEvent =
   | { e: 'repair' }
   | { e: 'checkpoint'; x: number; z: number }
   | { e: 'takeoff'; speed: number }
-  | { e: 'land'; q: LandQuality; impact: number; air: number; x: number; z: number }
+  /** `pts`: the stunt points this landing added; `capped`: the mission's stunt cap held some back. */
+  | { e: 'land'; q: LandQuality; impact: number; air: number; x: number; z: number; pts: number; capped: boolean }
   | { e: 'bump'; speed: number; x: number; z: number }
   | { e: 'flip'; x: number; z: number }
   | { e: 'fall'; x: number; z: number }
@@ -126,6 +127,8 @@ export class Sim {
   checkpoint: { x: number; z: number; yaw: number };
   stats: Stats = { crystals: 0, rescued: 0, delivered: 0, alien: false, time: 0, flips: 0, hits: 0, perfect: 0, credits: 0, bestAir: 0, generators: 0 };
   points = 0;
+  /** Landing and airtime points earned in this mission so far (capped at `SCORE.stuntCap`). */
+  stuntPoints = 0;
   events: SimEvent[] = [];
   clock = 0;
   /** Seconds left in an escape set-piece (-1 elsewhere). */
@@ -520,13 +523,18 @@ export class Sim {
     v.pitch += (g.pitch - v.pitch) * 0.6;
     v.roll += (g.roll - v.roll) * 0.6;
     v.jolt = Math.min(1, impact / 9);
+    let pts = 0, capped = false;
     if (air > 0.35) {
       this.stats.bestAir = Math.max(this.stats.bestAir, air);
-      if (q === 'perfect') { this.stats.perfect++; this.points += SCORE.perfect; }
-      else if (q === 'good') this.points += SCORE.good;
-      this.points += Math.round(SCORE.airSecond * air);
+      if (q === 'perfect') this.stats.perfect++;
+      // stunt points (landing + airtime) stop at the mission's cap, so one ramp cannot be farmed
+      const earned = (q === 'perfect' ? SCORE.perfect : q === 'good' ? SCORE.good : 0) + Math.round(SCORE.airSecond * air);
+      pts = Math.min(earned, Math.max(0, SCORE.stuntCap - this.stuntPoints));
+      capped = pts < earned;
+      this.stuntPoints += pts;
+      this.points += pts;
     }
-    this.events.push({ e: 'land', q, impact, air, x: v.x, z: v.z });
+    this.events.push({ e: 'land', q, impact, air, x: v.x, z: v.z, pts, capped });
   }
 
   private flipStep(dt: number): void {

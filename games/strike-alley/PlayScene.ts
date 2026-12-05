@@ -39,6 +39,8 @@ const SPIN_STEP = 0.25;
 const PICK = new THREE.Vector3(RETURN_X + 0.66, 0, RACK_END_Z - 0.02);
 const WALK_V = 2.5;
 const DEG = Math.PI / 180;
+/** A finished game of this many pins or more is a win (a solid amateur score); below it the game is banked. */
+export const WIN_PINS = 150;
 
 type Phase = 'intro' | 'return' | 'aim' | 'approach' | 'roll' | 'result' | 'replay' | 'react' | 'summary' | 'over';
 type Call = 'strike' | 'spare' | 'split' | 'splitConverted' | 'gutter' | 'miss' | 'count';
@@ -1771,7 +1773,9 @@ export class PlayScene extends ArcadeScene {
     if (this.summary || this.phaseT < 0.6) return;
     this.summary = new Summary(this, this.sheet, () => {
       this.phase = 'over';
-      this.endGame({ win: true, title: t('gameDone'), delay: 300 });
+      // a good game (WIN_PINS or more) is a win; below it the game is banked: kept, but not won
+      const won = this.sheet.total() >= WIN_PINS;
+      this.endGame({ win: won, banked: !won, title: t(won ? 'gameWon' : 'gameDone'), delay: 300 });
     });
     if (this.sheet.total() >= 200) this.sfx('fanfare', { exact: true, volume: 0.7 });
     else this.sfx('good', { volume: 0.6 });
