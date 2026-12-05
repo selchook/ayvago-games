@@ -375,10 +375,11 @@ export class PlayScene extends ArcadeScene {
     const br = Math.floor(rowOf(i) / 3) * 3, bc = Math.floor(colOf(i) / 3) * 3;
     const boxCells = Array.from({ length: 9 }, (_, k) => (br + Math.floor(k / 3)) * 9 + bc + (k % 3));
     for (const u of [rowCells, colCells, boxCells]) if (u.every((k) => this.grid[k])) units.push(u);
+    // the units the last digit completes are paid too, before the board's own bonus
+    if (units.length && !byHint) this.addScore(25 * units.length * DIFFS[this.diff].mult);
     if (this.grid.every((v) => v)) { this.solved(); return; }
     if (units.length) {
       units.forEach((u, n) => this.wave(u, i, n * 120));
-      if (!byHint) this.addScore(25 * units.length * DIFFS[this.diff].mult);
       this.sfx('unit', { volume: 0.5 });
     }
     // a digit fully placed

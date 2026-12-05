@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 6 computer rivals (Rookie to Legend; 3 on Easy), then endless rounds at the top level
 session: 2–4 min per game; a solo run of 3–6 games is 8–20 min
 score: Solo, 2 per flipped disc plus round bonuses (150 × rival level + 10 × margin + 50 × streak); online, the disc count.
-issues: 1
+issues: 0
 ---
 
 # Reversi — game design document
@@ -114,7 +114,4 @@ casino chip sounds and Junkala blips and fanfares. No platform character.
 
 ## Open questions and issues
 
-1. **The menu text says the host always plays black online.** `game.json` `howTo` (EN and TR) says
-   "Online, the host plays black and moves first", but black goes to the round's starter
-   (`games/reversi/PlayScene.ts:55`), and after a rematch the previous winner starts
-   (`src/core/net.ts:154`). The guide's FAQ ("The starting player takes black") matches the code.
+None found.

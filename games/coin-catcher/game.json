@@ -12,7 +12,7 @@
   "genres": ["arcade", "casual"],
   "orientation": "portrait",
   "controls": ["touch", "keyboard"],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "credits": ["Art & audio: Kenney (CC0) — kenney.nl"],
   "platform": { "addedAt": "2026-10-28" }
 }

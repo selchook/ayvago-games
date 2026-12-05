@@ -6,6 +6,6 @@
   "genres": ["puzzle", "retro"],
   "orientation": "portrait",
   "controls": ["touch", "keyboard"],
-  "version": "1.0.0",
-  "credits": ["Audio: Kenney (CC0) — kenney.nl"]
+  "version": "1.0.1",
+  "credits": ["Sound effects: Juhani Junkala (CC0) — opengameart.org"]
 }

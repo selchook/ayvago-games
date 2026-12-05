@@ -17,7 +17,8 @@ const TO_WIN = 3;                    // best of 5
  * Normal and Easy (practice). Solo speed (cells/s) = base + rival * perRival + (round - 1) * perRound,
  * capped at max; the rival thinks like brain level floor(rival * brain); with `lapse` chance a tick
  * it does not look ahead at all and rides straight on (a slow reaction).
- * Easy: rivals 1-5 think like levels 0,0,1,1,2, ride 8-12.4 instead of 9-18 cells/s and lapse 6% of ticks.
+ * Easy: rivals 1-5 think like levels 0,0,1,1,2 and lapse 6% of ticks. With five rivals and at most five rounds
+ * the caps are never reached: Easy rides 8-12 cells/s, Normal 9-16.6.
  */
 const TUNING = {
   normal: { base: 9, perRival: 0.7, perRound: 1.2, max: 18, brain: 1, lapse: 0 },
@@ -27,7 +28,7 @@ const TUNING = {
 type Phase = 'count' | 'run' | 'gap' | 'over';
 interface Rider { from: [number, number]; to: [number, number]; d: number; alive: boolean; color: number }
 interface StMsg { k: number; h: number[]; d: number[] }
-interface RdMsg { r: number; sp: number; sw: number }
+interface RdMsg { r: number; sp: number }
 interface EndMsg { w: number; s: number[]; c: number[] }
 
 export class PlayScene extends ArcadeScene {
@@ -178,7 +179,7 @@ export class PlayScene extends ArcadeScene {
       });
       return;
     }
-    net.onScene(this, 'rd', (m: RdMsg) => { if (m) this.beginRound(m.r, m.sp, !!m.sw); });
+    net.onScene(this, 'rd', (m: RdMsg) => { if (m) this.beginRound(m.r, m.sp); });
     net.onScene(this, 'st', (m: StMsg) => { if (m && Array.isArray(m.h)) this.guestTick(m); });
     net.onScene(this, 'end', (m: EndMsg) => { if (m && Array.isArray(m.s)) this.guestEnd(m); });
   }
@@ -246,14 +247,12 @@ export class PlayScene extends ArcadeScene {
     this.round++;
     const sp = this.speedFor(this.round);
     // The spawns and obstacles are point-symmetric and the guest sees the field turned 180°,
-    // so without a swap both players start at the bottom of their own screen every round
-    // (swapping put both of them at the top in alternate rounds and changed nothing else).
-    const sw = false;
-    if (this.online) net.send('rd', { r: this.round, sp, sw: sw ? 1 : 0 } satisfies RdMsg);
-    this.beginRound(this.round, sp, sw);
+    // so both players start at the bottom of their own screen every round; the spawns never swap.
+    if (this.online) net.send('rd', { r: this.round, sp } satisfies RdMsg);
+    this.beginRound(this.round, sp);
   }
 
-  private beginRound(r: number, sp: number, swap: boolean): void {
+  private beginRound(r: number, sp: number): void {
     this.round = r;
     this.interval = 1000 / sp;
     this.stick.reset();   // a stick still held from the last round counts as a fresh turn
@@ -262,7 +261,7 @@ export class PlayScene extends ArcadeScene {
     const rand = rng.seeded((this.online ? net.seed : rng.int(1, 1e9)) + r * 7919);
     const count = obstacles ? 2 + Math.floor(rand() * (this.online ? 3 : Math.min(4, this.rival + 1))) : 0;
     const walls = count ? makeObstacles(rand, count) : [];
-    this.arena.reset(swap, walls);
+    this.arena.reset(walls);
     // walls (host coordinates; the guest sees them turned 180°)
     this.walls.clear();
     for (const w of walls) {

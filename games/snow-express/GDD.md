@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 24 Journey levels in 3 chapters, plus the endless Holiday Rush on 3 boards
 session: 1–2.5 min per Journey level (10–16 trains, 4–10 s apart); a casual Holiday Rush about 2.3 min on Normal, 4.5 on Easy (balance bot)
 score: Journey, 1,000 per star + 100 per correct delivery + up to 500 for time under par (a failed level, 100 per delivery); Rush, 100 per train (express 150, snowplow 50) × the combo multiplier (x1–x8).
-issues: 2
+issues: 0
 ---
 
 # Snow Express — game design document
@@ -151,10 +151,4 @@ synthesised; others from Kenney Impact / Interface sounds and `oga/junkala-sfx`.
 
 ## Open questions and issues
 
-1. **Unused string.** `heartsEnd` ("Out of hearts" / "Canlar bitti") is defined in
-   `games/snow-express/strings.ts:21` and `:68` but never used: running out of hearts shows "LEVEL n
-   FAILED" or "RUSH OVER!" (`PlayScene.ts:623`, `:630`).
-2. **`docs/GAMES.md` disagrees with the code on two points.** It calls the game portrait, but
-   `game.json` is `"orientation": "adaptive"`; and it says Holiday Rush is "endless on three rotating
-   boards", while the code picks one board per Rush run in turn (`RUSH[rushRuns % RUSH.length]`,
-   `games/snow-express/PlayScene.ts:87`); the board does not change during a run.
+None found.

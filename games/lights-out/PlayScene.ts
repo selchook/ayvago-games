@@ -52,11 +52,13 @@ export class PlayScene extends ArcadeScene {
   private x0 = 0;
   private y0 = 0;
   private hintsUsed = 0;
+  /** Hint cost not paid yet: a hint taken with under 25 points is paid from the next board's points. */
+  private hintDebt = 0;
   private showCursor = false;
 
   createGame(): void {
     makeLightTextures(this);
-    this.level = 1; this.lives = 3; this.locked = false; this.cells = []; this.glows = []; this.cursor = 0; this.showCursor = false;
+    this.level = 1; this.lives = 3; this.hintDebt = 0; this.locked = false; this.cells = []; this.glows = []; this.cursor = 0; this.showCursor = false;
 
     const g = this.add.graphics();
     g.fillStyle(0x000000, 0.5).fillRoundedRect(360 - AREA / 2 - 24, BOARD_Y - AREA / 2 - 24, AREA + 48, AREA + 48, 26);
@@ -204,6 +206,9 @@ export class PlayScene extends ArcadeScene {
     const img = this.cells[i];
     this.hintRing.setPosition(img.x, img.y).setVisible(true);
     this.hintsUsed++;
+    // a hint always costs 25: what the score cannot pay now comes off the next solved board
+    const pay = Math.min(25, this.score);
+    this.hintDebt += 25 - pay;
     this.addScore(-25, img.x, img.y - 40);
     this.sfxAt('hint', img.x, { volume: 0.5 });
   }
@@ -211,7 +216,9 @@ export class PlayScene extends ArcadeScene {
   private solved(): void {
     this.locked = true;
     const perfect = this.moves <= this.par;
-    const pts = 100 * this.level + Math.max(0, this.maxMoves - this.moves) * 20 + (perfect ? 250 : 0);
+    const earned = 100 * this.level + Math.max(0, this.maxMoves - this.moves) * 20 + (perfect ? 250 : 0);
+    const pts = earned - Math.min(earned, this.hintDebt);
+    this.hintDebt -= earned - pts;
     this.time.delayedCall(250, () => {
       this.sfx('solved', { volume: 0.7 });
       if (perfect && this.hintsUsed === 0) this.time.delayedCall(260, () => this.sfx('perfect', { volume: 0.6 }));

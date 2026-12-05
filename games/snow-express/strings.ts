@@ -18,7 +18,7 @@ export const STRINGS: Strings = {
     plowOut: 'Kar küreme treni geliyor!', lastHeart: 'Son can!', signalRed: 'DUR', signalGreen: 'GEÇ',
     perfect0: 'Güzel!', perfect1: 'Harika!', perfect2: 'Muhteşem!', perfect3: 'Kusursuz!',
     levelDone: 'SEVİYE {n} TAMAM!', levelFail: 'SEVİYE {n} OLMADI', rushOver: 'TELAŞ BİTTİ!',
-    crashEnd: 'Trenler çarpıştı!', heartsEnd: 'Canlar bitti', allDone: 'YOLCULUK TAMAM!',
+    crashEnd: 'Trenler çarpıştı!', allDone: 'YOLCULUK TAMAM!',
     timeIs: 'Süre {t} · hedef {p}', starsWon: '{n} yıldız', newChapter: 'Yeni bölüm açıldı: {c}!',
     // new mechanics, on the level banner
     intro_switch: 'Makaslar: trene yolu sen seçersin',
@@ -65,7 +65,7 @@ export const STRINGS: Strings = {
     plowOut: 'Here comes the snowplow!', lastHeart: 'Last heart!', signalRed: 'STOP', signalGreen: 'GO',
     perfect0: 'Nice!', perfect1: 'Great!', perfect2: 'Superb!', perfect3: 'Flawless!',
     levelDone: 'LEVEL {n} CLEAR!', levelFail: 'LEVEL {n} FAILED', rushOver: 'RUSH OVER!',
-    crashEnd: 'The trains crashed!', heartsEnd: 'Out of hearts', allDone: 'JOURNEY COMPLETE!',
+    crashEnd: 'The trains crashed!', allDone: 'JOURNEY COMPLETE!',
     timeIs: 'Time {t} · par {p}', starsWon: '{n} stars', newChapter: 'New chapter open: {c}!',
     intro_switch: 'Switches: you choose the way',
     intro_hearts: 'A wrong stop costs a heart',

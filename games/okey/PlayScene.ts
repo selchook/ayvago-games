@@ -1313,11 +1313,15 @@ export class PlayScene extends ArcadeScene {
   private finishMatch(): void {
     this.clearOverlay();
     const best = Math.max(...this.scores);
-    const win = this.scores[this.me] === best && this.scores.filter((s) => s === best).length === 1;
-    const winners = [0, 1, 2, 3].filter((s) => this.scores[s] === best).map((s) => this.nameOf(s));
+    const top = [0, 1, 2, 3].filter((s) => this.scores[s] === best);
+    // a first place shared with others is still a win (the title names everyone on it)
+    const win = best > 0 && top.includes(this.me);
+    const winners = top.map((s) => this.nameOf(s));
     this.setScore(this.scores[this.me] * 100);
     recordMatch(currentGame().meta.id, { won: win, score: this.score });
-    this.endGame({ win, title: win ? t('matchWon') : best === 0 ? t('noWinner') : t('matchWonBy', { name: winners.join(', ') }), delay: 300 });
+    const title = best === 0 ? t('noWinner') : top.length > 1 ? t(win ? 'matchShared' : 'matchWonBy', { name: winners.join(', ') })
+      : win ? t('matchWon') : t('matchWonBy', { name: winners.join(', ') });
+    this.endGame({ win, title, delay: 300 });
   }
 
   // ---------- online ----------

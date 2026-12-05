@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 3–8 min (a 40-alien fleet takes about 1–2 min to clear; most players lose three lives within 3–5 fleets)
 score: Alien kills by row (10/20/30) times a level multiplier, plus 250 × level per cleared fleet, 5 per downed bomb and 50–300 per UFO.
-issues: 2
+issues: 1
 ---
 
 # Alien Invaders — game design document
@@ -134,6 +134,3 @@ player's platform character.
    (`PlayScene.ts:276, 308, 312, 340, 346`), while the score multiplier keeps growing
    (`PlayScene.ts:210`). A skilled player can farm high levels at constant difficulty; worth a look
    if leaderboard scores run away.
-2. **Credits omit the OGA sounds.** `game.json` credits only "Art & audio: Kenney (CC0)", but every
-   sound except the march tone comes from `oga/junkala-sfx` (Juhani Junkala)
-   (`games/alien-invaders/game.json:10`, `games/alien-invaders/main.ts:25-40`).

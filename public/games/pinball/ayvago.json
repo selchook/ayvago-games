@@ -6,8 +6,8 @@
     "tr": "Tilt"
   },
   "description": {
-    "en": "Five different tables: Neon Nights, Deep Blue, Jungle Temple, Fire Forge and Star Gate. Each has its own ramps, holes, targets and tricks: a whirlpool, a cannon, a wormhole, a black hole. Reach a table's target score to open the next one, and start from any table you have opened. Finish the missions for a jackpot; nudge too hard and it's TILT!",
-    "tr": "Beş farklı masa: Neon Gece, Derin Mavi, Orman Tapınağı, Ateş Fırını ve Yıldız Geçidi. Her masanın kendi rampaları, delikleri, hedefleri ve sırları var: girdap, top atar, solucan deliği, kara delik. Masanın hedef puanına ulaşınca sıradaki masa açılır; açtığın masalardan istediğinle başlayabilirsin. Görevleri bitir, jackpot topla; masayı çok sallarsan TILT!"
+    "en": "Five different tables: Neon Nights, Deep Blue, Jungle Ruins, Fire Forge and Star Gate. Each has its own ramps, holes, targets and tricks: a whirlpool, a cannon, a wormhole, a black hole. Reach a table's target score to open the next one, and start from any table you have opened. Finish the missions for a jackpot; nudge too hard and it's TILT!",
+    "tr": "Beş farklı masa: Neon Gece, Derin Mavi, Orman Harabesi, Ateş Fırını ve Yıldız Geçidi. Her masanın kendi rampaları, delikleri, hedefleri ve sırları var: girdap, top atar, solucan deliği, kara delik. Masanın hedef puanına ulaşınca sıradaki masa açılır; açtığın masalardan istediğinle başlayabilirsin. Görevleri bitir, jackpot topla; masayı çok sallarsan TILT!"
   },
   "category": "arcade",
   "categories": [
@@ -65,5 +65,5 @@
       "tr": "/games/pinball/ayvago/logo-tr.png"
     }
   },
-  "version": "1.3.2"
+  "version": "1.3.3"
 }

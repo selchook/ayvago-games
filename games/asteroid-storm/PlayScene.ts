@@ -457,6 +457,8 @@ export class PlayScene extends ArcadeScene {
         this.addScore(this.wave * 100, width / 2, height * 0.46);
         this.banner(t('waveClear'), '#5dff7a', 0x5dff7a);
         this.sfx('clear', { volume: 0.65, exact: true });
+        // the bonus can pass the next extra life: award it after the WAVE CLEAR banner
+        this.time.delayedCall(1000, () => { if (!this.isOver) this.checkExtraLife(); });
       } else {
         this.waveCd -= dt;
         if (this.waveCd <= 0.01) { this.waveCd = 0; this.nextWave(); }

@@ -10,8 +10,8 @@ ends_when: The player runs out of moves on a board for the third time (three liv
 won_flag: never
 levels: endless, generated (3×3 on levels 1–2, 4×4 on 3–4, 5×5 on 5–8, 6×6 from 9)
 session: 5–15 min (a board takes 20–90 s; an average player reaches level 8–14)
-score: Per solved board 100 × level + 20 per move left + 250 for solving in par or fewer; −25 per hint (score floored at 0).
-issues: 2
+score: Per solved board 100 × level + 20 per move left + 250 for solving in par or fewer; −25 per hint (what a score under 25 cannot pay comes off the next solved board).
+issues: 0
 ---
 
 # Lights Out — game design document
@@ -35,33 +35,33 @@ the same level.
 ## Controls
 
 - **Touch / mouse:** tap a lamp to press it; the HINT button under the board shows one solution lamp
-  (`games/lights-out/PlayScene.ts:71-79`).
+  (`games/lights-out/PlayScene.ts:73-81`).
 - **Keyboard:** arrows or W A S D move a cursor that wraps around the edges; Space / Z / Enter press;
-  X or H hint (`PlayScene.ts:87-103`). Esc or P pauses.
+  X or H hint (`PlayScene.ts:89-105`). Esc or P pauses.
 - **Gamepad:** house mapping (d-pad, A presses, B hints via X).
 
 ## Rules and mechanics
 
 - **Board:** a 600 px square, n × n lamps; n = 3 on levels 1–2, 4 on 3–4, 5 on 5–8, 6 from level 9
-  (`PlayScene.ts:119`).
+  (`PlayScene.ts:121`).
 - **Generation:** starting from a dark board, `k = min(n² − 2, 2 + ceil(0.9 × level))` distinct lamps are
   pressed at random; if the result is already dark one press is undone. The pressed set is stored as
-  the solution (`need`), so every board is solvable (`PlayScene.ts:126-130`).
+  the solution (`need`), so every board is solvable (`PlayScene.ts:128-132`).
 - **Par and moves:** par = the size of that pressed set; the move limit is `2 × par + 2`
-  (`PlayScene.ts:131-132`). The MOVES chip counts down and turns red at 2; a warning sounds with two
+  (`PlayScene.ts:133-134`). The MOVES chip counts down and turns red at 2; a warning sounds with two
   or fewer left.
 - **Press:** flips the lamp and its up / down / left / right neighbours and toggles the lamp in the
   solution set, so the hint always points at a lamp that still belongs to a valid solution
-  (`PlayScene.ts:170-197`).
+  (`PlayScene.ts:172-199`).
 - **Hint:** rings the lamp under the cursor if it is in the solution, otherwise a random solution lamp;
-  costs 25 points (`PlayScene.ts:199-209`).
+  costs 25 points (`PlayScene.ts:201-214`).
 - **Lives:** 3. Running out of moves with any lamp lit costs one and builds a new random board of the
-  same level (`PlayScene.ts:233-246`).
+  same level (`PlayScene.ts:240-253`).
 
 ## How a round ends
 
 - **Loss:** the third time the move limit is reached with a lamp still lit →
-  `this.endGame({ delay: 1200 })` (`games/lights-out/PlayScene.ts:241`). Default title "GAME OVER" /
+  `this.endGame({ delay: 1200 })` (`games/lights-out/PlayScene.ts:248`). Default title "GAME OVER" /
   "OYUN BİTTİ" (the board shows "OUT OF MOVES!" above it), `win` false.
 - **Other:** quitting from the pause menu.
 - **Win:** none. Solving a board only advances to the next level; levels never run out.
@@ -75,10 +75,12 @@ the best score.
 
 ## Scoring and records
 
-- Solved board: `100 × level + 20 × moves left + 250 if moves ≤ par` (`PlayScene.ts:214`). "PERFECT!"
+- Solved board: `100 × level + 20 × moves left + 250 if moves ≤ par` (`PlayScene.ts:219`). "PERFECT!"
   is shown (with a coin sound) only when par is met without a hint.
-- Hint: −25 (`PlayScene.ts:207`); the core never lets the score go below 0
-  (`src/core/ArcadeScene.ts:132`).
+- Hint: −25 (`PlayScene.ts:212`). The core never lets the score go below 0
+  (`src/core/ArcadeScene.ts:144`), so the part of a hint's 25 that the score cannot pay is kept as a
+  debt (`hintDebt`) and taken off the next solved board's points (`PlayScene.ts:219-221`); every hint
+  costs the full 25. A new run starts with no debt.
 - The running score goes to GHA_END; higher is better.
 
 ## Modes
@@ -105,9 +107,4 @@ darkens, a spinning celebration on solve, shake and red flash when out of moves.
 
 ## Open questions and issues
 
-1. **Hints are free at zero points.** The hint penalty is `addScore(−25)` (`PlayScene.ts:207`) and the
-   core clamps the score at 0 (`src/core/ArcadeScene.ts:132`), so before the first solved board (or
-   whenever the score is under 25) hints cost nothing, unlike the guide's "for 25 points".
-2. **Credits name the wrong audio source.** `game.json` credits "Audio: Kenney (CC0)", but every sound
-   in `main.ts` comes from `oga/junkala-sfx` (Juhani Junkala) (`games/lights-out/game.json:10`,
-   `games/lights-out/main.ts:11-18`).
+None found.

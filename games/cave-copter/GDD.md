@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 30–90 s (speed 300→640 px/s; 1,000 m takes about 28 s)
 score: One point per metre flown, +25 per star, +100 per new 400 m zone.
-issues: 2
+issues: 1
 ---
 
 # Cave Copter — game design document
@@ -132,7 +132,3 @@ character.
    about 160 px at 280 px (6,000 m), on top of ±8 px wall jag. Still passable, but it is a steeper
    late-game squeeze than the formula suggests. The `h >= 100` check on the next line can then
    never skip a spike.
-2. **Menu text miscounts the bumps.** `game.json` `howTo` says "Your copter survives three bumps"
-   (TR "Üç çarpma hakkın var"), but HP is 3 and the third bump ends the run
-   (`games/cave-copter/PlayScene.ts:212-214`), so it survives two. `guide.json` describes it
-   correctly ("The third bump brings it down").

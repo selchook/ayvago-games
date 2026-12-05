@@ -34,7 +34,7 @@ launch({
   strings: {
     tr: {
       yourTurn: 'SIRA SENDE', again: 'BİR DAHA!', aiTurn: 'RAKİP DÜŞÜNÜYOR', cpu: 'RAKİP',
-      roundWin: 'KAZANDIN!', roundLose: 'KAYBETTİN',
+      roundWin: 'KAZANDIN!', roundLose: 'KAYBETTİN', champion: 'ŞAMPİYON!',
       rival: 'Rakip: {name}', lv: 'Seviye {n}', streak: 'Seri: {n}',
       keysHint: 'Oklar: çizgi seç · X: yön değiştir · Boşluk: çiz', touchHint: 'İki noktanın arasına dokun: çizgi çiz',
       d0: 'Acemi', d1: 'Kolay', d2: 'Kurnaz', d3: 'Zincirci', d4: 'Usta',
@@ -43,7 +43,7 @@ launch({
     },
     en: {
       yourTurn: 'YOUR TURN', again: 'GO AGAIN!', aiTurn: 'AI THINKING', cpu: 'CPU',
-      roundWin: 'YOU WIN!', roundLose: 'YOU LOSE',
+      roundWin: 'YOU WIN!', roundLose: 'YOU LOSE', champion: 'CHAMPION!',
       rival: 'Rival: {name}', lv: 'Level {n}', streak: 'Streak: {n}',
       keysHint: 'Arrows: pick line · X: flip · Space: draw', touchHint: 'Tap between two dots to draw a line',
       d0: 'Rookie', d1: 'Easy', d2: 'Sly', d3: 'Chainer', d4: 'Master',
