@@ -1,6 +1,6 @@
 // Marble Maze: 24 levels with no clock. A run ends when the last marble is lost (loss), when the
-// player presses FINISH on the level select (win) or with NEXT on level 24's clear card, ALL CLEAR!
-// (win) (games/marble-maze/GDD.md).
+// player presses FINISH on the level select (banked, not a win) or with NEXT on level 24's clear
+// card, ALL CLEAR! (win) (games/marble-maze/GDD.md).
 
 /** Unlocks levels 1..n (stars on the ones before) the way clearing them would. */
 const unlockTo = (n) => async (t) => {
@@ -55,7 +55,7 @@ export default {
     },
   }, {
     id: 'finish',
-    expect: 'win',
+    expect: 'banked',
     note: 'RUN COMPLETE: after clearing a level the player presses FINISH on the level select.',
     run: async (t) => {
       await level(t, 7);

@@ -51,10 +51,12 @@ export interface RunState {
   kills: number;
   scrap: number;
   supplies: number;
+  /** Each campaign mission's best points in this run (a replay adds only what beats it, runscore.ts). */
+  missions: Record<number, number>;
 }
 
 export function newRun(mode: Mode, kind: RunState['kind'], hero: HeroId, buddy: HeroId | null, dog: DogKind, ranks: Ranks): RunState {
-  return { mode, kind, hero, buddy, dog, cards: [], ranks, score: 0, depth: 0, kills: 0, scrap: 0, supplies: 0 };
+  return { mode, kind, hero, buddy, dog, cards: [], ranks, score: 0, depth: 0, kills: 0, scrap: 0, supplies: 0, missions: {} };
 }
 
 export type StepKind = 'none' | 's1' | 's2' | 'single' | 'pre3' | 'fa' | 'fb' | 'fc';

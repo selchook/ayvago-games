@@ -955,6 +955,8 @@ export class PlayScene extends ArcadeScene {
   /** Ends the run: the summed best of each level played goes to the leaderboard. */
   private finishRun(allDone = false): void {
     if (this.isOver) return;
-    this.endGame({ win: true, title: allDone ? t('allClear') : t('runDone'), delay: 200 });
+    // a win only when this run cleared the last level; FINISH before that banks the run's score
+    const won = allDone || this.runBest.has(LEVELS.length - 1);
+    this.endGame({ win: won, banked: !won, title: allDone ? t('allClear') : t('runDone'), delay: 200 });
   }
 }

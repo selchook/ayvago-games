@@ -17,8 +17,8 @@
       "tr": "Yerdeki kırmızı alan inmek üzere olan bir darbedir: yuvarlanarak çık ya da kusursuz kaçış için son anda içinden geç."
     },
     {
-      "en": "A journey ends when you fall, beat the troll, the mage or the lord, or choose END THE DAY at the inn; your renown is then sent as your score.",
-      "tr": "Yolculuk; düştüğünde, trolü, büyücüyü ya da lordu yendiğinde veya handa GÜNÜ BİTİR'i seçtiğinde biter ve şöhretin skor olarak gönderilir."
+      "en": "A journey ends when you fall, beat the troll, the mage or the lord, or choose END THE DAY at the inn; the renown you earned on that journey is then sent as your score. Only a beaten boss counts as a win.",
+      "tr": "Yolculuk; düştüğünde, trolü, büyücüyü ya da lordu yendiğinde veya handa GÜNÜ BİTİR'i seçtiğinde biter ve o yolculukta kazandığın şöhret skor olarak gönderilir. Yalnızca yenilen bir boss zafer sayılır."
     }
   ],
   "controls": {
@@ -98,8 +98,8 @@
         "tr": "Skor nasıl hesaplanıyor?"
       },
       "a": {
-        "en": "Your score is your realm's renown, earned from won battles, quests, camps, rift floors and bosses. It keeps growing from one journey to the next.",
-        "tr": "Skorun, diyarındaki şöhretindir; kazanılan savaşlar, görevler, kamplar, yarık katları ve bosslarla artar. Şöhret yolculuktan yolculuğa birikir."
+        "en": "Your score is the renown you earn on a journey, from won battles, quests, camps, rift floors and bosses. Your realm's renown keeps growing from one journey to the next, but each journey sends only what it added.",
+        "tr": "Skorun, bir yolculukta kazandığın şöhrettir; kazanılan savaşlar, görevler, kamplar, yarık katları ve bosslarla artar. Diyarının şöhreti yolculuktan yolculuğa birikir, ama her yolculuk yalnızca kendi eklediğini gönderir."
       }
     }
   ]

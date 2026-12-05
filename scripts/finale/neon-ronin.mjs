@@ -1,6 +1,6 @@
-// Neon Ronin: a run is lost when the last life goes ("FLATLINED"); it is won by banking it with MAP
-// on a results screen ("RUN BANKED") or by beating the Overlord, the last boss ("CITY LIBERATED")
-// (games/neon-ronin/GDD.md). Menu -> map; the game's own skip hook starts a level as a run.
+// Neon Ronin: a run is lost when the last life goes ("FLATLINED"), banked with MAP on a results
+// screen ("RUN BANKED": the score is kept, not a win) and won by beating the Overlord, the last boss
+// ("CITY LIBERATED") (games/neon-ronin/GDD.md). Menu -> map; the game's own skip hook starts a level as a run.
 const skip = async (t, level, score) => {
   await t.game((g, o) => {
     window.__neon.skip(o.level, { cards: ['overclock', 'vampire'] });
@@ -47,7 +47,7 @@ export default {
     },
   }, {
     id: 'banked',
-    expect: 'win',
+    expect: 'banked',
     note: 'Run banked: MAP on the results screen after a cleared level.',
     timeout: 200000,
     run: async (t) => {

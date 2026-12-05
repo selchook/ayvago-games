@@ -1,5 +1,5 @@
 // Hex Realm: a round is one journey; every end goes through summary() and finishSession()
-// (games/hex-realm/PlayScene.ts:1367-1416). The class choice and the training are skipped with the
+// (games/hex-realm/PlayScene.ts:1368-1419). The class choice and the training are skipped with the
 // game's own test hook; a fight is started through the game's own loader; the fight is decided by
 // the battle simulation (the autopilot's sword, or the foes' blows), advanced with the game's
 // testStep() hook because the 3D arena renders at only a few frames a second in the headless
@@ -15,7 +15,9 @@ const VETERAN = `(p, a) => {
   s.gear.armor = p.camp.makeItem('armor', a.level, 'rare');
   s.hp = p.camp.maxHp;
   p.camp.save();
-  p.setScore(s.renown);
+  // the score is the renown this journey earned: say it has earned 640 of it so far
+  p.session.renown = Math.max(0, s.renown - 640);
+  p.setScore(s.renown - p.session.renown);
 }`;
 
 /** Presses Enter through the spoils, the card draft and the summary until the round ends. */
@@ -82,8 +84,8 @@ export default {
     run: bossFight('castle', 2, 13, ['farm', 'mine', 'staff', 'tower', 'port'], 6120),
   }, {
     id: 'rest',
-    expect: 'win',
-    note: 'Journey saved: END THE DAY at the village inn (JOURNEY SAVED).',
+    expect: 'banked',
+    note: 'Journey saved: END THE DAY at the village inn banks the journey\'s renown (JOURNEY SAVED, not a win).',
     timeout: 20000,
     run: async (t) => {
       await t.play((p, a) => { p.testSkipTutorial(); (0, eval)(a.v)(p, a); }, { v: VETERAN, level: 6, quests: ['farm'], renown: 1720 });

@@ -10,7 +10,7 @@ ends_when: A mission is lost (survivor down, a freed survivor or the truck lost,
 won_flag: sometimes
 levels: 12 missions in 4 districts, plus endless Last Stand waves
 session: 8–20 min per run (a mission is 4–7 min on foot plus a 30–60 s drive; most runs end in a loss after 1–3 missions)
-score: Kills, objectives (items 200, freed survivors 500, stages 300), drive points, and per won mission 400 × n + 250 per star + a drive bonus, summed over the run.
+score: Kills, objectives (items 200, freed survivors 500, stages 300), drive points, and per won mission 400 × n + 250 per star + a drive bonus; each mission counts once per run, at its best.
 issues: 2
 ---
 
@@ -87,19 +87,19 @@ scrap and supplies, and push the best run score (and Last Stand's best wave).
 A round is a **run**: one GHA_END when it ends, however many missions it contains.
 
 - **Win:** the summary of mission 12 is closed → `endGame({ win: true, title: t('winCampaign'),
-  delay: 200 })` at `games/last-convoy/PlayScene.ts:879`. Title **YOU GOT OUT OF NORTHDALE!** /
+  delay: 200 })` at `games/last-convoy/PlayScene.ts:887`. Title **YOU GOT OUT OF NORTHDALE!** /
   **NORTHDALE'DEN ÇIKTINIZ!**. Reachable after winning all 12 missions in order (they unlock one by
   one); once mission 12 is unlocked, any new run can go straight to it.
-- **Loss on foot** (`sim` event `lose`, handled at `games/last-convoy/PlayScene.ts:1144`, no `win`):
+- **Loss on foot** (`sim` event `lose`, `endGame` at `games/last-convoy/PlayScene.ts:1158`, no `win`):
   the survivor dies (`sim.ts:1156`, **YOU FELL** / **DÜŞTÜN**), a following survivor dies
   (`sim.ts:1426`, **A SURVIVOR WAS LOST** / **BİRİNİ KAYBETTİN**), the truck is destroyed during a hold
   (`sim.ts:1165`, **THE TRUCK FELL** / **KAMYON DÜŞTÜ**), or in Last Stand any of these
   (**STAND OVER** / **SAVUNMA BİTTİ**; Last Stand banks its scrap and best wave first).
 - **Loss on the drive:** convoy armour reaches 0 (`drive.ts:372`) → `endGame({ title:
-  t('loseDrive'), delay: 1500 })` at `games/last-convoy/PlayScene.ts:1171`, **CONVOY WRECKED** /
+  t('loseDrive'), delay: 1500 })` at `games/last-convoy/PlayScene.ts:1185`, **CONVOY WRECKED** /
   **KONVOY HURDA**.
 - **Continue:** `ads: { continue, canContinue }` (`main.ts`): once per run a lost mission (on foot or on
-  the drive) may go on after a rewarded ad (`revive()`, `PlayScene.ts:914`). The Second Wind card and
+  the drive) may go on after a rewarded ad (`revive()`, `PlayScene.ts:928`). The Second Wind card and
   the medic card's self-revive can also save the survivor once per mission (`sim.ts:1150-1151`).
 - **Other:** Retry / Menu from the pause overlay, or simply leaving from the map, abandon the run
   without GHA_END.
@@ -115,11 +115,21 @@ Last Stand truck; Easy runs stay off the best and the leaderboard.
 
 ## Scoring and records
 
-`run.score` (`PlayScene.ts:320`, `sim.ts`): zombie kills (10–45, bosses 1500–4200), each stage done
-+300, each item +200, each freed survivor +500, a barricade gate +400, Last Stand waves +100 × wave;
-per won mission the drive's points, the drive bonus (`600 + 500 × armour share`, `drive.ts:388`),
-`400 × mission number` and 250 per star (complete, side goal, armour ≥ 60 %). The run total is the
-GHA_END score and the best; higher is better. Campaign and Last Stand share it.
+`run.score` (`sim.ts`): zombie kills (10–45, bosses 1500–4200), each stage done +300, each item +200,
+each freed survivor +500, a barricade gate +400, Last Stand waves +100 × wave; per won mission the
+drive's points, the drive bonus (`600 + 500 × armour share`, `drive.ts:388`), `400 × mission number`
+and 250 per star (complete, side goal, armour ≥ 60 %).
+
+**Each mission counts once per campaign run** (`runscore.ts`): the map offers every unlocked mission,
+so a mission already won in the run can be played again, but the run keeps each mission's best points
+(`RunState.missions`) and a replay adds only what beats that best. The mission's points are measured
+from the run score when it started (`missionBase`, `PlayScene.ts:695`); when the drive is won,
+`bankMission()` keeps the best and the difference (`PlayScene.ts:864`). The HUD and a loss count the
+same way (`counted()`, `PlayScene.ts:922-925`, used at `:323`, `:832`, `:1157`, `:1184`), so a lost replay
+adds only what beats the mission's best as well. With 12 missions the campaign run's score is bounded
+by their best results (kills within a mission still grow with the time spent in it). Last Stand is
+endless and scores as before. The run total is the GHA_END score and the best; higher is better.
+Campaign and Last Stand share it.
 
 ## Modes
 
@@ -149,13 +159,9 @@ Kenney audio packs. The player's platform character picks the starting survivor.
 
 ## Open questions and issues
 
-1. **A campaign run has no length limit and can be farmed.** After each won mission the run returns to
-   the map with its score and cards (`openDraft(() => this.openMap())`, `PlayScene.ts:880`), and the
-   map offers any unlocked mission (`openMap()`, `PlayScene.ts:622-628`), so replaying an easy mission
-   adds `400 × n + stars × 250 + drive points` again and again to the same run score. The score is only
-   reported when the run is lost or mission 12 is won; leaving from the map loses it. A long, careful
-   run can therefore reach any score, and a fresh run that goes straight to mission 12 can report a
-   win with a small score.
+1. **A fresh run can go straight to mission 12.** Once mission 12 is unlocked, the map offers it to any
+   new run (`openMap()`, `PlayScene.ts:625-643`), so a run that plays only mission 12 reports a win with
+   a small score. A designer may want the win to need more of the campaign in one run.
 2. **Campaign and Last Stand share one score and leaderboard.** Both modes send `run.score`
-   (`PlayScene.ts:1143`), though Last Stand scores waves and endless kills while the campaign scores
+   (`PlayScene.ts:1157`), though Last Stand scores waves and endless kills while the campaign scores
    missions; the board mixes two different games.

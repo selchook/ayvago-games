@@ -5,13 +5,13 @@ engine: phaser-3d
 orientation: adaptive
 structure: campaign
 modes: [solo]
-win: Beat the Overlord, the 16th level's boss, or bank a run with MAP on any results screen.
-ends_when: The run's last life is lost (loss), the player banks the run from a results screen (win) or the final boss falls (win).
+win: Beat the Overlord, the 16th level's boss; banking a run with MAP keeps its score but is not a win.
+ends_when: The run's last life is lost (loss), the player banks the run with MAP on a results screen (banked, won = false) or the final boss falls (win).
 won_flag: sometimes
 levels: 16 hand-made levels in 4 districts (3 levels and a boss each)
 session: 10–20 min for a run of 3–6 levels (levels have par times of 60–150 s); 40+ min for the whole campaign
 score: Robots × combo multiplier, gears 10, data chips 500, bosses 5,000, per level 1,000 clear + 1,000 no-hit + 25 per second under par.
-issues: 1
+issues: 0
 ---
 
 # Neon Ronin — game design document
@@ -89,9 +89,11 @@ A round is one run (Play scene) from the map through as many levels as the playe
   `endGame({ title: t('flatlined'), delay: 900 })` at `games/neon-ronin/PlayScene.ts:683`. `win = false`,
   title "FLATLINED" / "SİSTEM ÇÖKTÜ". PLAY AGAIN reopens the brief of the level that was lost with a
   fresh run.
-- **Win, banked:** MAP on any results screen: `endGame({ win: true, title: t('runBanked'), delay: 200 })`
-  at `games/neon-ronin/PlayScene.ts:499`. Title "RUN BANKED" / "KOŞU KAYDEDİLDİ". Reachable after the
-  first cleared level.
+- **Banked (not a win):** MAP on any results screen:
+  `endGame({ banked: true, title: t('runBanked'), delay: 200 })` at `games/neon-ronin/PlayScene.ts:499`.
+  Title "RUN BANKED" / "KOŞU KAYDEDİLDİ". The run's score is kept and sent, GHA_END reports
+  `won: false` and no continue is offered; the result screen is dressed like a win (colour, jingle).
+  Reachable after the first cleared level.
 - **Win, campaign:** NEXT after the last boss (level 4-4, the Overlord):
   `endGame({ win: true, title: t('cityFree'), delay: 200 })` at `games/neon-ronin/PlayScene.ts:512`.
   Title "CITY LIBERATED" / "ŞEHİR KURTARILDI". Reachable: all 16 levels are hand-made and checked by
@@ -119,7 +121,9 @@ checkpoint with one life (`PlayScene.ts:543-552`, `sim.ts:1290-1295`). No 2× of
 - Gears 10 each, data chips 500, a boss 5,000 (`defs.ts:139`).
 - Level clear: 1,000, + 1,000 with no hits, + 25 per second under par (`sim.ts:2102-2105`).
 - The run score sums each level's best total within the run (a RETRY only adds the improvement,
-  `PlayScene.ts:462-466`). That total is sent to ayvago.com; higher is better.
+  `PlayScene.ts:462-466`). That total is sent to ayvago.com, whether the run is lost, banked with MAP or
+  won; higher is better. A run plays its levels in order from its start level (leaving for the map starts
+  a fresh run), so each level counts once.
 - Stars per level (finish, all three chips or no hits on a boss, par time) are local only.
 
 ## Modes
@@ -149,8 +153,4 @@ The hero is the kit's own character, not the player's platform character.
 
 ## Open questions and issues
 
-1. MAP on any results screen ends the round with `win: true` and "RUN BANKED"
-   (`PlayScene.ts:495-500`), even after the first level of the campaign. GHA_END then reports a won
-   run, and the result screen and jingle celebrate it like the city's liberation. A designer may
-   want banking to report `win: false` (or only count as a win after a district), so the platform's
-   win flag means the same as "CITY LIBERATED".
+None found.
