@@ -29,6 +29,42 @@ namespace Ayvago.Editor
             public string slug = "";
         }
 
+        [Serializable]
+        class StudioTitle
+        {
+            public string en = "";
+            public string tr = "";
+        }
+
+        [Serializable]
+        class StudioMeta
+        {
+            public StudioTitle title = new StudioTitle();
+        }
+
+        /// <summary>The game's title in English and Turkish from the studio's game.json (the product name when it has none).</summary>
+        static void TitlesFrom(string metaPath, out string en, out string tr)
+        {
+            en = tr = PlayerSettings.productName;
+            try
+            {
+                if (!File.Exists(metaPath)) return;
+                var m = JsonUtility.FromJson<StudioMeta>(File.ReadAllText(metaPath));
+                if (m != null && m.title != null)
+                {
+                    if (!string.IsNullOrEmpty(m.title.en)) en = m.title.en;
+                    if (!string.IsNullOrEmpty(m.title.tr)) tr = m.title.tr;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[Ayvago] could not read the titles in " + metaPath + ": " + e.Message); }
+        }
+
+        /// <summary>A value that sits inside an HTML attribute in the template.</summary>
+        static string Attr(string s)
+        {
+            return (s ?? "").Replace("&", "&amp;").Replace("\"", "&quot;").Replace("<", "&lt;").Replace(">", "&gt;");
+        }
+
         string studio = "";
         string slug = "";
 
@@ -129,6 +165,11 @@ namespace Ayvago.Editor
 
             var id = gameSlug.Replace("-", "");
             PlayerSettings.SetTemplateCustomValue(AyvagoEditorMenu.GameIdVariable, id);
+            // the loader shows the game's title in the player's language
+            string titleEn, titleTr;
+            TitlesFrom(meta, out titleEn, out titleTr);
+            PlayerSettings.SetTemplateCustomValue(AyvagoEditorMenu.TitleEnVariable, Attr(titleEn));
+            PlayerSettings.SetTemplateCustomValue(AyvagoEditorMenu.TitleTrVariable, Attr(titleTr));
 
             var scenes = new List<string>();
             foreach (var s in EditorBuildSettings.scenes)

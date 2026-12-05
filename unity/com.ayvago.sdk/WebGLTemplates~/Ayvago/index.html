@@ -12,10 +12,20 @@
   <body>
     <div id="ayvago-frame">
       <canvas id="unity-canvas" tabindex="-1"></canvas>
-      <div id="ayvago-loader">
-        <div class="ayvago-name">{{{ PRODUCT_NAME }}}</div>
-        <div class="ayvago-bar"><div class="ayvago-fill"></div></div>
-        <div class="ayvago-error"></div>
+      <!-- The loader: the game's logo in the player's language (the studio's ayvago/logo-en|tr.png; the
+           title as text when there is none), a progress bar with the percentage, TR / EN. The titles
+           come from the studio's game.json (Ayvago → Build WebGL… sets them). -->
+      <div id="ayvago-loader" data-title-en="{{{ AYVAGO_TITLE_EN }}}" data-title-tr="{{{ AYVAGO_TITLE_TR }}}">
+        <div class="ayvago-card">
+          <img class="ayvago-logo" alt="">
+          <div class="ayvago-name">{{{ PRODUCT_NAME }}}</div>
+          <div class="ayvago-progress">
+            <div class="ayvago-bar"><div class="ayvago-fill"></div></div>
+            <div class="ayvago-status"><span class="ayvago-label"></span><span class="ayvago-pct"></span></div>
+          </div>
+          <div class="ayvago-hint"></div>
+          <div class="ayvago-error"><div class="ayvago-error-text"></div><button class="ayvago-retry" type="button"></button></div>
+        </div>
       </div>
     </div>
     <script>

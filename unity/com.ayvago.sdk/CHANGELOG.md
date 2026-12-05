@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.2 (2026-12-06)
+
+- **A new loader.** The template's loader shows the game's themed logo in the player's language
+  (the studio's `ayvago/logo-en.png` / `logo-tr.png`; the title as text when there is none), a
+  progress bar with the percentage (`%42` / `42%`), Yükleniyor / Loading then Başlatılıyor /
+  Starting, a note after 7 s that the first load takes longest, and on a failure the reason with
+  a Tekrar dene / Try again button. It follows `?lang`, then the platform's locale.
+- **Ayvago → Build WebGL…** sets the template variables `AYVAGO_TITLE_EN` and `AYVAGO_TITLE_TR`
+  from the studio's `game.json`.
+- **Release rules** in the contract (§7.1), `CLAUDE.md` and the skill: build only through the
+  package's menu, keep the package and its template current, one version in Unity and
+  `game.json`, the template owns the loader and the canvas size, doubled faces in generated
+  models are lifted.
+
 ## 0.4.1 (2026-12-03)
 
 - **No more black frozen frame after a resize on desktop.** The template caps the canvas's

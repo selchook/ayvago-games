@@ -187,7 +187,16 @@ Three functions pass strings to `window.AyvagoBridge` in the page:
 
 - **`index.html`**:
   - a full-frame canvas;
-  - a dark loader with the game's name and a progress bar;
+  - the **loader** until Unity runs, in the player's language (TR / EN: the `?lang` parameter,
+    then the platform's locale once the handshake is done, else the browser's):
+    - the game's themed logo, `ayvago/logo-en.png` or `logo-tr.png` from the studio (§5.1), with
+      the title as text when there is none;
+    - a progress bar with the percentage (`%42` in Turkish, `42%` in English), labelled
+      Yükleniyor / Loading, then Başlatılıyor / Starting while Unity starts up after the download;
+    - after 7 s a line saying the first load takes longest;
+    - on a failure, the reason and a Tekrar dene / Try again button;
+    - the titles come from the studio's `game.json` `title`: **Ayvago → Build WebGL…** sets the
+      template variables `AYVAGO_TITLE_EN` and `AYVAGO_TITLE_TR`;
   - no Unity footer, logo or fullscreen button: the platform has its own;
   - the game id comes from the template variable `AYVAGO_GAME_ID`, which the build menu sets to
     the slug without hyphens.
@@ -490,6 +499,10 @@ holds.
   - Record every new pack in `LICENSES.md` before use.
   - Unity Asset Store assets: only with the owner's approval, and only if their license allows
     WebGL distribution.
+  - **Generated models (Tripo and the like)** often carry doubled faces: two layers of a window
+    or panel in the same plane. They fight in the depth buffer and flicker as the model moves.
+    Check a new model for them in its import step, and lift the smaller face of each pair a
+    centimetre or two along its normal (or remove it) when the mesh is built.
 - **No runtime network loads.** No analytics or ad SDKs other than this one, no remote
   Addressables, no CrazyGames or other platform SDKs.
 
@@ -705,6 +718,25 @@ Studio commands for Unity:
 
 It is staged in a temporary folder only while a script serves it. It never enters `public/`,
 the registry, the catalog or `dist/`.
+
+### 7.1 Release rules for Unity games
+
+- **Build only with Ayvago → Build WebGL….** No game-specific build script (a `Tools > … > Build
+  WebGL` menu): those skip the Ayvago template and the player settings, and they can undo
+  **Apply Player Settings**. Remove such a script from the project.
+- **Keep the package current before a release build.** For a git install, move the hash in
+  `Packages/manifest.json` to the studio's current `main`; for an embedded copy, copy the
+  package over it. Then **Install WebGL Template** and **Apply Player Settings**, then build.
+  An old package installs an old template: its loader and its fixes (such as the 0.4.1 resize
+  fix) are missing from the build.
+- **One version.** Unity's **Version** (`PlayerSettings.bundleVersion`) equals `game.json`
+  `version`, and both go up together for every build that ships, so the page's version label,
+  the build and the cache agree.
+- **Leave the loader to the template.** Do not edit the copied template in
+  `Assets/WebGLTemplates/Ayvago`, and do not add a loading screen of your own before the brand
+  intro: the template's loader covers the download (§4.3), the `Boot` scene the rest.
+- **Leave the canvas size to the template.** Game code never sets the canvas or screen size
+  (`Screen.SetResolution`, fullscreen calls): the template caps the drawing buffer (§4.3).
 
 ---
 

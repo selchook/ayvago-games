@@ -347,6 +347,10 @@ Rules this shape keeps (contract §5.1, §6):
 
 The studio is a local clone of `selchook/ayvago-games` (ask the owner where it is). Then:
 
+0. **Before a release build** (contract §7.1): the package at the studio's current `main`
+   (`Packages/manifest.json`), then **Install WebGL Template** and **Apply Player Settings**;
+   Unity's Version raised to the `game.json` `version` this build ships as. Never a
+   game-specific build script.
 1. **Ayvago → Build WebGL…** (the owner runs it, or call
    `Ayvago.Editor.AyvagoBuildWindow.Build(studioPath, slug)` from an Editor script). It builds into
    `<studio>/public/games/<slug>/` and replaces only `index.html`, `Build/` and `TemplateData/`.

@@ -77,6 +77,8 @@ export function stageUnityFixture(dir = mkdtempSync(join(tmpdir(), 'ayvago-unity
     USE_WASM: true,
     USE_THREADS: false,
     AYVAGO_GAME_ID: name.replace(/-/g, ''),
+    AYVAGO_TITLE_EN: fixtureMeta().title.en,
+    AYVAGO_TITLE_TR: fixtureMeta().title.tr,
   };
   rmSync(dir, { recursive: true, force: true });
   copyDir(TEMPLATE, dir, (text) => preprocess(text, vars));

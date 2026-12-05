@@ -57,7 +57,7 @@ for (const f of ['TemplateData/ayvago-bridge.js', 'TemplateData/ayvago-adapter.j
   if (text.includes('{{{')) fail(`${f} contains "{{{" (Unity would preprocess it)`);
 }
 const html = readFileSync(join(template, 'index.html'), 'utf8');
-const need = ['{{{ LOADER_FILENAME }}}', '{{{ DATA_FILENAME }}}', '{{{ FRAMEWORK_FILENAME }}}', '{{{ CODE_FILENAME }}}', '{{{ AYVAGO_GAME_ID }}}', 'TemplateData/ayvago-adapter.js', 'TemplateData/ayvago-bridge.js', 'unity-canvas'];
+const need = ['{{{ LOADER_FILENAME }}}', '{{{ DATA_FILENAME }}}', '{{{ FRAMEWORK_FILENAME }}}', '{{{ CODE_FILENAME }}}', '{{{ AYVAGO_GAME_ID }}}', '{{{ AYVAGO_TITLE_EN }}}', '{{{ AYVAGO_TITLE_TR }}}', 'TemplateData/ayvago-adapter.js', 'TemplateData/ayvago-bridge.js', 'unity-canvas'];
 const missing = need.filter((n) => !html.includes(n));
 if (missing.length) fail(`index.html lacks ${missing.join(', ')}`);
 else ok('index.html has the loader variables, the game id and both scripts');

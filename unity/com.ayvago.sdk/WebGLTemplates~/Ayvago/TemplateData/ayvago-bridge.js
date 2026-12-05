@@ -145,17 +145,109 @@
     }
   }
 
+  // ---- the loader: logo, progress bar, percentage, in the player's language
+  var TEXT = {
+    en: {
+      loading: 'Loading',
+      starting: 'Starting',
+      slow: 'The first load can take a moment; the next ones are quicker.',
+      failed: 'The game could not load.',
+      retry: 'Try again',
+      lost: 'The picture was lost. Tap to reload.',
+    },
+    tr: {
+      loading: 'Yükleniyor',
+      starting: 'Başlatılıyor',
+      slow: 'İlk açılış biraz sürebilir; sonrakiler daha hızlı.',
+      failed: 'Oyun yüklenemedi.',
+      retry: 'Tekrar dene',
+      lost: 'Görüntü kayboldu. Yeniden yüklemek için dokun.',
+    },
+  };
+  var shown = 0; // the percentage on screen eases towards the real one
+  var loaderDone = false;
+  var logoFailed = {};
+  var productName = '';
+
+  function text(key) {
+    return TEXT[locale()][key];
+  }
+
+  function el(cls) {
+    return document.querySelector('#ayvago-loader .' + cls);
+  }
+
+  function percent(p) {
+    var n = Math.floor(p * 100);
+    return locale() === 'tr' ? '%' + n : n + '%';
+  }
+
+  function titleFor(lang) {
+    var loader = document.getElementById('ayvago-loader');
+    var t = loader ? loader.getAttribute('data-title-' + lang) || '' : '';
+    // an unset template variable comes through empty (or untouched outside Unity)
+    return t && t.indexOf('{') < 0 ? t : productName;
+  }
+
+  /** Puts the loader's words, title and logo in the player's language. */
+  function localizeLoader() {
+    var loader = document.getElementById('ayvago-loader');
+    if (!loader) return;
+    var lang = locale();
+    var name = el('ayvago-name');
+    if (name) name.textContent = titleFor(lang);
+    var logo = el('ayvago-logo');
+    if (logo) {
+      logo.alt = titleFor(lang);
+      if (logoFailed[lang]) loader.classList.remove('ayvago-has-logo');
+      else if (logo.getAttribute('data-lang') !== lang) {
+        logo.setAttribute('data-lang', lang);
+        logo.onload = function () {
+          loader.classList.add('ayvago-has-logo');
+        };
+        logo.onerror = function () {
+          logoFailed[lang] = true;
+          loader.classList.remove('ayvago-has-logo');
+        };
+        logo.src = 'ayvago/logo-' + lang + '.png';
+      }
+    }
+    var hint = el('ayvago-hint');
+    if (hint) hint.textContent = text('slow');
+    var retry = el('ayvago-retry');
+    if (retry) retry.textContent = text('retry');
+    renderProgress();
+  }
+
+  function renderProgress() {
+    var fill = el('ayvago-fill');
+    if (fill) fill.style.width = (shown * 100).toFixed(1) + '%';
+    var label = el('ayvago-label');
+    if (label) label.textContent = text(progress >= 0.9 ? 'starting' : 'loading');
+    var pct = el('ayvago-pct');
+    if (pct) pct.textContent = percent(shown);
+  }
+
+  function tick() {
+    if (loaderDone) return;
+    shown += (progress - shown) * 0.18;
+    if (progress - shown < 0.002) shown = progress;
+    renderProgress();
+    requestAnimationFrame(tick);
+  }
+
   function setProgress(p) {
     progress = Math.max(progress, Math.min(1, Math.max(0, p || 0)));
-    var fill = document.querySelector('#ayvago-loader .ayvago-fill');
-    if (fill) fill.style.width = Math.round(progress * 100) + '%';
     if (adapter) adapter.loadingProgress(progress);
   }
 
   function showError(message) {
-    var el = document.querySelector('#ayvago-loader .ayvago-error');
-    if (el) el.textContent = message;
     console.error('[ayvago] ' + message);
+    var loader = document.getElementById('ayvago-loader');
+    if (!loader || loaderDone) return;
+    loader.classList.add('ayvago-failed');
+    var t = el('ayvago-error-text');
+    if (t) t.textContent = text('failed') + '\n' + message;
   }
 
   // ---- the canvas's drawing buffer
@@ -200,7 +292,7 @@
       var tr = locale() === 'tr';
       var box = document.createElement('div');
       box.id = 'ayvago-lost';
-      box.textContent = tr ? 'Görüntü kayboldu. Yeniden yüklemek için dokun.' : 'The picture was lost. Tap to reload.';
+      box.textContent = TEXT[tr ? 'tr' : 'en'].lost;
       box.addEventListener('pointerdown', function () {
         location.reload();
       });
@@ -211,6 +303,7 @@
   function onHandshake(a) {
     adapter = a;
     document.documentElement.lang = locale();
+    localizeLoader();
     a.onPause(function () {
       toUnity('OnPlatformPause', { reason: 'platform' });
     });
@@ -222,6 +315,7 @@
     });
     a.onLocaleChange(function (l) {
       document.documentElement.lang = locale();
+      localizeLoader();
       toUnity('OnPlatformLocale', { locale: normalizeLang(l) });
     });
     a.onThemeChange(function (t) {
@@ -241,7 +335,19 @@
     /** Called by the template's index.html. */
     boot: function (opts) {
       gameId = gameIdOf(opts.gameId, opts.productName);
+      productName = opts.productName || '';
       document.documentElement.lang = locale();
+      localizeLoader();
+      requestAnimationFrame(tick);
+      setTimeout(function () {
+        var hint = el('ayvago-hint');
+        if (hint && !loaderDone && progress < 0.9) hint.classList.add('ayvago-show');
+      }, 7000);
+      var retry = el('ayvago-retry');
+      if (retry)
+        retry.addEventListener('click', function () {
+          location.reload();
+        });
       window.AyvagoAdapter.createPlatformAdapter({ gameId: gameId }).then(onHandshake, function (e) {
         showError('Platform adapter failed: ' + e);
       });
@@ -265,7 +371,7 @@
       var script = document.createElement('script');
       script.src = opts.loaderUrl;
       script.onerror = function () {
-        showError('Could not load ' + opts.loaderUrl);
+        showError(opts.loaderUrl);
       };
       script.onload = function () {
         window
@@ -279,8 +385,12 @@
             queued.forEach(function (m) {
               toUnity(m[0], JSON.parse(m[1]));
             });
+            // let the bar reach 100 % before the loader fades
+            shown = 1;
+            renderProgress();
+            loaderDone = true;
             var loader = document.getElementById('ayvago-loader');
-            if (loader) loader.className = 'ayvago-done';
+            if (loader) loader.classList.add('ayvago-done');
           })
           .catch(function (e) {
             showError(String((e && e.message) || e));

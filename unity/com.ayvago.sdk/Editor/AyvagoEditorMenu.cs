@@ -18,6 +18,8 @@ namespace Ayvago.Editor
         public const string TemplateName = "Ayvago";
         public const string TemplateSetting = "PROJECT:Ayvago";
         public const string GameIdVariable = "AYVAGO_GAME_ID";
+        /// <summary>The loader's title in each language (from the studio's game.json "title"; the logo's alt text, and the title when there is no logo).</summary>
+        public const string TitleEnVariable = "AYVAGO_TITLE_EN", TitleTrVariable = "AYVAGO_TITLE_TR";
 
         /// <summary>The package's folder on disk (Library/PackageCache/... for a git install).</summary>
         public static string PackageRoot

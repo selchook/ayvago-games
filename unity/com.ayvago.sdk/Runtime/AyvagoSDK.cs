@@ -35,7 +35,7 @@ namespace Ayvago
     public sealed class AyvagoSDK : MonoBehaviour
     {
         public const string ObjectName = "AyvagoSDK";
-        public const string Version = "0.4.1";
+        public const string Version = "0.4.2";
 
 #pragma warning disable 0649 // filled by JsonUtility
         [Serializable]
