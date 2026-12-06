@@ -34,8 +34,6 @@ export interface Meta {
   paint: string;
   trail: string;
   tutorial: boolean;
-  runs: number;
-  best: number;
   /** Things the player has been shown a hint for (power-ups, loops, junctions, lean). */
   seen: string[];
   rideCam: boolean;
@@ -53,8 +51,6 @@ export function loadMeta(): Meta {
     paint: m.paint ?? 'classic',
     trail: m.trail ?? 'white',
     tutorial: !!m.tutorial,
-    runs: m.runs ?? 0,
-    best: m.best ?? 0,
     seen: Array.isArray(m.seen) ? m.seen : [],
     rideCam: !!m.rideCam,
   };

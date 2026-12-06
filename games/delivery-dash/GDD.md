@@ -10,8 +10,8 @@ ends_when: The shift clock (150–200 s) runs out; in Endless Rush the clock (90
 won_flag: sometimes
 levels: 18 shifts in 3 districts, plus Endless Rush
 session: 3–4 min per shift (150–200 s clock plus a 3 s stars card); Endless Rush about 3–6 min
-score: Earnings of the run: each delivery's fare plus tip, minus $2 per scared pedestrian.
-issues: 1
+score: Earnings of the run: each delivery's fare plus tip, minus $2 per scared pedestrian. Shifts and Endless Rush have separate leaderboards (mode boards).
+issues: 0
 ---
 
 # Delivery Dash — game design document
@@ -38,7 +38,7 @@ TURBO → bank the earnings → upgrade between shifts.
 
 - **Touch:** steering by the shared `CarSteering` pad, picked on the menu (`steeringOption`:
   ARROWS, WHEEL or TILT); right thumb: green GAS pedal, red BRAKE pedal (reverses when stopped),
-  orange TURBO button with a count (holds the gas), HORN button (`PlayScene.ts:278-281`).
+  orange TURBO button with a count (holds the gas), HORN button (`PlayScene.ts:286-289`).
 - **Keyboard:** ↑ / W gas, ↓ / S brake and reverse, ← → / A D steer, Space / Z turbo, H horn, Esc
   pause (`keyHelp` in `main.ts`). On the menu, M opens the town map.
 - **Gamepad:** house mapping (stick steers, A turbo, Start pauses).
@@ -85,17 +85,17 @@ TURBO → bank the earnings → upgrade between shifts.
 
 - **Shift won:** the clock reaches 0 with earnings at or above the one-star target; after a 3 s stars
   card, `this.endGame({ win: won, title: won ? t('shiftDone', { n }) : t('timeUp'), delay: 200 })` —
-  `games/delivery-dash/PlayScene.ts:705` with `win: true` and the title "SHIFT n DONE!". The core
-  RETRY button reads NEXT and starts the next open shift (`PlayScene.ts:661`).
+  `games/delivery-dash/PlayScene.ts:713` with `win: true` and the title "SHIFT n DONE!". The core
+  RETRY button reads NEXT and starts the next open shift (`PlayScene.ts:669`).
 - **Shift lost:** the same call with `won = false` when the earnings stay below the one-star target:
-  title "TIME'S UP!" (`PlayScene.ts:705`). A shift with no star must be replayed before the next one
+  title "TIME'S UP!" (`PlayScene.ts:713`). A shift with no star must be replayed before the next one
   in its district opens.
 - **Endless Rush:** the clock reaching 0 calls `this.endGame({ win: false, title: t('rushOver'),
-  delay: 900 })` — `games/delivery-dash/PlayScene.ts:653`. Rush never wins.
+  delay: 900 })` — `games/delivery-dash/PlayScene.ts:661`. Rush never wins.
 - A win is reachable in every shift: `balance.ts` tunes the targets so a casual bot earns about two
   stars in Old Town and nearer one in Hilltop. Completing all 18 shifts has no separate ending.
 - **Other:** RETRY or MENU from the pause overlay. The earnings of every finished run go into the
-  wallet, also on a failed shift (`PlayScene.ts:647`).
+  wallet, also on a failed shift (`PlayScene.ts:655`).
 - **Ads:** no `ads` field in `main.ts`: no rewarded continue and no double-score offer.
 
 ## Progression and difficulty
@@ -115,10 +115,17 @@ TURBO → bank the earnings → upgrade between shifts.
 ## Scoring and records
 
 The round's score is its earnings: fares plus tips minus $2 fines (`sim.ts:784`, `:630`;
-`PlayScene.ts:648`). Higher is better. It is sent in GHA_END and kept as the game's single best,
-whether the round was a shift or Endless Rush. Money shows as $ in English and ₺ in Turkish. HUD:
+`PlayScene.ts:656`). Higher is better. It is sent in GHA_END. Money shows as $ in English and ₺ in Turkish. HUD:
 earnings, the clock (centre), an order panel on the left, a minimap, the star goal (or "earned" in
 Rush) and a turbo chip on the right.
+
+**Two leaderboards** (mode boards, protocol 2.9; `game.json` `platform.boards`): **Shifts** /
+**Vardiyalar** (`shift`, the default board, which keeps the game's earlier leaderboard) and
+**Endless Rush** / **Sonsuz Telaş** (`rush`). `PlayScene.endGame()` (`PlayScene.ts:154-156`) gives every
+round its mode's board: a Rush round ends with `board: 'rush'`, which GHA_END carries; shift rounds go
+to the default board and send no board. Each board keeps its own local best
+(`best:delivery-dash~rush` beside `best:delivery-dash`); the Endless Rush card on the town map shows
+the Rush board's best (`getBest('delivery-dash', 'rush')`, `mapui.ts:363`).
 
 ## Modes
 
@@ -147,8 +154,4 @@ Mini Characters; the player's platform character is not used.
 
 ## Open questions and issues
 
-1. **One best score for two different modes.** Shift runs (a 150–200 s clock; the three-star
-   targets are $90–185) and Endless Rush runs (no time cap) send the same GHA_END score and share one best,
-   so the leaderboard and "NEW BEST" effectively rank Rush runs. The town map even labels that shared
-   number as the Rush best: `getBest('delivery-dash')` on the Endless Rush card
-   (`games/delivery-dash/mapui.ts:363`), which can show a shift's earnings.
+None found.

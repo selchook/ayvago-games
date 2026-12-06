@@ -25,10 +25,11 @@ launch({
     loadAudio(l, 'error', J + 'negative-sounds/sfx-sounds-error3');
   },
   menuDecor(scene) {
+    // a row of chips in the free band above the title (the how-to text fills the lower half)
     const { width, height } = scene.scale;
     const cols = [0, 1, 2, 3];
     cols.forEach((i) => {
-      scene.add.image(width / 2 - 150 + i * 100, height * 0.84 - (i % 2) * 20, i % 2 ? 'chip-ai' : 'chip-p')
+      scene.add.image(width / 2 - 150 + i * 100, height * 0.1 - (i % 2) * 20, i % 2 ? 'chip-ai' : 'chip-p')
         .setScale(1.2).setTint(i % 2 ? 0xffd23f : 0xffffff);
     });
   },

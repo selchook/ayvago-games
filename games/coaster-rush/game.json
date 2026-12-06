@@ -6,7 +6,7 @@
   "genres": ["arcade", "action", "casual"],
   "orientation": "adaptive",
   "controls": ["touch", "keyboard"],
-  "version": "1.0.6",
+  "version": "1.0.7",
   "credits": ["3D models: Kenney Coaster Kit, Fantasy Town Kit and Mini Characters (CC0) — kenney.nl", "Sound effects: Kenney Impact Sounds and Foley Sounds (CC0) — kenney.nl; Juhani Junkala (CC0) — opengameart.org"],
   "platform": { "addedAt": "2026-11-15" }
 }

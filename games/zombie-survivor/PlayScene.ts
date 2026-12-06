@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ArcadeScene, Controls, Button, burst, shake, flash, popup, t, txt, rng, isEasy, type EndOptions } from '@core';
+import { ArcadeScene, Controls, Button, burst, shake, flash, popup, t, txt, rng, isEasy, hudChip, HudChip, type EndOptions } from '@core';
 
 type Body = Phaser.Types.Physics.Arcade.ImageWithDynamicBody;
 
@@ -31,7 +31,7 @@ export class PlayScene extends ArcadeScene {
   private bullets!: Phaser.Physics.Arcade.Group;
   private items!: Phaser.Physics.Arcade.Group;
   private props!: Phaser.Physics.Arcade.StaticGroup;
-  private aimTxt!: Phaser.GameObjects.Text;
+  private aimChip!: HudChip;
   private hp = 5;
   private maxHp = 5;
   private wave = 0;
@@ -112,7 +112,8 @@ export class PlayScene extends ArcadeScene {
     this.physics.add.overlap(this.hero, this.zombies, (_h, z) => this.hurt(z as Body));
     this.physics.add.overlap(this.hero, this.items, (_h, it) => this.pickup(it as Body));
 
-    this.aimTxt = txt(this, width / 2, height - 28, '', { size: 22, color: '#5dff7a' }).setDepth(9000);
+    // the auto-aim switch's state, in a HUD chip at the bottom centre
+    this.aimChip = hudChip(this, width / 2, height - 34, { align: 'center', color: '#5dff7a' }).setDepth(9000);
     this.updateHud();
   }
 
@@ -121,7 +122,7 @@ export class PlayScene extends ArcadeScene {
     this.hud.setCenter(this.wave ? `${t('wave')} ${this.wave}` : '');
     // the toggle: the on-screen B button on touch, X (or Shift) on the keyboard
     const key = this.controls.touchUi ? 'B' : 'X';
-    this.aimTxt.setText(`${t('autoAim')}: ${this.autoAim ? t('on') : t('off')}  [${key}]`).setColor(this.autoAim ? '#5dff7a' : '#ffd23f');
+    this.aimChip.setText(`${t('autoAim')}: ${this.autoAim ? t('on') : t('off')}  [${key}]`).setTextColor(this.autoAim ? '#5dff7a' : '#ffd23f');
   }
 
   private banner(s: string, color = '#ffd23f'): void {

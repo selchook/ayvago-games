@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (six generated areas, then the circuit repeats with taller lifts and more elements)
 session: 3–6 min (rough: 40–70 s per area, most rides end in areas 3–6; balance.ts measures it headless)
 score: Thrill points (speed, airtime, loops, near-misses, pickups, station stops) times riders, happiness and power-ups.
-issues: 1
+issues: 0
 ---
 
 # Coaster Rush — game design document
@@ -88,7 +88,7 @@ the menu's autopilot and the headless balance run.
 - **Other:** quitting from the pause menu (after 8 s of riding the tokens are still banked,
   `PlayScene.ts:210`).
 - **Rewarded ads** (`main.ts:129-135`): `continue` is on: once per ride the result screen may offer
-  another train (`revive()`, `PlayScene.ts:708`; `Sim.revive()`, `sim.ts:635`: one more heart, happiness at
+  another train (`revive()`, `PlayScene.ts:706`; `Sim.revive()`, `sim.ts:635`: one more heart, happiness at
   least 55, the train 10 units back at a gentle speed). `double` is on when the ride earned tokens: it banks
   the ride's tokens a second time (never the score).
 
@@ -142,7 +142,4 @@ Mini Characters.
 
 ## Open questions and issues
 
-1. **The best area and the ride count are saved but never used.** `bank()` writes `m.runs++` and
-   `m.best = Math.max(m.best, area + 1)` (`games/coaster-rush/PlayScene.ts:654-655`; `meta.ts:38` calls it
-   "the best area reached"), but nothing reads either value: no menu, workshop or summary shows a best area
-   and no unlock depends on it. Looks like a planned feature that was not finished.
+None found.

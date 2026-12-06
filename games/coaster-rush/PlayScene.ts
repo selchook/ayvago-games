@@ -651,8 +651,6 @@ export class PlayScene extends ArcadeScene {
     lastRunTokens = this.sim.tokens;
     const m = this.meta;
     m.tokens += this.sim.tokens;
-    m.runs++;
-    m.best = Math.max(m.best, this.sim.area + 1);
     saveMeta(m);
   }
 

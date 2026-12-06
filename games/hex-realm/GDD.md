@@ -32,8 +32,8 @@ resting. Over many sessions: grow the realm's renown; each session's score is th
 
 1. On the map, walk hex to hex (random encounters on wild hexes, skull-flag camps, places with
    dungeons).
-2. In the village: rest, buy potions and gear, upgrade at the smithy, take quests, buy Shrine ranks.
-3. Fight: waves in rooms, combos, dodges, skills, potions; a shrine and power-up drops.
+2. In the village: rest, buy potions and gear, upgrade at the smithy, take quests, buy ranks at the Hall of Powers.
+3. Fight: waves in rooms, combos, dodges, skills, potions; a power stone and power-up drops.
 4. Spoils: gold, XP, loot in rarity beams, Sigils; after chapters, camps, rift floors and even levels a
    draft of power cards for the journey.
 5. A boss chapter, a fall or END THE DAY closes the journey with a summary and the result screen.
@@ -68,7 +68,7 @@ resting. Over many sessions: grow the realm's renown; each session's score is th
   focus, precision, both skills, fortune, potion); three gear slots (weapon, armour, trinket) in five
   rarities, upgraded +1 to +5 at the smithy; bag of 12; potions heal 40% (3 on Normal, 4 on Easy,
   belts up to 6).
-- **Shrine of Powers** (`powers.ts:1-8`): five tracks per class (two skills, three finishers) with
+- **Hall of Powers** (the village's "Hall" tab, internal id `shrine`; `powers.ts:1-8`): five tracks per class (two skills, three finishers) with
   three ranks each; rank I adds power, ranks II and III change the move (Whirl pulls foes in, Cleave
   leaves a burning line ...). Paid with gold and Sigils, which are kept.
 - **Power cards** (`powers.ts:169-242`): 32 cards (common to legendary, some class-only); three are
@@ -112,7 +112,7 @@ beat him at about 26 minutes on Normal (all six classes 22–34 min) and 18 minu
 ## Progression and difficulty
 
 Everything is saved per difficulty (`campaign.ts:1-3`): class, level, gear, gold, talents, quests, fog,
-camps, Shrine ranks, cycles, rift floor and renown; New Campaign at the inn starts over. Difficulty
+camps, Hall of Powers ranks, cycles, rift floor and renown; New Campaign at the inn starts over. Difficulty
 rises with the map's regions and the quest chain's place levels, then with rift floors and New Game+
 (+9 foe levels per cycle). Easy (`defs.ts:27-30`): foes have 75% health and 60% damage, 30% longer
 wind-ups, 25% more gold and 20% more XP, fewer encounters, an extra potion, half health back after a
