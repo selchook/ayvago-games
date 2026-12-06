@@ -27,9 +27,10 @@ launch({
     loadSfx(l, 'clear', 'sfx-casino/audio/chipscollide3');
   },
   menuDecor(scene) {
+    // the four starting discs in the free band above the title (the how-to text fills the lower half)
     const { width, height } = scene.scale;
     [[-1, -1, 'disc-w'], [1, -1, 'disc-b'], [-1, 1, 'disc-b'], [1, 1, 'disc-w']].forEach(([dx, dy, k]) => {
-      scene.add.image(width / 2 + (dx as number) * 44, height * 0.84 + (dy as number) * 44, k as string).setScale(1.2);
+      scene.add.image(width / 2 + (dx as number) * 44, height * 0.1 + (dy as number) * 44, k as string).setScale(1.2);
     });
   },
   scenes: [PlayScene],

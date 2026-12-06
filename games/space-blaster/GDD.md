@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 2–5 min (waves of 6–14 enemies, about 15–25 s each; most runs end between waves 6 and 12)
 score: Points per kill: 50 / 100 / 150 per ship tier, 30 per medium and 80 per big meteor.
-issues: 1
+issues: 0
 ---
 
 # Space Blaster — game design document
@@ -123,8 +123,4 @@ character.
 
 ## Open questions and issues
 
-1. **Enemies can be ignored.** The guide says to "Shoot down every ship and meteor to clear the
-   wave", but ships and meteors that fall 100 px past the bottom are destroyed without any penalty
-   (`games/space-blaster/PlayScene.ts:354`) and the wave still counts as cleared
-   (`games/space-blaster/PlayScene.ts:359-361`). A player can survive by dodging only; letting
-   enemies through costs nothing but the points.
+None found.

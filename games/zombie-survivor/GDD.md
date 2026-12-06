@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 3–6 min (waves of 12+ zombies, ~25–40 s each plus an upgrade pick; most runs end at waves 5–10)
 score: Kill points (10 / 15 / 50 / 500 by zombie type) × (1 + floor(wave / 4)), plus 100 × wave per cleared wave.
-issues: 1
+issues: 0
 ---
 
 # Zombie Survivor — game design document
@@ -41,7 +41,7 @@ Move to keep the horde in front of you → the gun auto-fires at the nearest zom
   Esc or P pauses.
 - **Mouse:** holding the left button aims at the pointer and fires; releasing hands aim back.
 - **Upgrade picker:** tap a card, or 1 / 2 / 3, or ← → (A / D) and Space / Enter / Z
-  (`PlayScene.ts:305-312`; keys are accepted after a 350 ms delay).
+  (`PlayScene.ts:306-312`; keys are accepted after a 350 ms delay).
 - **Gamepad:** house mapping (stick moves, A fires, B toggles auto-aim, Start pauses).
 
 ## Rules and mechanics
@@ -50,7 +50,7 @@ Move to keep the horde in front of you → the gun auto-fires at the nearest zom
   placed from 8 spots, and 6 decorative bushes drawn over everything (`PlayScene.ts:62-71`). Props
   block the hero, zombies and bullets.
 - **Hero:** 240 px/s, collision circle 16 px. Health 5 (Normal) / 8 (Easy).
-- **Aiming priority** (`PlayScene.ts:343-358`): manual aim (pointer held) > AUTO-AIM at the nearest
+- **Aiming priority** (`PlayScene.ts:344-358`): manual aim (pointer held) > AUTO-AIM at the nearest
   on-screen zombie within 520 px > movement direction. With AUTO-AIM on and no target in range the
   gun is silent unless A is held; with AUTO-AIM off it fires the way you walk. The aim turns at
   14 rad/s.
@@ -63,13 +63,13 @@ Move to keep the horde in front of you → the gun auto-fires at the nearest zom
   random, ×0.75 on Easy. They walk straight at the hero with a sine wobble, spawning just off a
   random edge, and push each other.
 - **Being bitten:** −1 HP (−2 from the boss), 30 px knock-back, 1 s of grace (1.4 s on Easy). At 1 HP
-  a low-health alarm sounds once (`PlayScene.ts:240-259`).
+  a low-health alarm sounds once (`PlayScene.ts:241-259`).
 - **Medkits:** the boss always drops one; other kills with chance 3.5% (8% on Easy). +1 HP up to
   the maximum; they vanish after 9 s.
-- **Waves** (`PlayScene.ts:139-148`, `:373-391`): wave w spawns `8 + round(4·lvl)` zombies (12 at
+- **Waves** (`PlayScene.ts:140-148`, `:373-391`): wave w spawns `8 + round(4·lvl)` zombies (12 at
   wave 1) at intervals of `max(0.18, 1 − 0.07·lvl)` × 0.6–1.4 s. When the last one dies: +100 × wave,
   "WAVE CLEAR", then after 1.3 s the upgrade picker; the next wave starts 0.8 s after a pick.
-- **Upgrades** (`PlayScene.ts:267-327`): 3 random cards from 6, physics paused while choosing:
+- **Upgrades** (`PlayScene.ts:268-327`): 3 random cards from 6, physics paused while choosing:
   FIRE RATE (×0.8 interval, floor 0.08 s; dropped from the pool at ≤ 0.1 s, i.e. after 6 picks),
   DAMAGE (+1), MULTI-SHOT (+1 bullet, max 5), PIERCING (+1), RUN SPEED (×1.12), MAX HP +1 (also a
   full heal). The hero sprite switches to a machine gun at 3 bullets or a silenced pistol at
@@ -79,7 +79,7 @@ Move to keep the horde in front of you → the gun auto-fires at the nearest zom
 
 - **Win:** none. Waves never end; `endGame` never passes `win: true`.
 - **Loss:** health reaching 0 in `hurt()` calls `this.endGame({ delay: 1000 })` —
-  `games/zombie-survivor/PlayScene.ts:257`. The overridden `endGame` (`PlayScene.ts:261-264`)
+  `games/zombie-survivor/PlayScene.ts:258`. The overridden `endGame` (`PlayScene.ts:262-264`)
   clears banners and upgrade cards, then calls the core. No title: "GAME OVER" / "OYUN BİTTİ".
 - **Other:** RETRY or MENU from the pause overlay. Zombies cannot bite while the upgrade picker is
   open.
@@ -98,8 +98,8 @@ Move to keep the horde in front of you → the gun auto-fires at the nearest zom
 ## Scoring and records
 
 Each kill gives the type's points × `(1 + floor(wave / 4))`: ×1 in waves 1–3, ×2 in 4–7, ×3 in
-8–11 and so on (`PlayScene.ts:211`). Each cleared wave adds 100 × the wave number
-(`PlayScene.ts:383`). Higher is better; the final score goes to GHA_END and the best. The HUD shows
+8–11 and so on (`PlayScene.ts:212`). Each cleared wave adds 100 × the wave number
+(`PlayScene.ts:384`). Higher is better; the final score goes to GHA_END and the best. The HUD shows
 score, health (current / max) and "WAVE n", plus an AUTO-AIM ON/OFF line at the bottom.
 
 ## Modes
@@ -128,6 +128,4 @@ boss, power-up chimes). Core music. No platform character (the survivor sprite i
 
 ## Open questions and issues
 
-1. **Bare HUD text.** The AUTO-AIM ON/OFF readout is a plain text line at the bottom of the screen
-   (`games/zombie-survivor/PlayScene.ts:115`, updated at `:124`), not a `hudChip()`; the house rule
-   puts every always-visible HUD readout in a chip.
+None found.

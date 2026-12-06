@@ -1006,7 +1006,7 @@ export class PlayScene extends ArcadeScene {
     this.ended = true;
     const won = this.sim.won;
     const box = this.summaryBox;
-    const go = () => this.endGame({ win: won, title: this.sim.endless ? t('endlessOver') : won ? t('survived') : t('runOver'), delay: 0 });
+    const go = () => this.endGame({ win: won, title: this.sim.endless ? t('endlessOver') : won ? t('survived') : t('youFell'), delay: 0 });
     if (box) {
       this.time.delayedCall(1600, () => this.tweens.add({ targets: box, alpha: 0, scale: 0.9, duration: 260, onComplete: go }));
     } else go();

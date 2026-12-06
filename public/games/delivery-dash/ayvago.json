@@ -42,6 +42,22 @@
     "maxPerSecond": 1000,
     "maxScore": 10000000
   },
+  "boards": [
+    {
+      "id": "shift",
+      "title": {
+        "en": "Shifts",
+        "tr": "Vardiyalar"
+      }
+    },
+    {
+      "id": "rush",
+      "title": {
+        "en": "Endless Rush",
+        "tr": "Sonsuz Telaş"
+      }
+    }
+  ],
   "ads": {
     "rewarded": [],
     "interstitial": []
@@ -73,5 +89,5 @@
       "tr": "/games/delivery-dash/ayvago/logo-tr.png"
     }
   },
-  "version": "1.0.5"
+  "version": "1.0.6"
 }

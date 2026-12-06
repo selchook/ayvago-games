@@ -29,7 +29,7 @@ export default {
   cases: [{
     id: 'lose',
     expect: 'lose',
-    note: 'Night over: the survivor falls to the horde before dawn.',
+    note: 'You fell: the survivor falls to the horde before dawn.',
     timeout: 150000,
     run: async (t) => {
       await t.play((p) => p.testTime(372));

@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: one match to 5 points (3–9 games)
 session: 15–30 min (a game of about 25 turns each takes 3–5 min; a match is 3–9 games)
 score: 10 per hit and 2 per checker borne off (by the player), 100 per game won (250 for a gammon), plus 300 + 50 × the point margin for the match.
-issues: 1
+issues: 0
 ---
 
 # Backgammon — game design document
@@ -129,6 +129,4 @@ games and the match, confetti bursts, pulsing match dots. Sounds: Kenney `sfx-ca
 
 ## Open questions and issues
 
-1. **The guide's opening roll is solo only.** `guide.json` says "Before the first game each side
-   throws one die and the higher number starts"; online the first game starts with `net.starter`
-   and no opening roll (`games/backgammon/PlayScene.ts:221`, `:227`).
+None found.

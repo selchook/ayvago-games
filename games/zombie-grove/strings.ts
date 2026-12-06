@@ -68,7 +68,7 @@ const tr: S = {
   reroll: 'Yenile', barTouch: 'Karta dokun · ayrıntı için basılı tut', barDesk: '1–3 seç · R yenile · E kapat',
   // the end
   youFell: 'DÜŞTÜN', survived: 'GECEYİ ATLATTIN!', runStats: '{t} dayandın · Seviye {l} · {k} zombi',
-  fallenTo: 'Seni deviren: {who}', coinsEarned: '+{n} altın', purse: 'Kesede: {n} altın', runOver: 'Gece bitti', dawnWin: 'Sabaha çıktın!',
+  fallenTo: 'Seni deviren: {who}', coinsEarned: '+{n} altın', purse: 'Kesede: {n} altın', dawnWin: 'Sabaha çıktın!',
   // the camp
   camp: 'KAMP', campTitle: 'Kamp', campSub: 'Altınları kalıcı geliştirmelere, silahlara ve kahramanlara harca.',
   secUpgrades: 'Geliştirmeler', secWeapons: 'Silahlar', secHeroes: 'Kahramanlar', max: 'TAM', owned: 'AÇIK', selected: 'SEÇİLİ', pick: 'SEÇ',
@@ -184,7 +184,7 @@ const en: S = {
   barTitle: 'Pick one', barFromLevel: 'Level {n}', barFromChest: 'Chest', barMore: '+{n} waiting',
   reroll: 'Reroll', barTouch: 'Tap a card · hold for details', barDesk: '1–3 pick · R reroll · E close',
   youFell: 'YOU FELL', survived: 'YOU SURVIVED!', runStats: 'Lasted {t} · Level {l} · {k} zombies',
-  fallenTo: 'Fallen to: {who}', coinsEarned: '+{n} coins', purse: 'In the purse: {n} coins', runOver: 'Night over', dawnWin: 'Made it to morning!',
+  fallenTo: 'Fallen to: {who}', coinsEarned: '+{n} coins', purse: 'In the purse: {n} coins', dawnWin: 'Made it to morning!',
   camp: 'CAMP', campTitle: 'Camp', campSub: 'Spend your coins on lasting upgrades, new weapons and heroes.',
   secUpgrades: 'Upgrades', secWeapons: 'Weapons', secHeroes: 'Heroes', max: 'MAX', owned: 'OWNED', selected: 'SELECTED', pick: 'PICK',
   campKeys: 'Q/E: tab · Arrows: choose · Enter: buy or pick · Esc: back', campBack: 'BACK', poor: 'Not enough coins',

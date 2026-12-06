@@ -549,7 +549,7 @@ export const GROVE_THEME: MenuTheme = {
     win: '#c8ff66',
     adColor: 0x2f6b3a,
     // the headings PlayScene.finish passes to endGame, and the summary's
-    titles: ['runOver', 'survived', 'endlessOver', 'youFell'],
+    titles: ['survived', 'endlessOver', 'youFell'],
   },
   // the night's summary (PlayScene.showSummary), the camp's notice board, the gold chest and the
   // dawn's choice

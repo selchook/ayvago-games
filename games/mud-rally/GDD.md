@@ -11,7 +11,7 @@ won_flag: never
 levels: 6 tracks in rotation, endless championship
 session: 5–15 min (about 1.5 min per race including results and garage; most runs last 3–10 races)
 score: All money earned in the championship (race prizes plus track coins); spending in the garage does not reduce it.
-issues: 1
+issues: 0
 ---
 
 # Mud Rally — game design document
@@ -140,7 +140,4 @@ character is not used.
 
 ## Open questions and issues
 
-1. **Default camera differs from the guide.** The guide says "Watch from above or switch to the
-   in-car view", implying the overhead view first, but a new player starts in the cockpit:
-   `storage.get(CAM_KEY, 'cockpit')` (`games/mud-rally/PlayScene.ts:236`). Either the guide or the
-   default should change.
+None found.

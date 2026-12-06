@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (four districts that repeat, each round harder; a new district every 6 deliveries)
 session: 1.5–4 min on Normal (one mistake ends the shift; a parcel takes 10–20 s), longer on Easy
 score: 1 per metre run, flow-multiplied move points, 300–450 per delivery × streak, pickups; a Rush doubles most of it.
-issues: 1
+issues: 0
 ---
 
 # Rooftop Courier — game design document
@@ -40,7 +40,7 @@ bags and caps that make later shifts longer.
 
 - **Keyboard:** ← → or A / D steer; Space, ↑, W or Z jump (hold for a longer jump); ↓, S, X or Shift
   slide on the ground and roll when pressed at touchdown; Esc pauses (`keyHelp`, `main.ts:21-26`;
-  `PlayScene.ts:193-202`). M opens the shop on the menu.
+  `PlayScene.ts:194-203`). M opens the shop on the menu.
 - **Touch** (`ui.ts`): drag the left thumb to steer; on the right a JUMP and a SLIDE button (house
   icons on `TouchFace`), or a tap / swipe up to jump (held while the finger stays down) and a swipe down
   to slide or roll.
@@ -87,13 +87,15 @@ All rules are in the deterministic simulation `sim.ts` (fixed 1/60 s steps, seed
 - **Loss, late parcel:** a parcel's clock reaches 0 with no heart left: `finish('late')` at `sim.ts:991`.
 - Both show the shift summary ("You fell into the alley" / "The parcel was late", deliveries, distance,
   stamps, district, best chain, finished missions) for 3.2 s, then `endGame({ title: t('runOver'), win: false,
-  delay: 0 })` at `games/rooftop-courier/PlayScene.ts:245`: SHIFT OVER / MESAİ BİTTİ.
+  delay: 0 })` at `games/rooftop-courier/PlayScene.ts:246`: SHIFT OVER / MESAİ BİTTİ.
 - **Win:** none. The districts repeat forever; `win` is always false.
 - **Other:** quitting from the pause menu (after 8 s the stamps and missions are still banked,
-  `PlayScene.ts:188`).
+  `PlayScene.ts:189`).
 - **Rewarded ads** (`main.ts:148-154`): `continue` is on: once per shift the courier comes back on the last
-  safe roof with one heart and a fresh parcel if the old one was late (`PlayScene.ts:716-728`,
-  `sim.ts:889-893`). `double` is on when the shift earned stamps: it banks them a second time (never the score).
+  safe roof with one heart and a fresh parcel if the old one was late (`PlayScene.ts:729-745`,
+  `sim.ts:889-893`). The first end already banked the stamps and missions, so the rest of the shift
+  counts from the continue: stamps from zero, and the new mission list on the stats gained after it
+  (`runStats()`, `PlayScene.ts:657-664`). `double` is on when the shift earned stamps: it banks them a second time (never the score).
 
 ## Progression and difficulty
 
@@ -111,7 +113,7 @@ All rules are in the deterministic simulation `sim.ts` (fixed 1/60 s steps, seed
 
 ## Scoring and records
 
-The score is `round(sim.score)`, mirrored into the HUD (`PlayScene.ts:433`):
+The score is `round(sim.score)`, mirrored into the HUD (`PlayScene.ts:434`):
 - 1 point per metre (2 in a Rush) (`sim.ts:288-290`);
 - move points × flow × Rush (above);
 - delivery: `(300 + 150 if at least 40 % of the clock was left) × streak multiplier (1 + 0.25 per on-time
@@ -146,9 +148,4 @@ foley woosh, Junkala effects, synthesised wind and zip-line loops.
 
 ## Open questions and issues
 
-1. **A continued shift can complete the new missions with stats from before the continue.** At the first
-   end, `bankRun()` pays the finished missions and swaps in the next ones (`games/rooftop-courier/meta.ts:115-130`,
-   mutating the scene's `meta`). `revive()` resets the shift's stamps but not `sim.stats`
-   (`games/rooftop-courier/PlayScene.ts:716-728`), so at the second end the newly assigned missions are
-   judged on the whole shift's stats (`missionProgress`, `meta.ts:97-103`) and can pay out for work done
-   before the rewarded continue.
+None found.

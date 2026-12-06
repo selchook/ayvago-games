@@ -12,7 +12,7 @@ import {
   showKeyHelp, type KeyHelpHint, HUD_MARGIN, HUD_ROW_Y, HUD_ROW2_Y, HUD_GAP, HUD_CHIP_H,
 } from '@core';
 import type { World3D } from '@core/three';
-import { Sim, NO_INPUT, type Input, type SimEvent } from './sim';
+import { Sim, NO_INPUT, type Input, type SimEvent, type Stats } from './sim';
 import { View } from './view';
 import { Bot, SKILL } from './bot';
 import { THEMES, PRAISE_TIERS, POWERS, POWER_COLOR, clamp, smooth, isPower, type Mode, type Power } from './defs';
@@ -123,6 +123,7 @@ export class PlayScene extends ArcadeScene {
     this.tipsShown = new Set(); this.praiseTier = -1;
     this.firstFrames = []; this.frameStart = 0; this.testSpeed = 1;
     this.missionIdx = 0; this.missionT = 0;
+    this.banked = null; this.statsBase = null;   // a restart reuses the scene: every shift banks its own stamps and missions
 
     this.view = new View(this, this.sim, lookOf(this.meta));
     this.world = this.view.world;
@@ -522,14 +523,14 @@ export class PlayScene extends ArcadeScene {
     if (!first) this.missionIdx = (this.missionIdx + 1) % open.length;
     const i = open[this.missionIdx % open.length];
     const ms = this.missions[i];
-    const prog = Math.min(ms.n, missionProgress(ms, this.sim.stats, this.sim.district));
+    const prog = Math.min(ms.n, missionProgress(ms, this.runStats(), this.sim.district));
     this.missionChip.setText(`${missionText(ms)}  ${fmt(prog)}/${fmt(ms.n)}`);
   }
 
   private checkMissions(): void {
     this.missions.forEach((ms, i) => {
       if (this.missionShown[i]) return;
-      if (missionProgress(ms, this.sim.stats, this.sim.district) >= ms.n) {
+      if (missionProgress(ms, this.runStats(), this.sim.district) >= ms.n) {
         this.missionShown[i] = true;
         toast(this, this.L.toastY, t('missionDone'), missionText(ms) + '  ' + t('missionReward', { n: ms.reward }), FLAG_ICON);
         this.sfx('mission', { volume: 0.6, exact: true });
@@ -650,11 +651,22 @@ export class PlayScene extends ArcadeScene {
   // ------------------------------------------------------------------ the end
 
   private banked: Mission[] | null = null;
+  /** The stats at a rewarded continue: the missions after it count only what is done after it. */
+  private statsBase: Stats | null = null;
+
+  /** This leg's stats: the whole run, or since the continue (the first leg was banked already). */
+  private runStats(): Stats {
+    const st = this.sim.stats, base = this.statsBase;
+    if (!base) return st;
+    const out = { ...st };
+    for (const k of Object.keys(st) as (keyof Stats)[]) if (k !== 'bestChain') out[k] = st[k] - base[k];
+    return out;
+  }
 
   private bank(): Mission[] {
     if (this.banked) return this.banked;
     lastRunStamps = this.sim.stamps;
-    this.banked = bankRun(this.meta, this.sim.stamps, this.sim.stats, this.sim.district);
+    this.banked = bankRun(this.meta, this.sim.stamps, this.runStats(), this.sim.district);
     return this.banked;
   }
 
@@ -721,6 +733,11 @@ export class PlayScene extends ArcadeScene {
     this.banked = null;
     // the run's stamps were banked at its end: carry on counting from zero so nothing pays twice
     this.sim.stamps = 0;
+    // the same goes for missions: the new list counts from here
+    this.statsBase = { ...this.sim.stats };
+    this.missions = this.meta.missions.map(missionAt);
+    this.missionShown = this.missions.map(() => false);
+    this.updateMissionChip(true);
     this.pad?.setVisible(true);
     this.view.snapCamera();
     this.darkK = Math.min(this.darkK, 0.6);

@@ -8,7 +8,7 @@ import Phaser from 'phaser';
 import {
   ArcadeScene, Controls, CarSteering, txt, t, isEasy, hudChip, HudChip, flash, burst, registerStrings,
   HUD_MARGIN, HUD_ROW2_Y, hudRightEdge, getLang, isLandscape, themeCard, themeLabel, themeText, overlayHeadingStyle,
-  labelTexture, fitWidth, showKeyHelp, TOUCH_COLORS, type LabelStyle, type KeyHelpHint,
+  labelTexture, fitWidth, showKeyHelp, TOUCH_COLORS, type LabelStyle, type KeyHelpHint, type EndOptions,
 } from '@core';
 import type { World3D } from '@core/three';
 import { Sim, NO_INPUT, type SimEvent, type SimInput, type Order } from './sim';
@@ -146,6 +146,14 @@ export class PlayScene extends ArcadeScene {
   mode: Mode = 'normal';
   rush = false;
   controls!: Controls;
+
+  /**
+   * Every round ends on its mode's leaderboard (game.json `platform.boards`): Endless Rush on its
+   * own board, the shifts on the default one, so a short shift's pay never ranks against a long Rush.
+   */
+  override endGame(o: EndOptions = {}): void {
+    super.endGame({ ...o, board: this.rush ? 'rush' : 'shift' });
+  }
   steering!: CarSteering;
   private panel!: OrderPanel;
   private minimap!: MiniMap;

@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: one night (10 min Normal / 7 min Easy) plus an optional endless night; meta-progression at the camp
 session: 4–11 min (casual autopilot with no camp upgrades lasts about 4 min on Normal; a full night is 10 min; the endless night adds about 7–11 min)
 score: 2 per second survived, each zombie's value (swarmer 4 … Rot King 3,000; ×1.5 in the endless night), plus 2,500 + up to 1,000 for health left at dawn.
-issues: 2
+issues: 1
 ---
 
 # Zombie Grove — game design document
@@ -90,7 +90,7 @@ and the fifteen camp upgrades, and beat the best score.
 
 All endings go through `finish()` (`games/zombie-grove/PlayScene.ts:1006`), which shows the night's
 summary and then calls
-`this.endGame({ win: won, title: endless ? t('endlessOver') : won ? t('survived') : t('runOver'), delay: 0 })`
+`this.endGame({ win: won, title: endless ? t('endlessOver') : won ? t('survived') : t('youFell'), delay: 0 })`
 at `PlayScene.ts:1009`:
 
 - **Win, dawn:** the night timer reaches 600 s (420 on Easy), the dawn plays, and the player picks END
@@ -98,7 +98,7 @@ at `PlayScene.ts:1009`:
 - **Win, endless night:** after KEEP GOING the run continues until the hero dies; `sim.won` stays true,
   so the result is `win: true` with "The endless night is over".
 - **Loss:** the hero dies before dawn (`phase = 'dead'`, `sim.ts:909`; over 2.4 s later): `win: false`,
-  "Night over" / "Gece bitti" (the summary card says YOU FELL and who did it).
+  "YOU FELL" / "DÜŞTÜN", the same words as the summary card before it (which also says who did it).
 - Reachability: the casual autopilot on Normal survives about 4:10 with no camp upgrades and wins 53 %
   of nights with the full camp; the good autopilot wins 46 % with no camp (balance in `docs/GAMES.md`,
   1.2 entry).
@@ -163,6 +163,3 @@ mossy boards, a bramble frame). Sounds from `oga/junkala-sfx` and Kenney `sfx-im
    600 s Normal night (`TUNING.normal`, `games/zombie-grove/defs.ts:43`; `docs/GAMES.md` 1.2 balance),
    and even the good autopilot wins under half of its nights. For a new player the dawn is a long-term
    goal reached through the camp rather than within a run.
-2. **The result title of a lost night is mild.** A death before dawn shows "Night over" / "Gece bitti"
-   (`t('runOver')`, `PlayScene.ts:1009`), the same tone as a finished night, while the summary card just
-   before says YOU FELL (`t('youFell')`, `PlayScene.ts:967`); a designer may want the two to agree.

@@ -360,7 +360,7 @@ export class MapScene extends Phaser.Scene {
     rush.add(card(this, 0, 0, RW, RUSH_H, RUSH_RED, band));
     if (this.meta.mode === 'rush') rush.add(this.add.graphics().lineStyle(5, 0xffd23f, 1).strokeRoundedRect(-RW / 2 - 4, -RUSH_H / 2 - 4, RW + 8, RUSH_H + 8, 16));
     rush.add(fitWidth(labelAt(this, -RW / 2 + 24, -RUSH_H / 2 + band / 2, upper(t('rush')), BAND, 0), 380));
-    rush.add(new FmtLine(this, RW / 2 - 24, -RUSH_H / 2 + band / 2 + 1, BEST, 1).set('rushBest', { n: money(getBest('delivery-dash')) }));
+    rush.add(new FmtLine(this, RW / 2 - 24, -RUSH_H / 2 + band / 2 + 1, BEST, 1).set('rushBest', { n: money(getBest('delivery-dash', 'rush')) }));
     rush.add(new Para(this, -RW / 2 + 24, L.descY, t('rushDesc'), BODY, L.descW, 0, 23));
     const goAct = () => this.pickRush();
     const go = new KitButton(this, RW / 2 - 110, L.goY, { w: 180, h: 62, color: ORANGE, label: upper(t('start')), style: BTN, sfx: null }, goAct);
