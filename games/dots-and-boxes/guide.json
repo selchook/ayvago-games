@@ -1,7 +1,7 @@
 {
   "about": {
-    "en": "Dots and Boxes is the pencil-and-paper classic, played on a grid of 6×6 dots: 60 lines to draw and 25 boxes to win. Two players take turns joining two neighbouring dots. Whoever draws the fourth side of a box claims it and must move again, so one turn can sweep up a whole chain of boxes. When all 25 are taken, the player with more boxes wins the round.\n\nOn your own you climb a ladder of computer rivals, one step for every round you win: Rookie, Easy, Sly, Chainer and Master. Rookie sometimes leaves boxes on the table, Easy takes everything but can hand you a third side, and Sly never gives a box away while a safe line is left. Chainer and Master know the chain game: they give up the last two boxes of a chain to keep control, and they work out the final moves exactly. You have three lives and a lost round costs one. With 25 boxes a round can never end level.\n\nYou can also play a friend online through an ayvago.com room.",
-    "tr": "Kutu Kapmaca, kâğıt kalemle oynanan klasik oyunun 6×6 noktalı hâli: çizilecek 60 çizgi, kapılacak 25 kutu. İki oyuncu sırayla yan yana iki noktayı birleştirir. Bir kutunun dördüncü kenarını çizen kutuyu alır ve bir daha oynar; böylece tek bir turda koca bir kutu zincirini toplamak mümkündür. 25 kutunun hepsi alınınca daha çok kutusu olan eli kazanır.\n\nTek başına oynarken her kazandığın elde bir basamak çıkarak bilgisayar rakiplerini aşarsın: Acemi, Kolay, Kurnaz, Zincirci ve Usta. Acemi bazen açıktaki kutuları almaz, Kolay hepsini alır ama sana üçüncü kenarı verebilir, Kurnaz ise güvenli çizgi kaldıkça hiç kutu vermez. Zincirci ve Usta zincir oyununu bilir: kontrolü elde tutmak için zincirin son iki kutusundan vazgeçer, son hamleleri de eksiksiz hesaplar. Üç canın var ve kaybedilen her el bir can götürür. 25 kutu olduğu için bir el asla berabere bitmez.\n\nayvago.com'da bir oda açıp bir arkadaşınla çevrimiçi de oynayabilirsin."
+    "en": "Dots and Boxes is the pencil-and-paper classic, played on a grid of 6×6 dots: 60 lines to draw and 25 boxes to win. Two players take turns joining two neighbouring dots. Whoever draws the fourth side of a box claims it and must move again, so one turn can sweep up a whole chain of boxes. When all 25 are taken, the player with more boxes wins the round.\n\nOn your own you climb a ladder of computer rivals, one step for every round you win: Rookie, Easy, Sly, Chainer and Master. Rookie sometimes leaves boxes on the table, Easy takes everything but can hand you a third side, and Sly never gives a box away while a safe line is left. Chainer and Master know the chain game: they give up the last two boxes of a chain to keep control, and they work out the final moves exactly. Beat Master and you are the champion: the run ends in a win. You have three lives and a lost round costs one. With 25 boxes a round can never end level.\n\nYou can also play a friend online through an ayvago.com room.",
+    "tr": "Kutu Kapmaca, kâğıt kalemle oynanan klasik oyunun 6×6 noktalı hâli: çizilecek 60 çizgi, kapılacak 25 kutu. İki oyuncu sırayla yan yana iki noktayı birleştirir. Bir kutunun dördüncü kenarını çizen kutuyu alır ve bir daha oynar; böylece tek bir turda koca bir kutu zincirini toplamak mümkündür. 25 kutunun hepsi alınınca daha çok kutusu olan eli kazanır.\n\nTek başına oynarken her kazandığın elde bir basamak çıkarak bilgisayar rakiplerini aşarsın: Acemi, Kolay, Kurnaz, Zincirci ve Usta. Acemi bazen açıktaki kutuları almaz, Kolay hepsini alır ama sana üçüncü kenarı verebilir, Kurnaz ise güvenli çizgi kaldıkça hiç kutu vermez. Zincirci ve Usta zincir oyununu bilir: kontrolü elde tutmak için zincirin son iki kutusundan vazgeçer, son hamleleri de eksiksiz hesaplar. Usta'yı yenersen şampiyon olursun ve oyunu kazanırsın. Üç canın var ve kaybedilen her el bir can götürür. 25 kutu olduğu için bir el asla berabere bitmez.\n\nayvago.com'da bir oda açıp bir arkadaşınla çevrimiçi de oynayabilirsin."
   },
   "howToPlay": [
     {
@@ -17,8 +17,8 @@
       "tr": "Eli kimin başlatacağı her elde değişir. 25 kutunun hepsi alınınca kutusu çok olan kazanır."
     },
     {
-      "en": "Win to meet the next rival and grow your streak. Lose and a life goes; with no lives left the run is over.",
-      "tr": "Kazanırsan sıradaki rakibe geçer, serini uzatırsın. Kaybedersen bir can gider; can kalmayınca oyun biter."
+      "en": "Win to meet the next rival and grow your streak; beat Master and you are the champion, which wins the run. Lose and a life goes; with no lives left the run is over.",
+      "tr": "Kazanırsan sıradaki rakibe geçer, serini uzatırsın; Usta'yı da yenersen şampiyon olur, oyunu kazanırsın. Kaybedersen bir can gider; can kalmayınca oyun biter."
     }
   ],
   "controls": {
@@ -88,8 +88,8 @@
         "tr": "Kolay modu var mı?"
       },
       "a": {
-        "en": "Yes. Pick EASY on the menu for a shorter ladder of three rivals, Novice, Rookie and Apprentice, that often leave boxes on offer and hand out third sides; even the last of them plays below the normal ladder's Easy. Easy runs do not count for the leaderboard.",
-        "tr": "Evet. Menüden KOLAY'ı seçersen, sık sık kutu bırakan ve üçüncü kenarı veren üç rakipten oluşan daha kısa bir merdiven gelir: Çaylak, Acemi ve Çırak. Sonuncusu bile normal merdivendeki Kolay'dan zayıf oynar. Kolay oyunlar sıralamaya girmez."
+        "en": "Yes. Pick EASY on the menu for a shorter ladder of three rivals, Novice, Rookie and Apprentice, that often leave boxes on offer and hand out third sides; even the last of them plays below the normal ladder's Easy, and beating Apprentice wins the run. Easy runs do not count for the leaderboard.",
+        "tr": "Evet. Menüden KOLAY'ı seçersen, sık sık kutu bırakan ve üçüncü kenarı veren üç rakipten oluşan daha kısa bir merdiven gelir: Çaylak, Acemi ve Çırak. Sonuncusu bile normal merdivendeki Kolay'dan zayıf oynar; Çırak'ı yenince oyunu kazanırsın. Kolay oyunlar sıralamaya girmez."
       }
     },
     {

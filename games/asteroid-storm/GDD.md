@@ -11,7 +11,7 @@ won_flag: never
 levels: endless (waves of 4 to 11 large rocks)
 session: 3–6 min (a wave takes 30–60 s, most runs end on waves 5–8)
 score: Rocks 20 / 50 / 100 by size, UFOs 200 or 1000, plus 100 × wave for each cleared wave.
-issues: 1
+issues: 0
 ---
 
 # Asteroid Storm — game design document
@@ -58,7 +58,8 @@ extra lives every 10,000 points (5,000 on Easy) keeping good runs going.
 - **Hyperspace:** random position, speed zeroed, 0.6 s of cover, 3 s cooldown (`:233`).
 - **Death:** touching a rock (the rock still breaks and scores, `:441`), a UFO (it dies and scores,
   `:443`) or a UFO shot. The ship respawns in the centre after 1.6 s with a shield (2.5 s; Easy 3.5 s).
-- **Extra life:** every 10,000 points (Easy 5,000), EXTRA LIFE! banner.
+- **Extra life:** every 10,000 points (Easy 5,000), EXTRA LIFE! banner. Checked after every rock or
+  UFO destroyed (`checkExtraLife`, `PlayScene.ts:207`) and 1 s after a wave-clear bonus (`:461`).
 - A heartbeat tone speeds up as the rocks thin out; a red vignette pulses on the last life.
 
 ## How a round ends
@@ -111,7 +112,4 @@ and portal sounds, a heartbeat tone. The menu shows the ship circling and firing
 
 ## Open questions and issues
 
-1. **The wave-clear bonus never awards an extra life on its own.** `checkExtraLife()` runs only after
-   a rock or UFO is destroyed (`games/asteroid-storm/PlayScene.ts:207`, `:303`), not after the
-   wave-clear bonus (`:457`). When that bonus carries the score past 10,000 (or 5,000 on Easy) the
-   EXTRA LIFE arrives only on the first rock hit of the next wave, and never arrives if the ship loses its last life before that.
+None found.

@@ -5,13 +5,13 @@ engine: phaser
 orientation: landscape
 structure: match
 modes: [vs-ai, online-2p, online-4p]
-win: Have the single highest point total after the last hand of the match (5 hands solo; 1–21 at an online table).
+win: Have the highest point total, alone or shared, after the last hand of the match (5 hands solo; 1–21 at an online table).
 ends_when: The host or solo player presses RESULTS after the last hand; online, also a two-player room's opponent leaving.
 won_flag: sometimes
 levels: one match of 5 hands (solo); a table's setting online
 session: 15–30 min (5 hands of 3–6 min each against bots)
 score: The player's match points × 100; a won hand is 2 points, 4 with seven pairs, doubled when finished by throwing the okey.
-issues: 2
+issues: 0
 ---
 
 # Okey — game design document
@@ -77,10 +77,11 @@ The round is a match of several hands.
 - **Hand end:** a player finishes, or the middle pile runs out; a hand panel shows this hand's and the
   total points; the solo player (or the host) presses NEXT HAND, and RESULTS after the last hand
   (`PlayScene.ts:1285-1305`).
-- **Match end (win or loss):** `this.endGame({ win, title: win ? t('matchWon') : best === 0 ?
-  t('noWinner') : t('matchWonBy', { name }), delay: 300 })` (`games/okey/PlayScene.ts:1320`).
-  `win: true` only when the player's total is the single highest. Titles: "YOU WON THE MATCH!",
-  "Nobody finished a hand" (every total 0) or "Winner: <names>".
+- **Match end (win or loss):** `this.endGame({ win, title, delay: 300 })`
+  (`games/okey/PlayScene.ts:1324`). `win: true` when the player's total is the highest, alone or
+  shared with others, and above 0. Titles: "YOU WON THE MATCH!" (alone on top), "Shared first place:
+  <names>" / "Ortak birinci: <names>" (a shared first place, the player among them), "Nobody finished
+  a hand" (every total 0) or "Winner: <names>".
 - **Online two-player room, opponent leaves:** the core ends with `win: true`, "Your opponent left"
   (`src/core/ArcadeScene.ts:77`). At a table (protocol 2.7) a leaving player's seat is played by a bot
   and the match goes on (`PlayScene.ts:1418-1430`).
@@ -131,9 +132,4 @@ Sounds: Kenney `sfx-casino` and `sfx-interface`, plus `oga/junkala-sfx` fanfare 
 
 ## Open questions and issues
 
-1. **A shared first place is reported as a loss.** `finishMatch` sets `win` only when the player's
-   total is the unique best; on a tie the title reads "Winner: You, Ayşe" while the result screen uses
-   the loss styling and GHA_END gets `won: false` (`games/okey/PlayScene.ts:1314-1320`).
-2. **Credits omit the OGA sounds.** `game.json` credits only "Audio: Kenney", but the okey-finish
-   fanfare and the coins come from `oga/junkala-sfx` (`games/okey/game.json:30`,
-   `games/okey/main.ts:25-26`).
+None found.

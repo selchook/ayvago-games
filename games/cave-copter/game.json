@@ -9,8 +9,8 @@
     "en": "Fly your helicopter as far as you can through a narrowing cave, avoid the walls and rock spikes and grab the stars."
   },
   "howTo": {
-    "tr": "Yükselmek için ekrana ya da Boşluk'a basılı tut, bırakınca alçalırsın. Üç çarpma hakkın var.",
-    "en": "Hold the screen or Space to climb; let go to drop. Your copter survives three bumps."
+    "tr": "Yükselmek için ekrana ya da Boşluk'a basılı tut, bırakınca alçalırsın. İki çarpmayı atlatırsın, üçüncüsü düşürür.",
+    "en": "Hold the screen or Space to climb; let go to drop. Your copter survives two bumps; the third brings it down."
   },
   "genres": [
     "arcade",
@@ -22,7 +22,7 @@
     "touch",
     "keyboard"
   ],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "credits": [
     "Art & audio: Kenney (CC0) — kenney.nl"
   ],

@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: generated (4 difficulties; a run climbs from the chosen one to EXPERT)
 session: 10–20 min per puzzle; a full climb from EASY about 40–60 min
 score: 5 × mult per correct digit, 25 × mult per completed unit, plus a per-puzzle base and par-time bonus minus hint and mistake cuts.
-issues: 1
+issues: 0
 ---
 
 # Sudoku — game design document
@@ -56,22 +56,22 @@ boxes flash → the grid is full: SOLVED!, score bonus → the next difficulty i
 - **Notes:** with NOTES on, digits toggle pencil marks in a 3×3 layout.
 - **Hints:** 3 per puzzle. A hint fills the selected empty cell, or, if a filled cell is selected,
   the empty cell with the fewest candidates. Hinted digits are gold and score nothing
-  (`PlayScene.ts:432-450`).
+  (`PlayScene.ts:433-451`).
 - **Highlights:** the selected cell's row, column and box are shaded, and every copy of its digit
   lights up; each pad key shows how many of its digit are still missing and dims at 0.
 - **Clock:** per puzzle, shown in the second HUD row with "Puzzle n" and "MISTAKES m/3"; it stops
   while paused and between puzzles.
-- **Climb:** after a solve, 2.4 s of celebration, then the next difficulty (`PlayScene.ts:481-492`).
+- **Climb:** after a solve, 2.4 s of celebration, then the next difficulty (`PlayScene.ts:482-493`).
   Mistakes and hints reset per puzzle.
 
 ## How a round ends
 
 - **Win:** solving the EXPERT puzzle calls `this.endGame({ win: true, title: t('allSolved') })` —
-  `games/sudoku/PlayScene.ts:485`. The result screen shows "ALL SOLVED!" / "HEPSİ ÇÖZÜLDÜ!". It is
+  `games/sudoku/PlayScene.ts:486`. The result screen shows "ALL SOLVED!" / "HEPSİ ÇÖZÜLDÜ!". It is
   reachable: every grid has a unique solution, and a player starting on EXPERT needs only one solve
   (one starting on EASY needs four).
 - **Loss:** the third mistake in a puzzle reveals the missing digits in red and calls
-  `this.endGame({ title: t('tooMany'), delay: 1600 })` — `games/sudoku/PlayScene.ts:428`
+  `this.endGame({ title: t('tooMany'), delay: 1600 })` — `games/sudoku/PlayScene.ts:429`
   ("3 MISTAKES!" / "3 HATA!", no win).
 - **Other:** RETRY or MENU from the pause overlay. There is no time limit.
 - **Ads:** no `ads` field in `main.ts`: no rewarded continue and no double-score offer.
@@ -96,7 +96,7 @@ per difficulty are kept in local storage.
 - Correct digit: 5 × multiplier; each row, column or box it completes: 25 × multiplier
   (`PlayScene.ts:368`, `:381`). Hints score nothing.
 - Solved puzzle: `max(50, base + (par − seconds) × multiplier − 15% of base per hint − 10% of base
-  per mistake)` (`PlayScene.ts:452-459`).
+  per mistake)` (`PlayScene.ts:453-460`).
 
 Starting lower gives more puzzles and therefore more points. The running total is the score sent
 to GHA_END and kept as best, also on a loss. Higher is better.
@@ -124,8 +124,4 @@ a power-up for hints, a fanfare per solve). Core music. No platform character.
 
 ## Open questions and issues
 
-1. **The last digit's units score nothing.** When the final digit fills the grid, `place()` calls
-   `solved()` and returns before the completed-unit bonus (`games/sudoku/PlayScene.ts:378` vs
-   `:379-383`), so the row, column and box it completes (at least three units, 75–300 points by
-   multiplier) are not paid. The guide's FAQ says every completed row, column or box earns
-   25 × the multiplier.
+None found.

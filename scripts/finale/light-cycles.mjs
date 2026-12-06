@@ -26,13 +26,21 @@ export default {
         // the rival reacts too late this round: it rides straight on (the tuning's lapse)
         p.tune = { ...p.tune, lapse: 1 };
       });
-      // the player cuts right across the rival's lane, then up and back left behind it
-      await t.until((p) => p.phase === 'run', null, 10000);
-      await t.key('ArrowRight', 40);
-      await t.until((p) => p.arena.cycles[0].x >= 27, null, 10000);
-      await t.key('ArrowUp', 40);
-      await t.until((p) => p.arena.cycles[0].y <= 37, null, 10000);
-      await t.key('ArrowLeft', 40);
+      // the player cuts right across the rival's lane, then up and back left in front of it. The
+      // turns go into the game's own turn queue on the exact tick (Arena.turn before Arena.step):
+      // pressing keys from the test misses the cell when the slow test renderer runs several
+      // ticks a frame, and the two cycles then meet head-on
+      await t.play((p) => {
+        const a = p.arena, step = a.step.bind(a);
+        let first = true;
+        a.step = () => {
+          const c = a.cycles[0];
+          if (first) { a.turn(0, 1); first = false; }                   // right
+          else if (c.d === 1 && c.x >= 27 && !c.q.length) a.turn(0, 0);  // up
+          else if (c.d === 0 && c.x >= 27 && c.y <= 37 && !c.q.length) a.turn(0, 3);   // left
+          return step();
+        };
+      });
     },
   }],
 };

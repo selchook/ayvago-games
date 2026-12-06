@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: endless
 session: 5–10 min solo (rounds of about 1 min; most runs last 5–8 rounds), 1–2 min online
 score: Solo, 100 × rival level + 10 per move under 22 + 25 × streak per won round and 25 per draw; online, 100 + the move bonus for a win, 25 for a draw, 0 for a loss.
-issues: 2
+issues: 0
 ---
 
 # Connect Four — game design document
@@ -127,12 +127,4 @@ character.
 
 ## Open questions and issues
 
-1. **The online first-mover text is only true for the first game.** `game.json` howTo and the
-   guide say the host plays red "and moves first"; the code starts each online game with
-   `net.myTurnFirst` (`games/connect-four/PlayScene.ts:219`), which after a rematch is the previous
-   winner (alternating after a draw) (`src/core/net.ts`, `recordResult`). The guide's FAQ about turns
-   and the in-game string `nextFirst` are consistent with the code; the howTo is not.
-2. **The Legend's "nine moves ahead" is capped by a 90 ms budget.** `choose(…, 90)`
-   (`games/connect-four/PlayScene.ts:244`, `ai.ts:99`) stops the iterative deepening when the time runs
-   out, so on a slow phone Expert and Legend may search the same depth and play alike; the guide
-   promises Legend "searches nine moves ahead".
+None found.

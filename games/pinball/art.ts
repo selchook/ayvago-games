@@ -8,7 +8,7 @@ import {
 /**
  * Painted art for Pinball. Small parts are drawn once in grey and tinted with the table's theme;
  * the playfield, its ramps and the apron are painted again for every table. Each table has its own
- * artwork (city, ocean, temple, forge, space) and its name across the middle. Walls are chrome
+ * artwork (city, ocean, ruins, forge, space) and its name across the middle. Walls are chrome
  * rails, ramps are clear plastic between wire rails, and the score sits on a dot-matrix display.
  */
 
@@ -370,7 +370,7 @@ function artOcean(c: Ctx, th: Theme, rnd: () => number): void {
 }
 
 function artJungle(c: Ctx, th: Theme, rnd: () => number): void {
-  // temple flagstones in the middle
+  // old flagstones in the middle
   c.save();
   c.beginPath(); c.moveTo(140, 1500); c.lineTo(200, 560); c.lineTo(480, 560); c.lineTo(540, 1500); c.closePath(); c.clip();
   for (let y = 560, row = 0; y < 1500; y += 48, row++) {
@@ -382,7 +382,7 @@ function artJungle(c: Ctx, th: Theme, rnd: () => number): void {
     }
   }
   c.restore();
-  // steps of a pyramid behind the bumpers
+  // stepped ruins behind the bumpers
   for (let i = 0; i < 6; i++) {
     const w = 360 - i * 52, y = 560 - i * 34;
     c.fillStyle = `rgba(120,110,70,${0.12 + i * 0.02})`; c.fillRect(340 - w / 2 + 60, y, w, 32);

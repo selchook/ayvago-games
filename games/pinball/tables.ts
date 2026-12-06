@@ -101,8 +101,8 @@ export const TABLES: TableDef[] = [
     labels: { vortex: { tr: 'GİRDAP', en: 'WHIRLPOOL' } },
   },
   {
-    name: { tr: ['ORMAN', 'TAPINAĞI'], en: ['JUNGLE', 'TEMPLE'] },
-    title: { tr: 'ORMAN TAPINAĞI', en: 'JUNGLE TEMPLE' },
+    name: { tr: ['ORMAN', 'HARABESİ'], en: ['JUNGLE', 'RUINS'] },
+    title: { tr: 'ORMAN HARABESİ', en: 'JUNGLE RUINS' },
     motif: 'jungle',
     theme: { bg: ['#11542b', '#03140a'], neon: '#e0ffc4', glow: '#5dff7a', bumper: 0xb6ff3e, flipper: 0xff8a1f, target: 0xffd23f, lamp: 0x8dff6a, sling: 0xb6ff3e, accent: '#b6ff3e' },
     target: 80000,
@@ -126,7 +126,7 @@ export const TABLES: TableDef[] = [
     uppers: [{ px: 576, py: 1212, side: 'R' }],
     guard: { y: 1120, cx: 340, sweep: 110, half: 44, speed: 1 },
     missions: [['saucer', 3], ['banks', 2]],
-    labels: { saucer: { tr: 'PUT', en: 'IDOLS' } },
+    labels: { saucer: { tr: 'HAZİNE', en: 'TREASURE' } },
   },
   {
     name: { tr: ['ATEŞ', 'FIRINI'], en: ['FIRE', 'FORGE'] },

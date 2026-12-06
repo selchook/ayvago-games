@@ -341,7 +341,13 @@ export class PlayScene extends ArcadeScene {
     if (win) {
       this.streak++;
       this.addScore(100 * (this.level + 1) + (me - them) * 10 + this.streak * 25, cx, BY - 30);
-      this.level = Math.min(this.level + 1, this.levels.length - 1);
+      // beating the last rival of the ladder (Master, or Apprentice on Easy) wins the run
+      if (this.level >= this.levels.length - 1) {
+        this.updateHud();
+        this.endGame({ win: true, title: t('champion'), delay: 2000 });
+        return;
+      }
+      this.level++;
     } else { this.lives--; this.streak = 0; }
     this.updateHud();
     if (this.lives <= 0) { this.endGame({ delay: 2000 }); return; }

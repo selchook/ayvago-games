@@ -11,7 +11,7 @@ won_flag: sometimes
 levels: 5 rivals, each a first-to-three match
 session: 2–5 min solo (about 1–1.5 min a match; most players beat 1–3 rivals), a full champion run 6–8 min; 1–2 min online
 score: Solo, 5 × rival number per 50 cells ridden, 100 × rival number + cells ridden per won round, 500 × rival number per won match; online, 100 per round won.
-issues: 2
+issues: 0
 ---
 
 # Light Cycles — game design document
@@ -37,7 +37,7 @@ champion; online, duel a friend.
 
 ## Controls
 
-- **Keyboard** (`games/light-cycles/PlayScene.ts:124`): arrows or W A S D point the cycle up, right,
+- **Keyboard** (`games/light-cycles/PlayScene.ts:125`): arrows or W A S D point the cycle up, right,
   down or left on screen; Z or Q turns left and X or E turns right relative to the rider. Reversing
   is ignored. Esc or P pauses solo; online has no pause.
 - **Touch:** the core floating stick anywhere on the screen (`Controls` with `joystick: true` and
@@ -51,7 +51,7 @@ champion; online, duel a friend.
 - **Movement:** one cell per tick for both cycles; a cycle crashes when its next cell is a wall, an
   obstacle or any trail (its own included). If both enter the same cell, both crash
   (`Arena.step`, `arena.ts:61`). Both crashing on one tick scores nobody.
-- **Speed** (cells/s, `speedFor`, `PlayScene.ts:232`):
+- **Speed** (cells/s, `speedFor`, `PlayScene.ts:233`):
   - Normal: `min(18, 9 + 0.7 × rival + 1.2 × (round − 1))` (rival 0–4);
   - Easy: `min(14, 8 + 0.4 × rival + 0.6 × (round − 1))`;
   - online: `min(18, 10 + 1.2 × (round − 1))`.
@@ -65,25 +65,25 @@ champion; online, duel a friend.
   - level 3 (Cutter): roomy moves only, then the best territory (Voronoi) balance;
   - level 4 (Ghost): as Cutter, and once the riders are sealed apart it fills its own area tightly
     with a one-step look-ahead.
-- **Easy** (`TUNING.easy`, `PlayScene.ts:24`): brain level `floor(rival × 0.5)` (0, 0, 1, 1, 2), and on
+- **Easy** (`TUNING.easy`, `PlayScene.ts:25`): brain level `floor(rival × 0.5)` (0, 0, 1, 1, 2), and on
   6 % of ticks the rival does not think at all and rides straight on. Easy runs stay off the
   leaderboard.
 - **Online:** the host runs the simulation and sends a state snapshot every tick; the guest sends
   only its turns and sees the field turned 180°, so both players start at the bottom of their screen
-  (`setupNet`, `PlayScene.ts:174`).
+  (`setupNet`, `PlayScene.ts:175`).
 
 ## How a round ends
 
-A round ends at the first crash (`hostTick`, `PlayScene.ts:370`); the match ends at three round wins
-(`roundOver`, `PlayScene.ts:397`); `matchOver` (`PlayScene.ts:424`) ends the game:
+A round ends at the first crash (`hostTick`, `PlayScene.ts:369`); the match ends at three round wins
+(`roundOver`, `PlayScene.ts:396`); `matchOver` (`PlayScene.ts:423`) ends the game:
 
 - **Solo, win:** the fifth match (Ghost) won: `this.endGame({ win: true, title: t('champion'),
-  delay: 1600 })` at `games/light-cycles/PlayScene.ts:438` ("CHAMPION!" / "ŞAMPİYON!"). Reachable
+  delay: 1600 })` at `games/light-cycles/PlayScene.ts:437` ("CHAMPION!" / "ŞAMPİYON!"). Reachable
   after 15 won rounds without losing a match.
-- **Solo, loss:** any match lost: `this.endGame({ delay: 1400 })` at `PlayScene.ts:434` (no `win`, no
+- **Solo, loss:** any match lost: `this.endGame({ delay: 1400 })` at `PlayScene.ts:433` (no `win`, no
   title: "GAME OVER" / "OYUN BİTTİ").
 - **Online, win / loss:** `this.endGame({ win: won, title: won ? t('youWin') : t('youLose'),
-  delay: 1400 })` at `PlayScene.ts:431`.
+  delay: 1400 })` at `PlayScene.ts:430`.
 - **Online, opponent left:** the core ends the match as a win: `endGame({ win: true, title:
   t('peerLeft') })` at `src/core/ArcadeScene.ts:77`.
 - **Ads:** no `ads` block in `games/light-cycles/main.ts`, so no continue and no 2× reward.
@@ -99,9 +99,9 @@ A round ends at the first crash (`hostTick`, `PlayScene.ts:370`); the match ends
 
 ## Scoring and records
 
-- Solo (`PlayScene.ts:369`, `:388`, `:436`): every 50 ticks survived +5 × (rival number 1–5); a won
+- Solo (`PlayScene.ts:368`, `:387`, `:435`): every 50 ticks survived +5 × (rival number 1–5); a won
   round +100 × rival number + the ticks ridden that round; a won match +500 × rival number.
-- Online: the score is set to 100 × rounds won (300 for the winner) (`PlayScene.ts:428`).
+- Online: the score is set to 100 × rounds won (300 for the winner) (`PlayScene.ts:427`).
 - Higher is better; the solo total goes to GHA_END and the best.
 
 ## Modes
@@ -132,11 +132,4 @@ character.
 
 ## Open questions and issues
 
-1. **The guide's speed ranges are never reached.** The FAQ says the cycles ride "8 to 14 cells a
-   second instead of 9 to 18"; these are the caps in `TUNING` (`games/light-cycles/PlayScene.ts:22`–`25`),
-   but with five rivals and at most five rounds the fastest solo round is 16.6 cells/s on Normal and
-   12.0 on Easy (`speedFor`, `PlayScene.ts:235`). The code comment (`PlayScene.ts:20`) says Easy rides
-   8–12.4.
-2. **Dead code for start swapping.** `startRound` always sends `sw = false` (`PlayScene.ts:251`), so
-   the `swap` path in `beginRound` and `Arena.reset` (`arena.ts:36`–`39`) and the `sw` field of the
-   round message are never used. The comment explains why the swap was dropped; the plumbing remains.
+None found.

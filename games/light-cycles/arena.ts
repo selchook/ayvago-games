@@ -32,11 +32,11 @@ export class Arena {
   grid = new Uint8Array(COLS * ROWS);
   cycles: Cycle[] = [];
 
-  /** swap: cycle 0 takes the top spawn. */
-  reset(swap: boolean, walls: number[]): void {
+  /** Cycle 0 (the host) takes the bottom spawn, cycle 1 the top one. */
+  reset(walls: number[]): void {
     this.grid.fill(0);
     for (const w of walls) this.grid[w] = WALL;
-    const a = SPAWN[swap ? 1 : 0], b = SPAWN[swap ? 0 : 1];
+    const a = SPAWN[0], b = SPAWN[1];
     this.cycles = [
       { x: a.x, y: a.y, d: a.d, alive: true, q: [] },
       { x: b.x, y: b.y, d: b.d, alive: true, q: [] },

@@ -11,7 +11,7 @@ won_flag: never
 levels: endless
 session: 2–4 min (about 20–30 s per level at 15 catches a level; most players lose the third life between levels 5 and 10)
 score: Coin, gem and star values (5 / 10 / 20 / 50 / 25) times the combo multiplier (x1–x5).
-issues: 2
+issues: 1
 ---
 
 # Coin Catcher — game design document
@@ -137,6 +137,3 @@ the hero, including the menu backdrop where they walk back and forth.
    (`games/coin-catcher/PlayScene.ts:109`, `:177`), fall speed at level 13 (`PlayScene.ts:131`) and the
    bomb rain interval at level 9 (`PlayScene.ts:181`). After that the run is a fixed-difficulty
    endurance test with no new pressure; a strong player's run can last a very long time.
-2. **The guide's end rule is not exact.** `guide.json` howToPlay says "The run ends when the third
-   bomb lands in your basket", but hearts give lives back (`PlayScene.ts:218`), so a run can survive
-   more than three caught bombs; the run ends when lives reach 0 (`PlayScene.ts:288`).

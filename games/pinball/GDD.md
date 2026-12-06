@@ -18,7 +18,7 @@ issues: 0
 
 ## Pitch
 
-A tall, scrolling pinball machine with five themed tables (Neon Nights, Deep Blue, Jungle Temple,
+A tall, scrolling pinball machine with five themed tables (Neon Nights, Deep Blue, Jungle Ruins,
 Fire Forge, Star Gate), each with its own ramps, orbits, bumpers, drop-target banks, upper flippers
 and a trick: a saucer, a whirlpool, a cannon, a wormhole, a black hole. Reach a table's target score
 to lift the ball to the next one.
@@ -65,7 +65,7 @@ beat the best score. The tour never ends.
   |---|---|---|---|
   | 1 | Neon Nights | 25,000 | 3 ramps, 2 orbits |
   | 2 | Deep Blue | 50,000 | 4 ramps, 3 vortex (whirlpool) |
-  | 3 | Jungle Temple | 80,000 | 3 saucer, 2 target banks (moving guard) |
+  | 3 | Jungle Ruins | 80,000 | 3 saucer, 2 target banks (moving guard) |
   | 4 | Fire Forge | 120,000 | 50 spinner, 40 bumpers, 2 cannon (moving guard) |
   | 5 | Star Gate | 170,000 | 5 ramps, 2 wormhole, 3 black hole |
 

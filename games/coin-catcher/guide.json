@@ -17,8 +17,8 @@
       "tr": "Yıldızı yakalarsan yedi saniyelik MIKNATIS paraları ve mücevherleri (bombaları değil) sepetine çeker; kalp ise kaybettiğin bir canı geri verir."
     },
     {
-      "en": "Every 15 catches you reach a new level. The run ends when the third bomb lands in your basket.",
-      "tr": "Her 15 yakalamada yeni bir seviyeye geçersin. Üçüncü bomba sepetine düştüğünde oyun biter."
+      "en": "Every 15 catches you reach a new level. Every bomb in your basket costs one of your three lives, a heart gives one back, and the run ends when the last life is gone.",
+      "tr": "Her 15 yakalamada yeni bir seviyeye geçersin. Sepetine düşen her bomba üç canından birini götürür, kalp bir can geri verir; son can gidince oyun biter."
     }
   ],
   "controls": {
